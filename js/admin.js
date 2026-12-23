@@ -19,7 +19,7 @@
   const demo = IW.remote ? "" : `<div class="info">${ic("info")}<span><b>Mod cubaan.</b> Perubahan hanya disimpan dalam pelayar ini.</span></div>`;
   const toast = (m, bad) => { const t = $("#toast"); t.className = bad ? "bad" : ""; t.innerHTML = ic(bad ? "info" : "check") + esc(m); clearTimeout(t.t); t.t = setTimeout(() => (t.textContent = ""), 3000); };
   const num = n => n.toLocaleString("ms-MY");
-  const ask = (m, yes) => new Promise(r => { const d = $("#ask"); d.querySelector("p").textContent = m; d.querySelector("[value=y]").innerHTML = ic("trash") + esc(yes); d.returnValue = ""; d.showModal(); d.onclick = e => { const b = e.target.closest("button"); if (b) d.close(b.value); }; d.onclose = () => r(d.returnValue === "y"); });
+  const ask = (m, yes) => new Promise(r => { const d = $("#ask"); d.querySelector("p").textContent = m; d.querySelector("[value=y]").innerHTML = ic(yes === "Pulihkan" ? "check" : "trash") + esc(yes); d.returnValue = ""; d.showModal(); d.onclick = e => { const b = e.target.closest("button"); if (b) d.close(b.value); }; d.onclose = () => r(d.returnValue === "y"); });
   const fail = (e, retry) => { if (!IW.loggedIn()) return login(e.message); main.innerHTML = `<div class="panel empty">${ic("info")}<p>${esc(e.message)}</p><button class="btn">Cuba lagi</button></div>`; main.querySelector("button").onclick = retry; };
   $("#view").innerHTML = ic("open"); $("#out").innerHTML = ic("exit");
   $("#tabs").innerHTML = [["stats", "chart", "Statistik"], ["apps", "grid", "App"], ["asks", "bulb", "Cadangan"], ["settings", "gear", "Tetapan"]].map(([t, i, n]) => `<button role="tab" data-t="${t}">${ic(i)}${n}<i hidden></i></button>`).join("");
@@ -318,7 +318,9 @@
       <section class="panel"><h2>${ic("link")}Akaun anda</h2>${i("youtube", "Channel YouTube", "https://www.youtube.com/@nama", brand("youtube"))}${i("tiktok", "Profil TikTok", "https://www.tiktok.com/@nama", brand("tiktok"))}${i("telegram", "Telegram", "Kosongkan jika tiada", ic("chat"))}${i("whatsapp", "WhatsApp", "Contohnya https://wa.me/60…", ic("chat"))}</section>
       <p class="err" role="alert" style="margin-top:12px"></p><div class="save" style="position:static"><button class="btn">${ic("check")}Simpan tetapan</button></div>
       <section class="panel"><h2>${ic("share")}Link untuk video dan bio</h2><p class="soft small" style="margin:-6px 0 6px">Guna link ini supaya statistik tahu pengunjung datang dari mana.</p>
-      ${[["YouTube", "yt", brand("youtube")], ["TikTok", "tt", brand("tiktok")], ["Instagram", "ig", ic("img")], ["Facebook", "fb", ic("users")], ["Threads", "threads", ic("chat")]].map(([n, q, m]) => `<div class="copy">${m}<span><b>${n}</b><small>${esc(base)}?dari=${q}</small></span><button type="button" class="key" data-l="${esc(base)}?dari=${q}" aria-label="Salin link ${n}">${ic("copy")}</button></div>`).join("")}<p style="margin-top:12px"><button type="button" class="btn pale wash" id="vl">${ic("play")}Link khas untuk setiap video</button></p></section></form>`;
+      ${[["YouTube", "yt", brand("youtube")], ["TikTok", "tt", brand("tiktok")], ["Instagram", "ig", ic("img")], ["Facebook", "fb", ic("users")], ["Threads", "threads", ic("chat")]].map(([n, q, m]) => `<div class="copy">${m}<span><b>${n}</b><small>${esc(base)}?dari=${q}</small></span><button type="button" class="key" data-l="${esc(base)}?dari=${q}" aria-label="Salin link ${n}">${ic("copy")}</button></div>`).join("")}<p style="margin-top:12px"><button type="button" class="btn pale wash" id="vl">${ic("play")}Link khas untuk setiap video</button></p></section></form>
+      <section class="panel" id="bak" style="max-width:640px;margin-inline:auto"><h2>${ic("save")}Sandaran</h2><p class="soft small" style="margin:-6px 0 6px">App, tetapan dan link video disimpan sendiri setiap pagi. Tersalah buang atau ubah? Pulihkan dari sini.</p><div id="bl"><p class="soft">Memuatkan…</p></div><p style="margin-top:12px"><button type="button" class="btn pale wash" id="bn">${ic("plus")}Sandarkan sekarang</button></p></section>`;
+    baks();
     const DEF = "Sesetengah link di sini ialah link referral. Saya mungkin dapat komisen bila anda mendaftar, tanpa kos tambahan kepada anda. Ganjaran dan syarat ditentukan oleh setiap app. Ini bukan nasihat kewangan.";
     $("#vl").onclick = () => { go("stats"); vlinks(); };
     if ($("#notis")) $("#notis").onclick = e => { $("#f").disclosure.value = DEF; e.currentTarget.remove(); };
@@ -328,6 +330,22 @@
       for (const k of ["headline", "youtube", "tiktok", "telegram", "whatsapp", "disclosure"]) n[k] = f.elements[k].value.trim();
       for (const k of ["youtube", "tiktok", "telegram", "whatsapp"]) { if (n[k] && !/^[a-z]+:/i.test(n[k])) n[k] = "https://" + n[k]; if (n[k] && !IW.url(n[k])) { err.textContent = "Link " + k + " tidak sah."; return f.elements[k].focus(); } }
       try { await IW.saveSettings(n); D.settings = n; settings(); toast("Tetapan disimpan"); } catch (x) { err.textContent = x.message; }
+    };
+  }
+  async function baks() {
+    const when = t => new Date(t).toLocaleString("ms-MY", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    const list = async () => {
+      let l; try { l = await IW.backups(); } catch (x) { if ($("#bl")) $("#bl").innerHTML = `<p class="err">${esc(x.message)}</p>`; return; }
+      if ($("#bl")) $("#bl").innerHTML = l.length ? `<ol class="rank">${l.map(b => `<li><div class="g"><b><span>${esc(when(b.at))}</span></b><div class="m"><span>${esc(b.note)}, ${num(+b.apps)} app</span></div></div><span class="act"><button type="button" class="key" data-down="${+b.id}" aria-label="Muat turun sandaran ${esc(when(b.at))}">${ic("save")}</button><button type="button" class="btn pale wash" data-back="${+b.id}" data-w="${esc(when(b.at))}">Pulihkan</button></span></li>`).join("")}</ol>` : `<p class="soft">Belum ada sandaran.</p>`;
+    };
+    list();
+    $("#bn").onclick = async e => { const b = e.currentTarget; b.disabled = true; try { await IW.backup(); await list(); toast("Sandaran disimpan"); } catch (x) { toast(x.message, true); } b.disabled = false; };
+    $("#bl").onclick = async e => {
+      const b = e.target.closest("button"); if (!b) return; b.disabled = true;
+      try {
+        if (b.dataset.down) { const d = await IW.backupData(+b.dataset.down), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: "application/json" })); a.download = `sandaran-imranwafi-${d.at.slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); }
+        else if (await ask(`Pulihkan app dan tetapan seperti pada ${b.dataset.w}? Perubahan selepas itu akan diganti. Keadaan sekarang disimpan dahulu.`, "Pulihkan")) { const n = await IW.restore(+b.dataset.back); tab = "apps"; await start(); toast(num(+n) + " app dipulihkan"); return; }
+      } catch (x) { toast(x.message, true); } b.disabled = false;
     };
   }
   $("#tabs").onclick = e => { const b = e.target.closest("button"); if (b) { sorting = false; go(b.dataset.t); } };

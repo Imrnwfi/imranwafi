@@ -12,9 +12,10 @@ if (process.argv[2]) apps = JSON.parse(R(process.argv[2], "utf8"));
 else {
   const c = R(at("js/config.js"), "utf8"), g = k => new RegExp(k + ': "([^"]+)"').exec(c)[1];
   const r = await fetch(g("url") + "/rest/v1/apps?select=id,data&published=is.true&order=sort.asc,id.asc", { headers: { apikey: g("key") } }); if (!r.ok) throw new Error("Supabase " + r.status);
-  apps = (await r.json()).map(x => ({ ...x.data, id: x.id }));
+  const v = await fetch(g("url") + "/rest/v1/videos?select=app_id,data", { headers: { apikey: g("key") } }), vids = new Map(v.ok ? (await v.json()).map(x => [x.app_id, x.data]) : []);
+  apps = (await r.json()).map(x => ({ ...x.data, id: x.id, vids: vids.get(x.id) }));
 }
-const TAKEN = ["admin", "css", "js", "img", "fonts", "supabase", "alat", "index", "sw", "404"];
+const TAKEN = ["admin", "sitemap", "robots", "css", "js", "img", "fonts", "supabase", "alat", "index", "sw", "404"];
 const slug = a => a.slug || a.id; apps = apps.filter(a => /^[a-z0-9][a-z0-9-]{0,59}$/.test(slug(a)) && !TAKEN.includes(slug(a)) && !/^[ytl]\d{1,6}$/.test(slug(a)));
 const hex = c => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : "#FFC93C"), icon = a => (/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(a.icon || "") ? `<img src="${a.icon}">` : `<b class="l" style="background:${hex(a.color)}">${esc((a.name || "?")[0])}</b>`);
 const b64 = (p, t) => `data:${t};base64,` + R(at(p)).toString("base64");
@@ -36,13 +37,29 @@ function shot(name, body) {
 }
 const page = R(at("index.html"), "utf8").replace("<head>", '<head>\n<base href="/">');
 const put = (p, m) => W(at(p), page.replace(/<!--og-->[\s\S]*<!--\/og-->/, () => m));
+// Halaman setiap app: tajuk, kod, syarat, langkah dan video sebagai teks biasa
+const kind = a => (a.code ? "Kod referral" : "Link daftar"), web = u => (/^https?:\/\//.test(u || "") ? u : ""), same = a => apps.filter(b => b !== a).sort((x, y) => (y.category === a.category) - (x.category === a.category)).slice(0, 5);
+const li = l => l.map(x => `<li>${esc(x)}</li>`).join(""), say = (a, x) => (a.code && a.link ? x.replace(/^Tekan butang .+ di halaman ini$/i, "Tekan “Salin & buka app” di halaman ini") : x);
+const about = a => { const n = esc(a.name), v = (a.vids || []).filter(x => /^[\w-]{11}$/.test(x.id)).slice(0, 8); return `<article class="tentang"><h2>${kind(a)} ${n}</h2>
+<p>${a.code ? `Kod referral ${n} saya ialah <strong>${esc(a.code)}</strong>.` : `Daftar ${n} melalui <a href="${esc(web(a.link))}" rel="sponsored noopener">link ini</a>.`}${a.reward ? ` Ganjaran: ${esc(a.reward)}.` : ""} Ganjaran dan syarat ditentukan oleh ${n} dan boleh berubah.</p>
+${(a.steps || []).length ? `<h2>Cara guna ${a.code ? "kod" : "link"} ${n}</h2><ol>${li(a.steps.map(x => say(a, x)))}</ol>` : ""}
+${(a.terms || []).length ? `<h2>Syarat ganjaran ${n}</h2><ul>${li(a.terms)}</ul>` : ""}
+${v.length ? `<h2>Video tutorial ${n}</h2><ul class="vid">${v.map(x => `<li><a href="https://www.youtube.com/watch?v=${x.id}" rel="noopener">${esc(x.t)}</a></li>`).join("")}</ul>` : ""}
+<h2>Kod app lain</h2><ul class="vid">${same(a).map(b => `<li><a href="/${slug(b)}/">${kind(b)} ${esc(b.name)}</a></li>`).join("")}</ul></article>`; };
+const ld = (a, u) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "ImranWafi", item: HOME + "/" }, { "@type": "ListItem", position: 2, name: `${kind(a)} ${a.name}`, item: u }] }).replace(/</g, "\\u003c")}</script>`;
 const og = (t, d, u, i) => `<meta property="og:type" content="website">\n<meta property="og:site_name" content="ImranWafi">\n<meta property="og:title" content="${esc(t)}">\n<meta property="og:description" content="${esc(d)}">\n<meta property="og:url" content="${u}">\n<meta property="og:image" content="${i}">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">\n<link rel="canonical" href="${u}">`;
 shot("laman", `<div class="all">${me}<h1>Kod dan link app dalam video saya</h1></div><div class="g">${Array.from({ length: 20 }, (_, i) => icon(apps[i % apps.length])).join("")}</div>`);
 for (const a of apps) {
   const s = slug(a), r = a.reward || "Daftar guna link ini";
   shot(s, `<div class="app">${me}<div class="t" style="--c:${hex(a.color)};--i:${ink(a.color)}"><div class="a"><p class="n">${icon(a)}<span>${esc(a.name)}</span></p><p class="r${r.length > 26 ? " s" : ""}">${esc(r)}</p></div><div class="c"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></div></div>`);
-  mkdirSync(at(s), { recursive: true }); put(s + "/index.html", og(`${a.name}: ${r}`, a.code ? "Salin kod dan lihat cara daftar di ImranWafi." : "Lihat link dan cara daftar di ImranWafi.", `${HOME}/${s}/`, `${HOME}/img/kongsi/${s}.jpg?${now[s]}`));
+  mkdirSync(at(s), { recursive: true }); 
+  const u = `${HOME}/${s}/`, h1 = `${kind(a)} ${a.name}${a.reward ? ": " + a.reward : ""}`, ds = (a.code ? `Guna kod referral ${a.name} ${a.code}.` : `Link daftar ${a.name}.`) + (a.reward ? ` Ganjaran: ${a.reward}.` : "") + " Cara daftar, syarat dan video tutorial.";
+  W(at(s + "/index.html"), page.replace(/<!--og-->[\s\S]*<!--\/og-->/, () => og(`${a.name}: ${r}`, a.code ? "Salin kod dan lihat cara daftar di ImranWafi." : "Lihat link dan cara daftar di ImranWafi.", u, `${HOME}/img/kongsi/${s}.jpg?${now[s]}`) + "\n" + ld(a, u))
+    .replace(/<title>.*<\/title>/, () => `<title>${esc(`${kind(a)} ${a.name}${a.code ? " " + a.code : ""}${r ? ": " + r : ""}`)} | ImranWafi</title>`).replace(/(<meta name="description" content=")[^"]*/, (_, m) => m + esc(ds))
+    .replace("<body>", `<body data-app="${esc(a.id)}">`).replace('<h1 id="headline"></h1>', () => `<h1 id="headline">${esc(h1)}</h1>`).replace("<!--app-->", () => about(a)).replace('href="#senarai"', `href="/${s}/#senarai"`));
 }
 put("404.html", '<meta name="robots" content="noindex">');
 for (const k in old) if (!now[k] && /^[a-z0-9-]+$/.test(k) && !TAKEN.includes(k)) { rmSync(at(k), { recursive: true, force: true }); rmSync(at(`img/kongsi/${k}.jpg`), { force: true }); }
+W(at("sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["", ...apps.map(a => slug(a) + "/")].map(x => `<url><loc>${HOME}/${x}</loc></url>`).join("\n")}\n</urlset>\n`);
+W(at("robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${HOME}/sitemap.xml\n`);
 W(book, JSON.stringify(now, null, 1)); rmSync(tmp, { force: true }); rmSync(png, { force: true }); console.log(apps.length, "app");

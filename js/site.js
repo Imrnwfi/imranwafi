@@ -1,12 +1,12 @@
 (async function () {
   const $ = s => document.querySelector(s), { esc, url, track } = IW;
-  const way = IW.route();
+  const way = IW.route(), page = document.body.dataset.app || ""; // halaman app sendiri, contohnya /luno/
   // Alamat dikemaskan sebelum laman dimuat, supaya link pendek jadi laman utama dengan tiket terbuka
-  if (way.app || way.via) try { history.replaceState(null, "", (IW.remote ? "/" : location.pathname) + (way.app ? "#" + way.app : "")); } catch (e) {}
+  if (!page && (way.app || way.via)) try { history.replaceState(null, "", (IW.remote ? "/" : location.pathname) + (way.app ? "#" + way.app : "")); } catch (e) {}
   const { apps, settings: s, social = {}, works = {}, hot = [], failed } = await IW.loadPublic();
   let cat = "", q = "", sort = "";
 
-  $("#headline").textContent = s.headline;
+  if (!page) $("#headline").textContent = s.headline;
   $("#disclosure").textContent = s.disclosure;
   /* Logo channel dan kiraan langsung. Digit bergolek bila angka berubah. */
   const short = n => { const [d, u] = n >= 1e6 ? [1e6, "M"] : n >= 1e3 ? [1e3, "K"] : [1, ""]; return (Math.floor(n / d * 10 + 1e-6) / 10) + u; };
@@ -102,7 +102,7 @@
   const more = (a, p) => {
     const v = (k, n) => url(a[k]) ? `<a href="${esc(url(a[k]))}" target="_blank" rel="noopener" data-a="video_${k}" data-p="${p}">Tonton di ${n}</a>` : "";
     return `${block("Syarat", "ul", a.terms)}${steps(a)}${reel(a, p)}${until(a) ? `<p class="meta">${until(a)}</p>` : ""}
-      <div class="links">${v("youtube", "YouTube")}${v("tiktok", "TikTok")}<button data-a="share" data-p="${p}">Kongsi app ini</button></div>${poll2(a)}`;
+      <div class="links">${v("youtube", "YouTube")}${v("tiktok", "TikTok")}<button data-a="share" data-p="${p}">Kongsi app ini</button>${a.id === page ? "" : `<a href="/${esc(IW.slug(a))}/">Halaman ${esc(a.name)}</a>`}</div>${poll2(a)}`;
   };
 
   /* Tiket dalam senarai: tertutup dahulu, terbuka bila ditekan */
@@ -113,7 +113,7 @@
 
   /* Pemilih app: leret logo, tiket di bawah bertukar */
   // App pilihan bermula di tengah supaya ada logo di kiri dan kanan
-  const order = apps.filter(a => !IW.expired(a)).sort((a, b) => !!b.featured - !!a.featured), start = Math.floor(order.length / 2);
+  const order = apps.filter(a => !IW.expired(a)).sort((a, b) => (b.id === page) - (a.id === page) || !!b.featured - !!a.featured), start = Math.floor(order.length / 2);
   const line = [...order.slice(order.length - start), ...order.slice(0, order.length - start)], rail = $("#rail"); let now = -1;
   function choose(i) {
     if (i === now || !line[i]) return; now = i; const a = line[i];
@@ -311,5 +311,7 @@
 
   let seen; try { seen = sessionStorage.getItem("iw_seen"); sessionStorage.setItem("iw_seen", "1"); } catch (e) {}
   if (!seen || way.via) track("view", null, null);
+  // Pelawat daripada enjin carian terus membaca halaman, tanpa helaian yang menutup kandungan
+  if (page && /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|yandex)\./.test((() => { try { return new URL(document.referrer).hostname; } catch (e) { return ""; } })())) return;
   if (way.app && !show(way.app) && !failed) { $("#lost").hidden = false; try { history.replaceState(null, "", location.pathname); } catch (e) {} } else fromHash();
 })();
