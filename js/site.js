@@ -53,7 +53,7 @@
   $("#social").innerHTML = [["telegram", "Telegram"], ["whatsapp", "WhatsApp"]]
     .filter(([k]) => url(s[k])).map(([k, n]) => `<a href="${esc(url(s[k]))}" target="_blank" rel="noopener" data-a="${k}" data-p="header">${n}</a>`).join("");
 
-  const vars = a => { const c = IW.tint(a.color), i = IW.ink(c); return `--c:${c};--ci:${i};--cg:${i === "#FFFFFF" ? "#11164A" : "#FFFFFF"}`; };
+  const vars = a => { const c = IW.tint(a.color), i = IW.ink(c); return `--c:${c};--ci:${i};--cg:${i === "#FFFFFF" ? "#06234A" : "#FFFFFF"}`; };
   const COPY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></svg>`;
   const stub = (a, p) => {
     const l = url(a.link), go = l ? `<a class="go${a.code ? "" : " full"}" href="${esc(l)}" target="_blank" rel="noopener sponsored" data-a="${a.code ? "both" : "link"}" data-p="${p}">${a.code ? "Salin &amp; buka app" : esc(a.cta || "Buka app")}</a>` : "";

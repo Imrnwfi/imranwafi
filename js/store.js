@@ -192,7 +192,7 @@
     },
     ink(c) {  // pilih warna teks yang paling jelas di atas warna app
       const L = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
-      const l = L(IW.hex(c)), d = L("#11164A"); return 1.05 / (l + .05) > (l + .05) / (d + .05) ? "#FFFFFF" : "#11164A";
+      const l = L(IW.hex(c)), d = L("#06234A"); return 1.05 / (l + .05) > (l + .05) / (d + .05) ? "#FFFFFF" : "#06234A";
     },
     logo: a => { const i = IW.img(a.icon); return i ? `<img class="logo" src="${IW.esc(i)}" alt="" width="56" height="56">` : `<span class="logo" aria-hidden="true">${IW.esc((a.name || "?").trim()[0].toUpperCase())}</span>`; },
     expired: a => !!a.expires && a.expires < day(Date.now()),

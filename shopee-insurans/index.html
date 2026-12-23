@@ -6,27 +6,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ImranWafi</title>
 <meta name="description" content="Kod dan link app yang Imran Wafi guna dalam video YouTube dan TikTok.">
-<meta name="theme-color" content="#DCE4FF">
+<meta name="theme-color" content="#04204A">
 <script>try { if (JSON.parse(localStorage.getItem("iw_theme")) === "gelap") document.documentElement.dataset.theme = "gelap"; } catch (e) {}</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ImranWafi">
 <meta property="og:title" content="Shopee Insurans: RM25 cashback">
 <meta property="og:description" content="Salin kod dan lihat cara daftar di ImranWafi.">
 <meta property="og:url" content="https://imranwafi.my/shopee-insurans/">
-<meta property="og:image" content="https://imranwafi.my/img/kongsi/shopee-insurans.jpg?ece64caf24">
+<meta property="og:image" content="https://imranwafi.my/img/kongsi/shopee-insurans.jpg?dc73175bf7">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://imranwafi.my/shopee-insurans/">
 <link rel="manifest" href="app.webmanifest">
 <script>addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.IW_BIP = e; });</script>
-<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="img/app-192.png" type="image/png">
 <link rel="apple-touch-icon" href="img/app-192.png">
 <link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=20">
+<link rel="stylesheet" href="css/site.css?v=21">
 </head>
 <body>
 <a class="skip" href="#senarai">Terus ke senarai app</a>
+<div id="hero">
 <header class="top wrap">
   <div class="id"><a class="brand" href="./"><span id="ava"></span></a><a class="brand" href="./">ImranWafi</a></div>
   <div class="right"><nav id="social" aria-label="Media sosial"></nav>
@@ -35,22 +36,21 @@
     <button data-m="gelap" aria-label="Gelap"><svg viewBox="0 0 24 24"><path d="M20 14.2A8.3 8.3 0 0 1 9.8 4 8.3 8.3 0 1 0 20 14.2z"/></svg></button>
   </div></div>
 </header>
-<main class="wrap">
-  <div id="me" hidden></div>
+<div class="wrap">
   <p id="lost" hidden>Link itu tidak dijumpai. Cari app anda di bawah.</p>
   <h1 id="headline"></h1>
+  <div id="me" hidden></div>
   <section id="pick" aria-labelledby="pick-h" hidden>
     <div class="pick-top"><h2 id="pick-h">Nak kod app mana?</h2><div><button id="prev" aria-label="App sebelum"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button><button id="next" aria-label="App seterusnya"><svg viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button></div></div>
     <div id="rail" role="group" aria-label="Pilih app"></div>
     <div id="chosen" aria-live="polite"></div>
   </section>
+</div>
+</div>
+<main class="wrap">
   <div id="semua">
-    <h2 id="all-h" hidden>Semua app</h2>
-    <div id="find" hidden><input id="q" type="search" placeholder="Cari app atau video" aria-label="Cari app atau video" autocomplete="off"><div id="chips" role="group" aria-label="Kategori" hidden></div></div>
-    <div id="tools" hidden>
-      <div id="cats" role="group" aria-label="Kategori"></div>
-      <div id="order" role="group" aria-label="Susunan"></div>
-    </div>
+    <div class="all-top"><h2 id="all-h" hidden>Semua app</h2><label id="order" hidden><span class="sr">Susunan</span><select></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3.500 16.500L7 20l3.500-3.500M17 20V4M13.500 7.500L17 4l3.500 3.500"/></svg></label></div>
+    <div id="find" hidden><input id="q" type="search" placeholder="Cari app atau video" aria-label="Cari app atau video" autocomplete="off"><div id="cats" role="group" aria-label="Kategori"></div></div>
     <section id="senarai" class="tickets" aria-label="Senarai app"><p class="note">Memuatkan senarai app…</p></section>
     <section id="vids" aria-labelledby="vids-h" hidden><h2 id="vids-h">Video</h2><div class="vlist"></div></section>
   </div>
@@ -71,9 +71,9 @@
 <dialog id="sheet" aria-labelledby="sheet-name"></dialog>
 <div id="prompt" role="group" aria-label="Maklum balas kod" hidden></div>
 <div id="live" class="sr" role="status"></div>
-<script src="js/config.js?v=20"></script>
-<script src="js/seed.js?v=20"></script>
-<script src="js/store.js?v=20"></script>
-<script src="js/site.js?v=20"></script>
+<script src="js/config.js?v=21"></script>
+<script src="js/seed.js?v=21"></script>
+<script src="js/store.js?v=21"></script>
+<script src="js/site.js?v=21"></script>
 </body>
 </html>
