@@ -22,8 +22,8 @@
   const ask = (m, yes) => new Promise(r => { const d = $("#ask"); d.querySelector("p").textContent = m; d.querySelector("[value=y]").innerHTML = ic(yes === "Pulihkan" ? "check" : "trash") + esc(yes); d.returnValue = ""; d.showModal(); d.onclick = e => { const b = e.target.closest("button"); if (b) d.close(b.value); }; d.onclose = () => r(d.returnValue === "y"); });
   const fail = (e, retry) => { if (!IW.loggedIn()) return login(e.message); main.innerHTML = `<div class="panel empty">${ic("info")}<p>${esc(e.message)}</p><button class="btn">Cuba lagi</button></div>`; main.querySelector("button").onclick = retry; };
   $("#view").innerHTML = ic("open"); $("#out").innerHTML = ic("exit");
-  $("#tabs").innerHTML = [["stats", "chart", "Statistik"], ["apps", "grid", "App"], ["asks", "bulb", "Cadangan"], ["settings", "gear", "Tetapan"]].map(([t, i, n]) => `<button role="tab" data-t="${t}">${ic(i)}${n}<i hidden></i></button>`).join("");
-  const count = () => { const n = D.requests.filter(r => r.status === "menunggu").length, i = $("#tabs [data-t=asks] i"); i.textContent = n; i.hidden = !n; };
+  $("#tabs").innerHTML = [["stats", "chart", "Statistik"], ["apps", "grid", "App"], ["asks", "chat", "Penonton"], ["settings", "gear", "Tetapan"]].map(([t, i, n]) => `<button role="tab" data-t="${t}">${ic(i)}${n}<i hidden></i></button>`).join("");
+  const count = () => { const n = D.requests.filter(r => r.status === "menunggu").length + D.questions.filter(q => q.status === "menunggu").length, i = $("#tabs [data-t=asks] i"); i.textContent = n; i.hidden = !n; };
   // Link rosak, kecuali yang admin sudah sahkan okay
   const broken = a => { const k = D.links[a.id]; return k && k.state === "rosak" && k.url === a.link && a.link_ok !== a.link ? k : null; };
 
@@ -38,7 +38,7 @@
   async function start() {
     if (!IW.loggedIn()) return login();
     $("#tabs").hidden = false; $("#out").hidden = !IW.remote; main.innerHTML = `<p class="soft" style="padding:20px 0">Memuatkan…</p>`;
-    try { D = await IW.load(true); D.links = D.links || {}; D.requests = D.requests || []; D.works = D.works || {}; D.vlinks = D.vlinks || []; count(); const pic = IW.img((D.social || {}).logo); if (pic) $("#ava").src = pic; go(tab); } catch (e) { fail(e, start); }
+    try { D = await IW.load(true); D.links = D.links || {}; D.requests = D.requests || []; D.works = D.works || {}; D.vlinks = D.vlinks || []; D.questions = D.questions || []; count(); const pic = IW.img((D.social || {}).logo); if (pic) $("#ava").src = pic; go(tab); } catch (e) { fail(e, start); }
   }
   function go(t) {
     tab = t; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
@@ -293,12 +293,39 @@
     };
   }
 
+  /* ---------- Soalan penonton ---------- */
+  let box = "soal", shut = null;
+  const wait = l => l.filter(x => x.status === "menunggu").length;
+  const head = () => demo + `<h1>Penonton</h1><div class="seg two2" role="group" aria-label="Jenis" style="margin-top:12px">${[["soal", "Soalan", D.questions], ["app", "Cadangan app", D.requests]].map(([k, n, l]) => `<button data-box="${k}" aria-pressed="${box === k}">${n}${wait(l) ? `<i>${wait(l)}</i>` : ""}</button>`).join("")}</div>`;
+  const flip = e => { const b = e.target.closest("[data-box]"); if (!b) return false; box = b.dataset.box; shut = null; asks(); return true; };
+  function soal() {
+    const Q = D.questions, A = Q.filter(q => q.status === "menunggu"), B = Q.filter(q => q.status === "tunjuk"), on = d => new Date(d).toLocaleDateString("ms-MY", { day: "numeric", month: "short" });
+    const top = q => { const a = byId(q.app_id) || { name: q.app_id, color: "#B9CDD6" }; return `<div class="qh" style="${vars(a)}">${IW.logo(a)}<span>${esc(a.name)}<small>${esc(on(q.created_at))}</small></span></div>`; };
+    const form = q => `<form data-q="${+q.id}"><label><span class="sr2">Jawapan</span><textarea name="answer" maxlength="800" placeholder="Tulis jawapan">${esc(q.answer)}</textarea></label><p class="err" role="alert"></p><div class="row"><button class="btn">${ic("check")}${q.status === "tunjuk" ? "Simpan" : "Jawab dan tunjuk"}</button><button type="button" class="ico" data-qdel="${+q.id}" aria-label="Buang soalan">${ic("trash")}</button></div></form>`;
+    main.innerHTML = head() + `${A.map(q => `<section class="panel qp">${top(q)}<p class="qt">${esc(q.body)}</p>${form(q)}</section>`).join("") || `<div class="panel empty">${ic("chat")}<p>${B.length ? "Semua soalan sudah dijawab." : "Belum ada soalan. Soalan dari bahagian “Soal jawab” setiap app akan masuk di sini."}</p></div>`}
+      <section class="panel"><h2>${ic("check")}Sudah dijawab</h2>${B.length ? `<ul class="done">${B.map(q => `<li>${shut === q.id ? `${top(q)}<p class="qt">${esc(q.body)}</p>${form(q)}` : `<button data-open="${+q.id}"><small>${esc((byId(q.app_id) || {}).name || q.app_id)}</small><b>${esc(q.body)}</b><span>${esc(q.answer)}</span></button>`}</li>`).join("")}</ul>` : `<p class="soft">Belum ada jawapan.</p>`}</section>
+      <form class="panel" id="own"><h2>${ic("plus")}Tambah soal jawab sendiri</h2><label>App<span class="pick wide"><select name="app">${D.apps.filter(a => a.published).map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select>${ic("chev")}</span></label><label>Soalan<input name="body" maxlength="200"></label><label>Jawapan<textarea name="answer" maxlength="800"></textarea></label><p class="err" role="alert" style="margin-top:8px"></p><button class="btn" style="margin-top:8px">${ic("plus")}Tambah</button></form>`;
+    main.onclick = async e => {
+      if (tab !== "asks" || flip(e)) return; const o = e.target.closest("[data-open]"), d = e.target.closest("[data-qdel]");
+      if (o) { shut = +o.dataset.open; soal(); const t = main.querySelector(`[data-q="${shut}"] textarea`); t.focus({ preventScroll: true }); t.closest("li").scrollIntoView({ block: "center" }); }
+      if (d) { const q = Q.find(x => x.id === +d.dataset.qdel); if (!await ask("Buang soalan ini? Ia tidak boleh dikembalikan.", "Buang")) return; try { await IW.removeQuestion(q.id); D.questions = Q.filter(x => x !== q); count(); soal(); toast("Soalan dibuang"); } catch (x) { toast(x.message, true); } }
+    };
+    main.querySelectorAll("[data-q]").forEach(f => (f.onsubmit = async e => {
+      e.preventDefault(); const q = Q.find(x => x.id === +f.dataset.q), t = f.answer.value.trim(), b = f.querySelector(".btn"); if (!t) { f.querySelector(".err").textContent = "Tulis jawapan dahulu."; return f.answer.focus(); } b.disabled = true;
+      try { await IW.saveQuestion({ id: q.id, answer: t, status: "tunjuk" }); q.answer = t; q.status = "tunjuk"; shut = null; count(); soal(); toast("Jawapan kini di laman"); } catch (x) { f.querySelector(".err").textContent = x.message; b.disabled = false; }
+    }));
+    $("#own").onsubmit = async e => {
+      e.preventDefault(); const f = e.target, q = { app_id: f.app.value, body: f.elements.body.value.trim(), answer: f.answer.value.trim(), status: "tunjuk" }, err = f.querySelector(".err"); if (q.body.length < 5 || !q.answer) { err.textContent = "Isi soalan dan jawapan."; return; }
+      try { const n = await IW.saveQuestion(q); D.questions = D.questions.filter(x => x.id !== n.id); D.questions.unshift({ ...q, id: n.id, created_at: new Date().toISOString() }); soal(); toast("Soal jawab ditambah"); } catch (x) { err.textContent = x.message; }
+    };
+  }
+
   /* ---------- Cadangan app ---------- */
   function asks() {
     const g = [["menunggu", "Menunggu semakan", "clock"], ["tunjuk", "Boleh diundi di laman", "vote"], ["siap", "Sudah siap", "check"]], R = D.requests;
-    main.innerHTML = demo + `<h1>Cadangan app</h1><p class="soft" style="margin-top:4px">Penonton nampak cadangan hanya selepas anda luluskan.</p>` + (R.length ? g.map(([s, t, i]) => { const l = R.filter(r => r.status === s).sort((a, b) => b.votes - a.votes); return l.length ? `<section class="panel"><h2>${ic(i)}${t}</h2><ul class="asks">${l.map(r => `<li><b class="n">${num(+r.votes)}<small>undi</small></b><span>${esc(r.name)}</span><span class="act">${s === "menunggu" ? `<button class="key" data-s="tunjuk" data-i="${+r.id}" aria-label="Luluskan ${esc(r.name)}">${ic("check")}</button>` : ""}${s === "tunjuk" ? `<button class="key" data-add="${esc(r.name)}" aria-label="Tambah ${esc(r.name)} sebagai app">${ic("plus")}</button><button class="key" data-s="siap" data-i="${+r.id}" aria-label="Tandakan ${esc(r.name)} siap">${ic("check")}</button>` : ""}<button class="ico" data-del="${+r.id}" aria-label="Buang ${esc(r.name)}">${ic("trash")}</button></span></li>`).join("")}</ul></section>` : ""; }).join("") : `<div class="panel empty">${ic("bulb")}<p>Belum ada cadangan. Cadangan penonton dari bahagian “Tak jumpa app?” akan masuk di sini.</p></div>`);
+    if (box === "soal") return soal(); main.innerHTML = head() + `<p class="soft small" style="margin-top:12px">Penonton nampak cadangan hanya selepas anda luluskan.</p>` + (R.length ? g.map(([s, t, i]) => { const l = R.filter(r => r.status === s).sort((a, b) => b.votes - a.votes); return l.length ? `<section class="panel"><h2>${ic(i)}${t}</h2><ul class="asks">${l.map(r => `<li><b class="n">${num(+r.votes)}<small>undi</small></b><span>${esc(r.name)}</span><span class="act">${s === "menunggu" ? `<button class="key" data-s="tunjuk" data-i="${+r.id}" aria-label="Luluskan ${esc(r.name)}">${ic("check")}</button>` : ""}${s === "tunjuk" ? `<button class="key" data-add="${esc(r.name)}" aria-label="Tambah ${esc(r.name)} sebagai app">${ic("plus")}</button><button class="key" data-s="siap" data-i="${+r.id}" aria-label="Tandakan ${esc(r.name)} siap">${ic("check")}</button>` : ""}<button class="ico" data-del="${+r.id}" aria-label="Buang ${esc(r.name)}">${ic("trash")}</button></span></li>`).join("")}</ul></section>` : ""; }).join("") : `<div class="panel empty">${ic("bulb")}<p>Belum ada cadangan. Cadangan penonton dari bahagian “Tak jumpa app?” akan masuk di sini.</p></div>`);
     main.onclick = async e => {
-      if (tab !== "asks") return; const b = e.target.closest("[data-s],[data-del],[data-add]"); if (!b) return; const d = b.dataset;
+      if (tab !== "asks" || flip(e)) return; const b = e.target.closest("[data-s],[data-del],[data-add]"); if (!b) return; const d = b.dataset;
       if (d.add) { tab = "apps"; document.querySelectorAll("#tabs button").forEach(x => x.setAttribute("aria-selected", x.dataset.t === "apps")); edit(null); $("#f").elements.name.value = d.add; $("#f").oninput(); return; }
       const r = R.find(x => x.id === +(d.i ?? d.del));
       try {

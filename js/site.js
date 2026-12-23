@@ -3,7 +3,7 @@
   const way = IW.route(), page = document.body.dataset.app || ""; // halaman app sendiri, contohnya /luno/
   // Alamat dikemaskan sebelum laman dimuat, supaya link pendek jadi laman utama dengan tiket terbuka
   if (!page && (way.app || way.via)) try { history.replaceState(null, "", (IW.remote ? "/" : location.pathname) + (way.app ? "#" + way.app : "")); } catch (e) {}
-  const { apps, settings: s, social = {}, works = {}, hot = [], failed } = await IW.loadPublic();
+  const { apps, settings: s, social = {}, works = {}, hot = [], questions = [], failed } = await IW.loadPublic();
   let cat = "", q = "", sort = "";
 
   if (!page) $("#headline").textContent = s.headline;
@@ -99,10 +99,30 @@
     did[id] = { n: a.steps.length, d: [...d] }; IW.ls.set("langkah", did);
     document.querySelectorAll(`[data-steps="${id}"] [data-step="${i}"]`).forEach(b => { b.setAttribute("aria-pressed", d.has(i)); b.firstElementChild.innerHTML = d.has(i) ? tick : i + 1; });
   }
+  /* Soal jawab: soalan keluar selepas dijawab. Soalan sendiri diingati dalam telefon penonton. */
+  const mineQ = IW.ls.get("tanya") || [];
+  const qa = a => {
+    const l = questions.filter(q => q.app_id === a.id), w = mineQ.filter(q => q.app === a.id && !l.some(x => x.id === q.id));
+    return `<div class="qa" data-qa="${esc(a.id)}"><h3>Soal jawab</h3>${l.length ? `<dl>${l.map(q => `<div><dt>${esc(q.body)}${mineQ.some(x => x.id === q.id) ? " <em>Soalan anda</em>" : ""}</dt><dd>${esc(q.answer)}</dd></div>`).join("")}</dl>` : ""}${w.length ? `<dl>${w.map(q => `<div class="wait"><dt>${esc(q.body)}</dt><dd>Menunggu jawapan</dd></div>`).join("")}</dl>` : ""}
+      <form><textarea name="q" rows="1" maxlength="200" placeholder="Tanya tentang ${esc(a.name)}" aria-label="Tanya tentang ${esc(a.name)}"></textarea><button>Tanya</button></form><p class="say" role="status"></p></div>`;
+  };
+  document.addEventListener("focusin", e => { if (e.target.matches(".qa textarea")) e.target.closest(".qa").classList.add("open"); });
+  document.addEventListener("input", e => { if (e.target.matches(".qa textarea")) { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + 4 + "px"; } });
+  document.addEventListener("submit", async e => {
+    const box = e.target.closest(".qa"); if (!box) return; e.preventDefault();
+    const id = box.dataset.qa, a = apps.find(x => x.id === id), t = e.target.q.value.trim(), b = e.target.querySelector("button"), say = m => (box.querySelector(".say").textContent = m); if (!t) return e.target.q.focus();
+    b.disabled = true;
+    try {
+      const x = await IW.askApp(id, t, IW.visitor());
+      if (x.state === "ok") { mineQ.push({ id: x.id, app: id, body: t }); IW.ls.set("tanya", mineQ.slice(-30)); document.querySelectorAll(`[data-qa="${id}"]`).forEach(y => (y.outerHTML = qa(a))); const n = document.querySelector(sheet.open ? `#sheet [data-qa="${id}"] .say` : `[data-qa="${id}"] .say`); if (n) n.textContent = "Soalan dihantar. Jawapan akan keluar di sini."; return; }
+      say({ salah: "Tulis soalan yang lebih jelas, sekurang-kurangnya 5 huruf.", link: "Soalan tidak boleh ada link atau e-mel.", nombor: "Buang nombor telefon atau nombor akaun dari soalan anda.", had: "Had soalan hari ini sudah penuh. Cuba lagi esok." }[x.state] || "");
+    } catch (x) { say("Soalan tidak dapat dihantar. Semak internet dan cuba lagi."); }
+    b.disabled = false;
+  });
   const more = (a, p) => {
     const v = (k, n) => url(a[k]) ? `<a href="${esc(url(a[k]))}" target="_blank" rel="noopener" data-a="video_${k}" data-p="${p}">Tonton di ${n}</a>` : "";
     return `${block("Syarat", "ul", a.terms)}${steps(a)}${reel(a, p)}${until(a) ? `<p class="meta">${until(a)}</p>` : ""}
-      <div class="links">${v("youtube", "YouTube")}${v("tiktok", "TikTok")}<button data-a="share" data-p="${p}">Kongsi app ini</button>${a.id === page ? "" : `<a href="/${esc(IW.slug(a))}/">Halaman ${esc(a.name)}</a>`}</div>${poll2(a)}`;
+      <div class="links">${v("youtube", "YouTube")}${v("tiktok", "TikTok")}<button data-a="share" data-p="${p}">Kongsi app ini</button>${a.id === page ? "" : `<a href="/${esc(IW.slug(a))}/">Halaman ${esc(a.name)}</a>`}</div>${poll2(a)}${qa(a)}`;
   };
 
   /* Tiket dalam senarai: tertutup dahulu, terbuka bila ditekan */

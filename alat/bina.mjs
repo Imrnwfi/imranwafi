@@ -14,6 +14,8 @@ else {
   const r = await fetch(g("url") + "/rest/v1/apps?select=id,data&published=is.true&order=sort.asc,id.asc", { headers: { apikey: g("key") } }); if (!r.ok) throw new Error("Supabase " + r.status);
   const v = await fetch(g("url") + "/rest/v1/videos?select=app_id,data", { headers: { apikey: g("key") } }), vids = new Map(v.ok ? (await v.json()).map(x => [x.app_id, x.data]) : []);
   apps = (await r.json()).map(x => ({ ...x.data, id: x.id, vids: vids.get(x.id) }));
+  const t = await fetch(g("url") + "/rest/v1/questions?select=app_id,body,answer&status=eq.tunjuk&order=id.asc", { headers: { apikey: g("key") } }), tj = t.ok ? await t.json() : [];
+  apps.forEach(a => (a.qa = tj.filter(x => x.app_id === a.id)));
 }
 const TAKEN = ["admin", "sitemap", "robots", "css", "js", "img", "fonts", "supabase", "alat", "index", "sw", "404"];
 const slug = a => a.slug || a.id; apps = apps.filter(a => /^[a-z0-9][a-z0-9-]{0,59}$/.test(slug(a)) && !TAKEN.includes(slug(a)) && !/^[ytl]\d{1,6}$/.test(slug(a)));
@@ -45,6 +47,7 @@ const about = a => { const n = esc(a.name), v = (a.vids || []).filter(x => /^[\w
 ${(a.steps || []).length ? `<h2>Cara guna ${a.code ? "kod" : "link"} ${n}</h2><ol>${li(a.steps.map(x => say(a, x)))}</ol>` : ""}
 ${(a.terms || []).length ? `<h2>Syarat ganjaran ${n}</h2><ul>${li(a.terms)}</ul>` : ""}
 ${v.length ? `<h2>Video tutorial ${n}</h2><ul class="vid">${v.map(x => `<li><a href="https://www.youtube.com/watch?v=${x.id}" rel="noopener">${esc(x.t)}</a></li>`).join("")}</ul>` : ""}
+${(a.qa || []).length ? `<h2>Soal jawab ${n}</h2>${a.qa.map(x => `<h3>${esc(x.body)}</h3><p>${esc(x.answer)}</p>`).join("")}` : ""}
 <h2>Kod app lain</h2><ul class="vid">${same(a).map(b => `<li><a href="/${slug(b)}/">${kind(b)} ${esc(b.name)}</a></li>`).join("")}</ul></article>`; };
 const ld = (a, u) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "ImranWafi", item: HOME + "/" }, { "@type": "ListItem", position: 2, name: `${kind(a)} ${a.name}`, item: u }] }).replace(/</g, "\\u003c")}</script>`;
 const og = (t, d, u, i) => `<meta property="og:type" content="website">\n<meta property="og:site_name" content="ImranWafi">\n<meta property="og:title" content="${esc(t)}">\n<meta property="og:description" content="${esc(d)}">\n<meta property="og:url" content="${u}">\n<meta property="og:image" content="${i}">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">\n<link rel="canonical" href="${u}">`;

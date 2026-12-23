@@ -104,3 +104,11 @@ datalist+label,.info+label{margin-top:15px!important}
 .rank .new{animation:new 2.4s ease-out;border-radius:12px}@keyframes new{0%,50%{background:#FFF1C9;box-shadow:0 0 0 8px #FFF1C9}}
 .yn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.yn p{background:var(--wash);border-radius:13px;padding:11px 13px;line-height:1.2;color:var(--soft)}.yn b{display:block;font-size:28px;color:var(--green)}.yn p+p b{color:var(--ink)}.yn .bad b{color:var(--red)}
 .brand #ava{border-radius:50%;border:2.5px solid #fff}
+
+/* Penonton: soalan dan cadangan */
+.seg.two2{grid-template-columns:1fr 1fr}.seg.two2 i{font-style:normal;display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;padding:0 5px;margin-left:6px;background:var(--red);color:#fff;font-size:13px}
+.sr2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.qh{display:flex;align-items:center;gap:10px;font-weight:600;line-height:1.15}.qh .logo{width:34px;height:34px;border-radius:9px;font-size:17px}.qh small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+.qt{font-size:19px;font-weight:700;line-height:1.3;margin:12px 0 0;overflow-wrap:anywhere}.qp form,.done form{margin:0;max-width:none}.qp textarea,.done textarea{min-height:84px}.qp .row,.done .row{margin-top:10px;justify-content:space-between}
+.done{list-style:none;padding:0}.done li+li{border-top:1px solid var(--line)}.done button[data-open]{display:block;width:100%;text-align:left;padding:11px 0}.done li:first-child button[data-open]{padding-top:0}.done b{display:block;line-height:1.3;overflow-wrap:anywhere}.done small{color:var(--soft);font-size:14px}.done button>span{display:block;color:var(--soft);overflow-wrap:anywhere}.done form{padding-bottom:8px}.done .qh{padding-top:12px}
+#own{max-width:none}
