@@ -8,19 +8,20 @@
 <meta name="theme-color" content="#DCE4FF">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
-<link rel="stylesheet" href="css/admin.css?v=15">
+<link rel="stylesheet" href="css/admin.css?v=16">
 </head>
 <body>
-<header><div class="wrap bar"><a class="brand" href="admin.html">ImranWafi</a><span><a href="index.html">Lihat laman</a><button id="out" hidden>Log keluar</button></span></div>
-<div class="wrap" id="tabs" role="tablist" hidden>
-  <button role="tab" data-t="stats">Statistik</button><button role="tab" data-t="apps">App</button><button role="tab" data-t="settings">Tetapan</button>
-</div></header>
+<header class="wrap">
+  <a class="brand" href="admin.html"><img src="img/icon.svg" alt="" width="40" height="40"><span>ImranWafi<small>Admin</small></span></a>
+  <a class="key" href="index.html" aria-label="Lihat laman" title="Lihat laman" id="view"></a><button class="key" id="out" aria-label="Log keluar" title="Log keluar" hidden></button>
+</header>
+<nav id="tabs" role="tablist" aria-label="Bahagian admin" hidden></nav>
 <main class="wrap" id="main"></main>
-<dialog id="ask"><p></p><div class="row"><button class="btn danger" value="y">Buang</button><button class="btn ghost" value="n">Batal</button></div></dialog>
+<dialog id="ask"><p></p><div class="row"><button class="btn red" value="y"></button><button class="btn pale" value="n">Batal</button></div></dialog>
 <div id="toast" role="status"></div>
-<script src="js/config.js?v=15"></script>
-<script src="js/seed.js?v=15"></script>
-<script src="js/store.js?v=15"></script>
-<script src="js/admin.js?v=15"></script>
+<script src="js/config.js?v=16"></script>
+<script src="js/seed.js?v=16"></script>
+<script src="js/store.js?v=16"></script>
+<script src="js/admin.js?v=16"></script>
 </body>
 </html>
