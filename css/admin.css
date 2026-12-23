@@ -93,6 +93,8 @@ datalist+label,.info+label{margin-top:15px!important}
 .hint{display:flex;align-items:center;gap:8px;color:var(--soft);font-size:15px;margin-top:12px;line-height:1.25}.hint svg{width:20px;height:20px}
 .list li[data-i]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}.list img{-webkit-user-drag:none;pointer-events:none}
 .moving li{transition:transform .18s ease}.moving .lift{transition:box-shadow .15s;z-index:3;box-shadow:0 10px 26px #06234a47;outline:3px solid var(--blue)}.moving .land{transition:transform .16s ease-out,box-shadow .16s}
+.kill{display:none;width:44px;height:44px;margin:0 5px;place-items:center}.kill svg{box-sizing:border-box;width:32px;height:32px;padding:7px;border-radius:50%;background:#C22B1C;color:#fff;stroke-width:3.2}.kill:active svg{background:#8E1A0F}
+.holding .ico{display:none}.holding .kill{display:grid}
 /* Link pendek dan link video */
 .addr{display:flex;align-items:center;margin-top:6px}.addr i{font-style:normal;font-weight:400;color:var(--soft);background:var(--wash);border:1.5px solid #A3BAC6;border-right:0;border-radius:12px 0 0 12px;padding:11px 8px 11px 12px}.addr input:not([type=file]){margin:0!important;border-radius:0 12px 12px 0!important;min-width:0;padding-left:8px!important}.addr .key{margin-left:9px;background:var(--wash);flex:none}
 .btn.wash{background:var(--wash)}

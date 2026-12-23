@@ -1,6 +1,6 @@
 (function () {
   const $ = s => document.querySelector(s), { esc } = IW, main = $("#main");
-  let D = null, tab = "stats", days = 30, src = "", raw = null, sorting = false, find = "";
+  let D = null, tab = "stats", days = 30, src = "", raw = null, sorting = false, holding = false, find = "";
   const P = {
     chart: "M4 20V11M10 20V4M16 20v-7M21 20H3", grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
     gear: "M4 7h9M19 7h1M4 17h1M11 17h9M16 4.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM8 14.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z",
@@ -11,7 +11,7 @@
     star: "M12 4l2.500 5.200 5.700.7-4.200 3.900 1.100 5.700-5.100-2.800-5.100 2.800L8 13.800 3.800 9.900l5.700-.7z", play: "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM10 9l5 3-5 3z",
     copy: "M9 9h11v11H9zM15 9V4H4v11h5", link: "M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.300 1.300M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.300-1.300", users: "M9 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20c.5-3.500 3-5.500 6.500-5.500s6 2 6.500 5.500M16 5.500a3.300 3.300 0 0 1 0 6.200M18.500 15c1.700.8 2.700 2.500 3 5",
     search: "M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20", save: "M12 4v11M7 10.500l5 5 5-5M5 20h14", img: "M4 5h16v14H4zM4 16l4.500-4.500 4 4 2.500-2.500 5 5M15.500 8.500h.01", tag: "M4 4h7l9 9-7 7-9-9zM8 8h.01", list: "M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01",
-    pin: "M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 7a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z", phone: "M7 3h10v18H7zM11 18h2", globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5.500 5 12.500 0 18M12 3c-5 5.500-5 12.500 0 18", hand: "M9 11V5a1.700 1.700 0 0 1 3.400 0v5l5 1.200a2 2 0 0 1 1.500 2.300L18 20H10l-4.500-6a1.600 1.600 0 0 1 2.400-2.100z", share: "M12 15V4M8 7.500L12 4l4 3.500M5 12v8h14v-8", chat: "M4 5h16v11H10l-5 4v-4H4z", info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01", type: "M5 7V5h14v2M12 5v14M9 19h6", lock: "M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"
+    x: "M6 6l12 12M18 6L6 18", pin: "M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 7a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z", phone: "M7 3h10v18H7zM11 18h2", globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5.500 5 12.500 0 18M12 3c-5 5.500-5 12.500 0 18", hand: "M9 11V5a1.700 1.700 0 0 1 3.400 0v5l5 1.200a2 2 0 0 1 1.500 2.300L18 20H10l-4.500-6a1.600 1.600 0 0 1 2.400-2.100z", share: "M12 15V4M8 7.500L12 4l4 3.500M5 12v8h14v-8", chat: "M4 5h16v11H10l-5 4v-4H4z", info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01", type: "M5 7V5h14v2M12 5v14M9 19h6", lock: "M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"
   };
   const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
   const brand = n => `<img src="img/${n}.jpg" alt="">`;
@@ -145,15 +145,16 @@
 
   /* ---------- App ---------- */
   function apps() {
+    holding = false;
     const bad = D.apps.filter(broken), done = Object.values(D.links).map(k => Date.parse(k.checked_at)).filter(Boolean), when = done.length ? new Date(Math.max(...done)).toLocaleString("ms-MY", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
     main.innerHTML = demo + (sorting ? "" : `<div class="health${bad.length ? " bad" : ""}">${ic(bad.length ? "warn" : "check")}<span><b>${bad.length ? bad.length + " link mungkin rosak" : done.length ? "Tiada link rosak dijumpai" : "Link belum disemak"}</b><small>${when ? "Disemak " + when : ""}</small></span><button class="btn pale" id="chk">${ic("link")}Semak</button></div>`) + `<div class="row" style="justify-content:space-between"><h1>${D.apps.length} app</h1><button class="btn" id="new">${ic("plus")}Tambah app</button></div>
-      <div class="tools"><label class="find">${ic("search")}<input id="q" type="search" placeholder="Cari app" aria-label="Cari app" value="${esc(find)}"${sorting ? " disabled" : ""}></label><button class="btn ${sorting ? "on" : "pale"}" id="sort">${ic(sorting ? "check" : "sort")}${sorting ? "Siap" : "Susun"}</button></div>${sorting ? "" : `<p class="hint">${ic("hand")}Tekan lama app, kemudian seret untuk ubah kedudukan.</p>`}<ul class="list"></ul>`;
+      <div class="tools"><label class="find">${ic("search")}<input id="q" type="search" placeholder="Cari app" aria-label="Cari app" value="${esc(find)}"${sorting ? " disabled" : ""}></label><button class="btn ${sorting ? "on" : "pale"}" id="sort">${ic(sorting ? "check" : "sort")}${sorting ? "Siap" : "Susun"}</button></div>${sorting ? "" : `<p class="hint">${ic("hand")}<span>Tekan lama app untuk seret atau buang.</span></p>`}<ul class="list"></ul>`;
     const rows = () => {
       main.querySelector(".list").innerHTML = D.apps.map((a, i) => { if (!sorting && find && !(a.name + " " + a.category + " " + a.code).toLowerCase().includes(find.toLowerCase())) return ""; const n = esc(a.name);
-        const k = broken(a), w = D.works[a.id], tags = [k && ["warn", k.note, 1], IW.failing(w) && ["warn", "Kod mungkin gagal: " + w.no14 + " Tidak", 1], IW.soon(a) && ["clock", IW.soon(a), 1], a.featured && ["star", "Tunjuk dahulu"], IW.expired(a) && ["info", "Promosi tamat"], !a.published && ["eyeoff", "Disembunyikan"], w && +w.yes > 0 && !IW.failing(w) && ["check", w.yes + " berjaya"], a.vids ? ["play", a.vids.total + " video"] : a.playlist && ["play", "Playlist sedang dibaca"]].filter(Boolean);
+        const k = broken(a), w = D.works[a.id], tags = [k && ["warn", k.note, 1], IW.failing(w) && ["warn", "Kod mungkin gagal: " + w.no14 + " Tidak", 1], IW.soon(a) && ["clock", IW.soon(a), 1], a.featured && ["star", "Kad utama"], IW.expired(a) && ["info", "Promosi tamat"], !a.published && ["eyeoff", "Disembunyikan"], w && +w.yes > 0 && !IW.failing(w) && ["check", w.yes + " berjaya"], a.vids ? ["play", a.vids.total + " video"] : a.playlist && ["play", "Playlist sedang dibaca"]].filter(Boolean);
         return `<li data-i="${i}" class="${a.published ? "" : "off"}" style="${vars(a)}">${IW.logo(a)}<button class="t" data-e="${i}"><b>${n}</b><span>${esc(a.code || a.reward || "Tiada kod")}</span>${tags.length ? `<span class="tags">${tags.map(([k, t, w]) => `<em${w ? ` class="w"` : ""}>${ic(k)}${esc(t)}</em>`).join("")}</span>` : ""}</button><span class="act">${sorting
           ? `<button class="ico" data-u="${i}" aria-label="Naikkan ${n}"${i ? "" : " disabled"}>${ic("up")}</button><button class="ico" data-n="${i}" aria-label="Turunkan ${n}"${i < D.apps.length - 1 ? "" : " disabled"}>${ic("down")}</button>`
-          : `<button class="ico" data-p="${i}" aria-label="${a.published ? "Sembunyikan" : "Tunjukkan"} ${n}">${ic(a.published ? "eye" : "eyeoff")}</button><button class="ico" data-e="${i}" aria-label="Edit ${n}">${ic("edit")}</button>`}</span></li>`; }).join("")
+          : `<button class="ico" data-p="${i}" aria-label="${a.published ? "Sembunyikan" : "Tunjukkan"} ${n}">${ic(a.published ? "eye" : "eyeoff")}</button><button class="ico" data-e="${i}" aria-label="Edit ${n}">${ic("edit")}</button><button class="kill" data-x="${i}" aria-label="Buang ${n}">${ic("x")}</button>`}</span></li>`; }).join("")
         || `<li style="--c:#fff;border:0" class="empty">${ic("search")}<span>${D.apps.length ? "Tiada app yang sepadan." : "Belum ada app. Tekan “Tambah app” untuk mula."}</span></li>`;
     };
     rows();
@@ -162,14 +163,21 @@
       const b = e.currentTarget; b.disabled = true; b.innerHTML = "Menyemak…";
       try { D.links = await IW.checkLinks(); if (tab === "apps") apps(); toast("Semakan link siap"); } catch (x) { toast(x.message, true); if (tab === "apps") apps(); }
     };
-    $("#sort").onclick = () => { sorting = !sorting; find = ""; apps(); };
-    drag(main.querySelector(".list"), () => !sorting && !find, async (from, to) => {
+    // Tekan lama: setiap app tunjuk pangkah. Hanya kelas yang bertukar, supaya app di bawah jari tidak hilang.
+    const hold = on => { holding = on; main.querySelector(".list").classList.toggle("holding", on); const b = $("#sort"); b.className = "btn " + (on ? "on" : "pale"); b.innerHTML = ic(on ? "check" : "sort") + (on ? "Siap" : "Susun"); main.querySelector(".hint span").textContent = on ? "Seret untuk susun, atau tekan pangkah." : "Tekan lama app untuk seret atau buang."; };
+    $("#sort").onclick = () => { if (holding) return hold(false); sorting = !sorting; find = ""; apps(); };
+    drag(main.querySelector(".list"), () => !sorting, () => { if (!holding) hold(true); return !find; }, async (from, to) => {
       const old = D.apps, n = [...old]; n.splice(to, 0, ...n.splice(from, 1)); n.forEach((a, k) => (a.sort = k)); D.apps = n; rows();
       try { await IW.reorder(n); toast(n[to].name + " kini di tempat " + (to + 1)); } catch (x) { D.apps = old; old.forEach((a, k) => (a.sort = k)); rows(); toast(x.message, true); }
     });
     main.querySelector(".list").onclick = async e => {
       if (dragged) return;
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+      if (d.x) {
+        const a = D.apps[d.x]; if (!await ask(`Buang ${a.name}? App ini akan hilang dari laman dan tidak boleh dikembalikan.`, "Buang app")) return;
+        try { await IW.removeApp(a.id); D.apps = D.apps.filter(x => x !== a); if (tab !== "apps" || !main.querySelector(".list")) return; rows(); main.querySelector("h1").textContent = D.apps.length + " app"; toast(a.name + " dibuang"); } catch (x) { toast(x.message, true); } return;
+      }
+      if (holding) return hold(false);
       if (d.e) { if (!sorting) edit(D.apps[d.e]); return; }
       if (d.p) {
         const a = D.apps[d.p]; a.published = !a.published; rows();
@@ -181,10 +189,11 @@
   }
   /* Tekan lama untuk angkat, seret, lepas. Senarai menatal sendiri bila jari hampir ke tepi. */
   let dragged = false;
-  function drag(ul, can, done) {
+  function drag(ul, can, held, done) {
     let timer = 0, d = null, sx = 0, sy = 0, y = 0;
     const off = () => { clearTimeout(timer); timer = 0; }, page = () => y + scrollY;
     function lift(li) {
+      timer = 0; dragged = true; if (!held()) { if (navigator.vibrate) navigator.vibrate(18); return; }
       const L = [...ul.children], r = L.map(x => { const b = x.getBoundingClientRect(); return { top: b.top + scrollY, h: b.height }; }), i = L.indexOf(li);
       d = { li, L, r, i, to: i, from: page(), gap: L.length > 1 ? r[1].top - r[0].top - r[0].h : 0 }; dragged = true;
       ul.classList.add("moving"); li.classList.add("lift"); if (navigator.vibrate) navigator.vibrate(18); d.raf = requestAnimationFrame(step);
@@ -198,12 +207,12 @@
       d.li.style.transform = `translateY(${dy}px) scale(1.03)`; d.raf = requestAnimationFrame(step);
     }
     function drop(ok) {
-      off(); if (!d) return; const { li, i, to, r } = d; cancelAnimationFrame(d.raf); d = null;
+      off(); if (!d) { if (dragged) setTimeout(() => { if (!d) dragged = false; }, 60); return; } const { li, i, to, r } = d; cancelAnimationFrame(d.raf); d = null;
       const t = ok ? to : i, dest = t > i ? r[t].top + r[t].h - r[i].h - r[i].top : r[t].top - r[i].top;
       li.classList.add("land"); li.style.transform = `translateY(${dest}px)`;
       setTimeout(() => { ul.classList.remove("moving"); if (t !== i) done(i, t); else [...ul.children].forEach(x => { x.style.transform = ""; x.classList.remove("lift", "land"); }); dragged = false; }, 170);
     }
-    ul.addEventListener("pointerdown", e => { const li = e.target.closest("li[data-i]"); if (!li || !can() || d || dragged || e.button || e.target.closest(".act")) return; sx = e.clientX; sy = y = e.clientY; off(); timer = setTimeout(() => lift(li), 380); });
+    ul.addEventListener("pointerdown", e => { const li = e.target.closest("li[data-i]"); if (!li || !can() || d || dragged || e.button || e.target.closest(".act")) return; sx = e.clientX; sy = y = e.clientY; off(); timer = setTimeout(() => lift(li), holding ? 200 : 380); });
     const move = e => { y = e.clientY; if (timer && !d && Math.hypot(e.clientX - sx, y - sy) > 9) off(); };
     if (drag.end) drag.end(); const up = () => drop(true), no = () => drop(false);
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", no);
@@ -240,7 +249,7 @@
         <label>Video TikTok${pre(brand("tiktok"), `<input name="tiktok" type="url" inputmode="url" value="${v("tiktok")}" placeholder="https://">`)}</label></section>
       <section class="panel"><h2>${ic("eye")}Paparan</h2>
         <label class="sw">${ic("eye")}<span>Tunjuk di laman</span><input type="checkbox" role="switch" name="published"${a.published ? " checked" : ""}></label>
-        <label class="sw">${ic("star")}<span>Tunjuk dahulu dalam pemilih di atas</span><input type="checkbox" role="switch" name="featured"${a.featured ? " checked" : ""}></label></section>
+        <label class="sw">${ic("star")}<span>Jadikan kad utama di atas laman</span><input type="checkbox" role="switch" name="featured"${a.featured ? " checked" : ""}></label></section>
       ${app && D.works[app.id] ? `<section class="panel" id="wk"><h2>${ic("chat")}Maklum balas penonton</h2><div class="yn"><p><b>${num(+D.works[app.id].yes)}</b>berjaya</p><p class="${IW.failing(D.works[app.id]) ? "bad" : ""}"><b>${num(+D.works[app.id].no14)}</b>tidak berjaya, 14 hari lepas</p></div><p class="soft small">Bila anda tukar kod, kiraan bermula semula.</p></section>` : ""}
       ${app ? `<p style="margin-top:16px"><button type="button" class="btn red" id="del">${ic("trash")}Buang app</button></p>` : ""}
       <p class="err" role="alert" style="margin-top:12px"></p>
