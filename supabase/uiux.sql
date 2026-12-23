@@ -5,7 +5,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v text := left(e->>'visitor', 40); c text; k text := e->>'via';
 begin
   if v is null or coalesce(e->>'action','') not in
-    ('view','detail','copy','both','link','share','video_youtube','video_tiktok','youtube','tiktok','telegram','whatsapp') then return; end if;
+    ('view','detail','copy','both','link','share','video_youtube','video_tiktok','youtube','tiktok','telegram','whatsapp','collab') then return; end if;
   if e->>'app' is not null and not exists (select 1 from public.apps where id = e->>'app') then return; end if;
   if (select count(*) from public.events where visitor = v and at > now() - interval '1 minute') >= 40 then return; end if;
   if k is not null and not exists (select 1 from public.video_links where code = k) then k := null; end if;
