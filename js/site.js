@@ -50,12 +50,27 @@
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, step = () => rail.firstElementChild.offsetWidth;
   const slide = i => { i = Math.max(0, Math.min(line.length - 1, i)); choose(i); hold = i; rail.scrollTo({ left: i * step(), behavior: calm ? "auto" : "smooth" }); };
   let hold = null, raf = 0;
+  // Sudut, saiz dan ketebalan setiap logo ikut jaraknya dari tengah
+  function pose() {
+    const w = step(), x = rail.scrollLeft;
+    [...rail.children].forEach((b, i) => {
+      const d = i - x / w, n = Math.max(-1, Math.min(1, d)), a = Math.min(1, Math.abs(d)), far = Math.min(4, Math.abs(d));
+      if (far >= 4 && b.far) return; b.far = far >= 4;
+      const s = b.style;
+      s.setProperty("--ry", (-34 * n).toFixed(1) + "deg"); s.setProperty("--sc", (1.34 - .36 * a - .03 * far).toFixed(3));
+      s.setProperty("--e", (n * -1.5).toFixed(2) + "px"); s.setProperty("--y", (far * 2.5).toFixed(1) + "px"); s.zIndex = 9 - Math.round(far * 2);
+    });
+  }
   if (line.length > 1) {
     $("#pick").hidden = false; $("#all-h").hidden = false;
-    rail.innerHTML = line.map((a, i) => `<button data-i="${i}" aria-label="${esc(a.name)}" style="${vars(a)}">${IW.logo(a)}</button>`).join("");
-    choose(start); hold = start; rail.scrollLeft = start * step();
+    rail.innerHTML = line.map((a, i) => `<button data-i="${i}" aria-label="${esc(a.name)}" style="${vars(a)};--k:${i % 5}"><span class="tile"><span class="float">${IW.logo(a)}</span></span></button>`).join("");
+    // Bila dibuka, logo berpusing masuk sekali sebelum berhenti pada app pilihan
+    choose(start); hold = start; rail.scrollLeft = Math.max(0, start - (calm ? 0 : 3)) * step(); pose();
+    if (!calm) requestAnimationFrame(() => rail.scrollTo({ left: start * step(), behavior: "smooth" }));
+    new IntersectionObserver(([e]) => rail.classList.toggle("still", !e.isIntersecting)).observe(rail);
+    addEventListener("resize", pose);
     rail.onclick = e => { const b = e.target.closest("button"); if (!b) return; slide(+b.dataset.i); track("detail", line[b.dataset.i].id, "featured"); };
-    rail.addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const i = Math.round(rail.scrollLeft / step()); if (hold !== null) { if (i === hold) hold = null; return; } choose(i); }); }, { passive: true });
+    rail.addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { pose(); const i = Math.round(rail.scrollLeft / step()); if (hold !== null) { if (i === hold) hold = null; return; } choose(i); }); }, { passive: true });
     for (const t of ["pointerdown", "wheel", "touchstart"]) rail.addEventListener(t, () => (hold = null), { passive: true });
     $("#prev").onclick = () => slide(now - 1); $("#next").onclick = () => slide(now + 1);
   }

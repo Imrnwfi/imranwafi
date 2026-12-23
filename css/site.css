@@ -33,12 +33,25 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 .pick-top div{display:flex;gap:4px}
 .pick-top button{width:44px;height:44px;display:grid;place-items:center}
 .pick-top button:disabled{opacity:.35}
-#rail{--w:86px;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-18px;padding:16px calc(50% - var(--w)/2) 22px;scrollbar-width:none}
+#rail{--w:86px;position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-18px;padding:26px calc(50% - var(--w)/2) 30px;scrollbar-width:none}
 #rail::-webkit-scrollbar{display:none}
-#rail button{flex:none;width:var(--w);height:92px;display:grid;place-items:center;padding:0;scroll-snap-align:center}
-#rail .logo{width:66px;height:66px;border-radius:17px;transition:transform .2s ease-out;box-shadow:0 0 0 0 #fff}
-#rail [aria-pressed=true] .logo{transform:scale(1.32);box-shadow:0 0 0 3px #fff}
+#rail button{flex:none;position:relative;width:var(--w);height:92px;display:grid;place-items:center;padding:0;scroll-snap-align:center}
 #rail :focus-visible{outline-offset:-3px}
+/* Bayang di lantai */
+#rail button::after{content:"";position:absolute;left:50%;bottom:-19px;width:58px;height:11px;margin-left:-29px;border-radius:50%;background:radial-gradient(closest-side,#0a1070b0,#0a107000);scale:var(--sc);animation:floor 3.6s ease-in-out calc(var(--k)*-.9s) infinite alternate}
+.tile{display:block;transform:perspective(420px) translateY(var(--y,0)) rotateY(var(--ry,0deg)) scale(var(--sc,1));will-change:transform}
+.float{display:block;position:relative;animation:float 3.6s ease-in-out calc(var(--k)*-.9s) infinite alternate}
+#rail .logo{--s:color-mix(in srgb,var(--c) 62%,#060a40);width:66px;height:66px;border-radius:17px;box-shadow:var(--e) 1px var(--s),calc(var(--e)*2) 1.6px var(--s),calc(var(--e)*3) 2.2px var(--s),calc(var(--e)*4) 2.8px var(--s),calc(var(--e)*5) 3.4px var(--s),calc(var(--e)*6) 4px var(--s)}
+#rail [aria-pressed=true] .logo{outline:3px solid #fff}
+/* Kilauan pada logo pilihan */
+#rail [aria-pressed=true] .float::after{content:"";position:absolute;inset:0;border-radius:17px;background:linear-gradient(115deg,#fff0 42%,#ffffff8c 50%,#fff0 58%) 130% 0/300% 100% no-repeat;animation:shine 4.5s ease-in-out .5s infinite}
+#rail.still *,#rail.still button::after{animation-play-state:paused}
+@keyframes float{from{transform:translateY(3px) rotate(-1.6deg)}to{transform:translateY(-6px) rotate(1.6deg)}}
+@keyframes floor{from{opacity:1}to{opacity:.5}}
+@keyframes shine{0%,55%{background-position:130% 0}85%,100%{background-position:-30% 0}}
+@keyframes drop{from{transform:perspective(900px) rotateX(-38deg) translateY(-8px);opacity:.3}}
+@keyframes pop{40%{transform:scale(1.16) rotate(-7deg)}70%{transform:scale(.96) rotate(3deg)}}
+#chosen .ticket{transform-origin:50% 0;animation:drop .38s cubic-bezier(.2,1.3,.4,1)}
 #chosen{position:relative;max-width:560px;margin-inline:auto}
 #chosen::before{content:"";position:absolute;left:50%;top:-10px;translate:-50% 0;border:12px solid transparent;border-top:0;border-bottom-color:var(--tip)}
 
@@ -66,6 +79,9 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 .big :focus-visible{outline-color:currentColor}
 
 /* Senarai tiket tertutup */
+.row button{transition:transform .12s}.row button:active{transform:scale(.975)}
+.on .row .logo{animation:pop .42s ease-out}
+.go,.code{transition:transform .12s}.go:active,.code:active{transform:scale(.95)}
 #all-h{padding-top:40px}
 .tickets{display:grid;gap:10px;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
 .row{font:inherit}
