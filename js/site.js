@@ -220,12 +220,11 @@
     const D = new URLSearchParams(location.search).get("c") || "1", to = `href="mailto:${esc(mail)}?subject=Collab" data-a="collab" data-p="collab"`, at = esc(mail).replace("@", "<wbr>@"), cp = `<button class="cp" aria-label="Salin e-mel">${COPY}</button>`;
     const pic = logo ? `<img src="${esc(logo)}" alt="" width="64" height="64">` : "";
     $("#collab").className = "c" + D;
+    const cw = `<button class="cp w">${COPY}Salin e-mel</button>`;
     $("#collab").innerHTML = {
-      1: `<div class="wrap"><p>Untuk collab, e-mel saya di</p><a ${to}>${at}</a>${cp}</div>`,
-      2: `<div class="wrap"><div class="tk"><a ${to}><b>Collab</b><span>${at}</span></a>${cp}</div></div>`,
-      3: `<div class="wrap"><p>Nak collab? E-mel saya.</p><a ${to}>${at}</a><button class="cp w">${COPY}Salin e-mel</button></div>`,
-      4: `<div class="wrap"><div class="env"><i>${pic}</i><p>Kepada Imran Wafi<br>Untuk collab</p><a ${to}>${at}</a>${cp}</div></div>`,
-      5: `<div class="wrap">${pic}<div class="bub"><p>Nak collab? E-mel saya di sini.</p><a ${to}>${at}</a>${cp}</div></div>`
+      1: `<div class="wrap"><h2>Kerjasama</h2><div><a class="em" ${to}>${at}</a>${cw}</div></div>`,
+      2: `<div class="wrap">${pic}<h2>Imran Wafi</h2><p>Untuk kerjasama dan urusan perniagaan</p><a class="em" ${to}>${at}</a>${cw}</div>`,
+      3: `<div class="wrap"><div><h2>Kerjasama perniagaan</h2><a class="em" ${to}>${at}</a></div><div class="bt"><a class="mainb" ${to}>Hantar e-mel</a>${cw}</div></div>`
     }[D];
     $("#collab").hidden = false;
     $("#collab .cp").onclick = async e => { const b = e.currentTarget, ok = await copy(mail); const w = b.classList.contains("w"); b.innerHTML = (ok ? tick : COPY) + (w ? (ok ? "E-mel disalin" : "Salin e-mel") : ""); b.classList.toggle("yes", ok); $("#live").textContent = ok ? "E-mel disalin" : ""; setTimeout(() => { b.innerHTML = COPY + (w ? "Salin e-mel" : ""); b.classList.remove("yes"); }, 2000); };
