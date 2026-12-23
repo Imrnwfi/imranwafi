@@ -7,8 +7,19 @@
 <meta name="description" content="Kod dan link app yang Imran Wafi guna dalam video YouTube dan TikTok.">
 <meta name="theme-color" content="#DCE4FF">
 <script>try { if (JSON.parse(localStorage.getItem("iw_theme")) === "gelap") document.documentElement.dataset.theme = "gelap"; } catch (e) {}</script>
+<!--og-->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ImranWafi">
 <meta property="og:title" content="ImranWafi">
 <meta property="og:description" content="Kod dan link app yang saya guna dalam video YouTube dan TikTok.">
+<meta property="og:url" content="https://imranwafi.my/">
+<meta property="og:image" content="https://imranwafi.my/img/kongsi/laman.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!--/og-->
+<link rel="manifest" href="app.webmanifest">
+<script>addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.IW_BIP = e; });</script>
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
@@ -26,6 +37,7 @@
 </header>
 <main class="wrap">
   <div id="me" hidden></div>
+  <p id="lost" hidden>Link itu tidak dijumpai. Cari app anda di bawah.</p>
   <h1 id="headline"></h1>
   <section id="pick" aria-labelledby="pick-h" hidden>
     <div class="pick-top"><h2 id="pick-h">Nak kod app mana?</h2><div><button id="prev" aria-label="App sebelum"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button><button id="next" aria-label="App seterusnya"><svg viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button></div></div>
@@ -39,6 +51,11 @@
   </div>
   <section id="senarai" class="tickets" aria-label="Senarai app"><p class="note">Memuatkan senarai app…</p></section>
   <section id="vids" aria-labelledby="vids-h" hidden><h2 id="vids-h">Video</h2><div class="vlist"></div></section>
+  <section id="pasang" aria-labelledby="pasang-h" hidden>
+    <img src="img/app-192.png" alt="" width="56" height="56">
+    <div><h2 id="pasang-h">Simpan di skrin utama</h2><p id="pasang-msg" role="status">Buka semua kod dengan satu tekan, macam app biasa.</p></div>
+    <button class="add">Pasang</button><button data-no aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </section>
   <section id="ask" aria-labelledby="ask-h" hidden>
     <h2 id="ask-h">Tak jumpa app?</h2>
     <p>Cadangkan app yang anda nak, atau undi cadangan orang lain.</p>
@@ -49,6 +66,7 @@
 </main>
 <footer class="wrap"><p id="disclosure"></p></footer>
 <dialog id="sheet" aria-labelledby="sheet-name"></dialog>
+<div id="prompt" role="group" aria-label="Maklum balas kod" hidden></div>
 <div id="live" class="sr" role="status"></div>
 <script src="js/config.js?v=18"></script>
 <script src="js/seed.js?v=18"></script>

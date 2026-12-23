@@ -1,0 +1,10 @@
+{
+  "id": "/", "start_url": "/", "scope": "/", "display": "standalone", "lang": "ms",
+  "name": "ImranWafi", "short_name": "ImranWafi", "description": "Kod dan link app yang Imran Wafi guna dalam video.",
+  "background_color": "#DCE4FF", "theme_color": "#DCE4FF",
+  "icons": [
+    { "src": "/img/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

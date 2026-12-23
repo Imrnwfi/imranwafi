@@ -1,6 +1,9 @@
 (async function () {
   const $ = s => document.querySelector(s), { esc, url, track } = IW;
-  const { apps, settings: s, social = {}, failed } = await IW.loadPublic();
+  const way = IW.route();
+  // Alamat dikemaskan sebelum laman dimuat, supaya link pendek jadi laman utama dengan tiket terbuka
+  if (way.app || way.via) try { history.replaceState(null, "", (IW.remote ? "/" : location.pathname) + (way.app ? "#" + way.app : "")); } catch (e) {}
+  const { apps, settings: s, social = {}, works = {}, failed } = await IW.loadPublic();
   let cat = "", q = "";
 
   $("#headline").textContent = s.headline;
@@ -72,16 +75,22 @@
     const n = +a.vids.total || l.length, all = `https://www.youtube.com/playlist?list=${k}`;
     return `<h3>Video tutorial</h3><div class="reel">${l.map(v => `<a href="https://www.youtube.com/watch?v=${v.id}&amp;list=${k}" target="_blank" rel="noopener" data-a="video_youtube" data-p="${p}"><span class="pic"><img src="${esc(IW.img(v.x) || `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`)}" alt="" width="320" height="180" loading="lazy"><i>${esc(v.d || "")}</i></span><b>${esc(v.t)}</b><small>${ago(+v.a)}</small></a>`).join("")}${n > l.length ? `<a class="all" href="${all}" target="_blank" rel="noopener" data-a="video_youtube" data-p="${p}"><span class="pic">Semua<br>${n} video</span></a>` : ""}</div>`;
   };
+  /* Maklum balas kod: satu jawapan setiap penonton, boleh ditukar */
+  const said = IW.ls.get("kod") || {}, mineOf = a => said[a.id] && said[a.id].code === (a.code || a.link) ? said[a.id] : null;
+  const good = a => { const w = works[a.id]; return w && +w.yes >= 3 && !IW.failing(w) ? +w.yes : 0; };
+  const tick = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7"/></svg>`;
+  const askText = a => a.code ? "Berjaya guna kod ini?" : "Berjaya daftar guna link ini?";
+  const poll2 = a => { const m = mineOf(a), n = good(a); return `<div class="kod" data-kod="${esc(a.id)}"><p><b>${m ? "Terima kasih!" : askText(a)}</b>${n ? `<small>${n} orang berjaya</small>` : m && !m.ok ? "<small>Saya akan semak kod ini</small>" : ""}</p><button data-ok="1" aria-pressed="${!!m && m.ok}">Ya</button><button data-ok="0" aria-pressed="${!!m && !m.ok}">Tidak</button></div>`; };
   const more = (a, p) => {
     const v = (k, n) => url(a[k]) ? `<a href="${esc(url(a[k]))}" target="_blank" rel="noopener" data-a="video_${k}" data-p="${p}">Tonton di ${n}</a>` : "";
     return `${block("Syarat", "ul", a.terms)}${block("Cara dapatkan ganjaran", "ol", a.steps)}${reel(a, p)}${until(a) ? `<p class="meta">${until(a)}</p>` : ""}
-      <div class="links">${v("youtube", "YouTube")}${v("tiktok", "TikTok")}<button data-a="share" data-p="${p}">Kongsi app ini</button></div>`;
+      <div class="links">${v("youtube", "YouTube")}${v("tiktok", "TikTok")}<button data-a="share" data-p="${p}">Kongsi app ini</button></div>${poll2(a)}`;
   };
 
   /* Tiket dalam senarai: tertutup dahulu, terbuka bila ditekan */
   const opened = new Set();
   const ticket = a => { const o = opened.has(a.id), k = esc(a.id); return `<article class="ticket${o ? " on" : ""}${IW.expired(a) ? " old" : ""}" data-id="${k}" data-v="${k}" style="${vars(a)}">
-    <h3 class="row"><button data-t aria-expanded="${o}" aria-controls="p-${k}">${IW.logo(a)}<span class="who"><b>${esc(a.name)}</b><span>${esc(a.reward || a.category)}</span>${badge(a)}</span><span class="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg></span></button></h3>
+    <h3 class="row"><button data-t aria-expanded="${o}" aria-controls="p-${k}">${IW.logo(a)}<span class="who"><b>${esc(a.name)}</b><span>${esc(a.reward || a.category)}</span>${good(a) ? `<span class="okk">${tick}${good(a)} orang berjaya</span>` : ""}${badge(a)}</span><span class="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg></span></button></h3>
     <div class="fold" id="p-${k}"${o ? "" : " inert"}><div><div class="body">${more(a, "list")}</div>${stub(a, "list")}</div></div></article>`; };
 
   /* Pemilih app: leret logo, tiket di bawah bertukar */
@@ -180,12 +189,13 @@
   /* Butiran app. Link terus: …/#id-app */
   const sheet = $("#sheet");
   function show(id, push) {
-    const a = apps.find(x => x.id === id); if (!a) return;
+    const a = apps.find(x => x.id === id || IW.slug(x) === id); if (!a) return false;
     sheet.innerHTML = `<div class="in" data-id="${esc(a.id)}" data-v="${esc(a.id)}" style="${vars(a)}"><button class="close">Tutup</button>
       <div class="head">${IW.logo(a)}<div><h2 id="sheet-name">${esc(a.name)}</h2>${meta(a)}</div></div>
       ${a.reward ? `<p class="reward">${esc(a.reward)}</p>` : ""}${stub(a, "detail")}${more(a, "detail")}</div>`;
     if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0;
-    if (push) try { history.replaceState(null, "", "#" + id); } catch (e) {}
+    if (push) try { history.replaceState(null, "", "#" + a.id); } catch (e) {}
+    return true;
   }
   sheet.addEventListener("click", e => { if (e.target === sheet || e.target.closest(".close")) sheet.close(); });
   sheet.addEventListener("close", () => { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} });
@@ -210,9 +220,12 @@
       if (o) track("detail", id, "list");
       return;
     }
+    const k = e.target.closest("[data-ok]"); if (k) return vote(k.closest("[data-kod]").dataset.kod, k.dataset.ok === "1");
+    if (e.target.closest("[data-later]")) { $("#prompt").hidden = true; return IW.ls.del("cuba"); }
     const b = e.target.closest("[data-a]"); if (!b) return;
     const box = b.closest("[data-id]"), id = box && box.dataset.id, act = b.dataset.a;
     track(act, id, b.dataset.p);
+    if ((act === "copy" || act === "link") && !mineOf(apps.find(a => a.id === id))) IW.ls.set("cuba", { id, t: Date.now() });
     if (act === "detail") show(id, true);
     if (act === "copy") {
       const ok = await copy(apps.find(a => a.id === id).code), m = ok ? "Kod disalin" : "Tekan lama kod untuk salin";
@@ -220,12 +233,47 @@
       clearTimeout(b.t); b.t = setTimeout(() => { b.querySelector("span").textContent = "Salin kod"; box.classList.remove("torn"); }, 3000);
     }
     if (act === "share") {
-      const u = location.href.split("#")[0].split("?")[0] + "#" + id;
+      const u = IW.short(apps.find(a => a.id === id));
       if (navigator.share) navigator.share({ title: apps.find(a => a.id === id).name, url: u }).catch(() => {});
       else b.textContent = (await copy(u)) ? "Link disalin" : u;
     }
   });
+  async function vote(id, ok) {
+    const a = apps.find(x => x.id === id), old = said[id], w = works[id] || (works[id] = { yes: 0, yes14: 0, no14: 0 });
+    if (mineOf(a) && old.ok === ok) return;
+    const paint = () => { document.querySelectorAll(`[data-kod="${id}"]`).forEach(x => (x.outerHTML = poll2(a))); };
+    try {
+      const n = await IW.voteCode(id, IW.visitor(), ok); if (n === null) throw 0; w.yes = n;
+      said[id] = { ok, code: a.code || a.link }; IW.ls.set("kod", said); IW.ls.del("cuba"); paint();
+      $("#live").textContent = "Terima kasih, jawapan anda diterima.";
+      if (!$("#prompt").hidden) { $("#prompt").innerHTML = `<p><b>Terima kasih!</b> ${ok ? "Jawapan anda bantu penonton lain." : "Saya akan semak kod ini."}</p>`; setTimeout(() => ($("#prompt").hidden = true), 2600); }
+    } catch (x) { $("#live").textContent = "Jawapan tidak dapat dihantar."; if (!$("#prompt").hidden) $("#prompt p").textContent = "Jawapan tidak dapat dihantar. Cuba lagi sebentar."; }
+  }
+  // Bila penonton kembali selepas menyalin kod atau membuka app, tanya sekali
+  function remind() {
+    const c = IW.ls.get("cuba"); if (document.hidden || !c || sheet.open) return;
+    const age = Date.now() - c.t, a = apps.find(x => x.id === c.id); if (!a || age > 7 * 864e5) return IW.ls.del("cuba"); if (age < 8e3 || mineOf(a)) return;
+    $("#prompt").innerHTML = `${IW.logo(a)}<p><b>Berjaya dengan ${esc(a.name)}?</b></p><div data-kod2><button data-later>Belum cuba</button></div>`;
+    $("#prompt [data-kod2]").insertAdjacentHTML("afterbegin", `<span data-kod="${esc(a.id)}"><button data-ok="1">Ya</button><button data-ok="0">Tidak</button></span>`);
+    $("#prompt").style.cssText = vars(a); $("#prompt").hidden = false;
+  }
+  document.addEventListener("visibilitychange", remind); setTimeout(remind, 1500);
+
+  /* Pasang di skrin utama */
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) && !/FBAN|FBAV|Instagram|musical_ly|Bytedance/i.test(ua), box = $("#pasang");
+  const inApp = matchMedia("(display-mode:standalone)").matches || navigator.standalone; let bip = window.IW_BIP || null;
+  const offer = () => { box.hidden = !!inApp || !!IW.ls.get("pasang") || !(bip || ios || !IW.remote); }; offer();
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); bip = e; offer(); });
+  addEventListener("appinstalled", () => (box.hidden = true));
+  box.onclick = async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.no !== undefined) { IW.ls.set("pasang", 1); return offer(); }
+    if (bip) { bip.prompt(); await bip.userChoice; bip = window.IW_BIP = null; return offer(); }
+    $("#pasang-msg").textContent = ios ? "Tekan butang Share di Safari, kemudian pilih Add to Home Screen." : "Dalam laman sebenar, telefon akan tanya “Pasang app?” di sini.";
+  };
+  if (IW.remote && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
   let seen; try { seen = sessionStorage.getItem("iw_seen"); sessionStorage.setItem("iw_seen", "1"); } catch (e) {}
-  if (!seen) track("view", null, null);
-  fromHash();
+  if (!seen || way.via) track("view", null, null);
+  if (way.app && !show(way.app) && !failed) { $("#lost").hidden = false; try { history.replaceState(null, "", location.pathname); } catch (e) {} } else fromHash();
 })();

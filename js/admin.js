@@ -38,7 +38,7 @@
   async function start() {
     if (!IW.loggedIn()) return login();
     $("#tabs").hidden = false; $("#out").hidden = !IW.remote; main.innerHTML = `<p class="soft" style="padding:20px 0">Memuatkan…</p>`;
-    try { D = await IW.load(true); D.links = D.links || {}; D.requests = D.requests || []; count(); go(tab); } catch (e) { fail(e, start); }
+    try { D = await IW.load(true); D.links = D.links || {}; D.requests = D.requests || []; D.works = D.works || {}; D.vlinks = D.vlinks || []; count(); go(tab); } catch (e) { fail(e, start); }
   }
   function go(t) {
     tab = t; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
@@ -60,7 +60,7 @@
 
   async function stats() {
     if (!raw) main.innerHTML = demo + `<p class="soft">Mengira statistik…</p>`;
-    try { raw = await IW.stats(days); if (tab === "stats") drawStats(); } catch (e) { fail(e, stats); }
+    try { raw = await IW.stats(days); if (tab === "stats" && !$("#have")) drawStats(); } catch (e) { fail(e, stats); }
   }
   function drawStats() {
     const rows = raw.rows.filter(r => !src || r.source === src), clicks = rows.filter(r => r.action !== "view"), T = a => a.reduce((s, r) => s + r.n, 0);
@@ -71,9 +71,10 @@
       <label class="pick">${ic("pin")}<select id="s" aria-label="Sumber pengunjung"><option value="">Semua sumber pengunjung</option>${Object.entries(SRC).map(([k, n]) => `<option value="${k}"${k === src ? " selected" : ""}>${n}</option>`).join("")}</select>${ic("chev")}</label>
       <div class="total"><b>${num(total)}</b>jumlah klik ${per}${!src && diff !== null ? `<br><span class="diff">${diff ? ic(diff > 0 ? "up" : "down") : ""}${diff === 0 ? "Sama dengan tempoh lepas" : (diff > 0 ? "Naik " : "Turun ") + num(Math.abs(diff)) + "% dari tempoh lepas"}</span>` : ""}</div>
       <dl class="facts"><div>${ic("users")}<dd>${num(src ? T(rows.filter(r => r.action === "view")) : raw.visitors)}</dd><dt>${src ? "Lawatan" : "Pengunjung"}</dt></div><div>${ic("copy")}<dd>${num(only("copy"))}</dd><dt>Kod disalin</dt></div><div>${ic("link")}<dd>${num(only("link"))}</dd><dt>Link app dibuka</dt></div></dl>
-      ${!raw.rows.length ? `<div class="panel empty">${ic("chart")}<p>Belum ada klik dalam tempoh ini. Letak link laman anda dalam penerangan video dan bio TikTok, kemudian semak semula di sini.</p></div>` : `
+      ${!raw.rows.length ? `${vidPanel([])}<div class="panel empty">${ic("chart")}<p>Belum ada klik dalam tempoh ini. Letak link laman anda dalam penerangan video dan bio TikTok, kemudian semak semula di sini.</p></div>` : `
       ${days > 1 ? `<section class="panel"><h2>${ic("chart")}Klik setiap ${days > 90 ? "minggu" : "hari"}</h2><div class="chart" id="ch"></div></section>` : ""}
       <section class="panel"><h2>${ic("grid")}Klik mengikut app</h2>${ids.length ? `<ol class="rank">${ids.map(x => { const a = byId(x.id) || { name: x.id, color: "#A9B4E3" }; return `<li style="${vars(a)}">${IW.logo(a)}<div class="g"><b><span>${esc(appName(x.id))}</span><span>${num(x.t)}</span></b><div class="m"><span>${ic("eye")}${num(x.d)} lihat</span><span>${ic("copy")}${num(x.c)} salin</span><span>${ic("link")}${num(x.l)} link</span>${x.v ? `<span>${ic("play")}${num(x.v)} video</span>` : ""}</div></div></li>`; }).join("")}</ol>` : `<p class="soft">Belum ada klik pada app.</p>`}</section>
+      ${vidPanel(rows)}
       <div class="split">${bars("Butang yang diklik", "hand", sum(clicks, r => ACT[r.action] || r.action), "link")}${bars("Kedudukan klik di laman", "pin", sum(clicks, r => PLACE[r.place] || "Lain-lain"), "grid")}
       ${bars("Datang dari mana", "globe", sum(clicks, r => SRC[r.source] || r.source || "Tidak diketahui"), "globe")}${bars("Peranti", "phone", sum(clicks, r => r.device || "Tidak diketahui"), "phone")}${IW.remote ? bars("Negara", "globe", sum(clicks, r => land(r.country)), "pin") : ""}</div>
       <p style="margin-top:16px"><button class="btn pale" id="csv">${ic("save")}Muat turun CSV</button></p>`}`;
@@ -84,8 +85,49 @@
       const t = [["Tarikh", "Tindakan", "App", "Kedudukan", "Sumber", "Peranti", "Negara", "Bilangan"], ...rows.map(r => [r.d, r.action === "view" ? "Lawatan" : ACT[r.action], r.app ? appName(r.app) : "", PLACE[r.place] || "", SRC[r.source] || r.source, r.device, r.country, r.n])].map(r => r.map(cell).join(",")).join("\n");
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + t], { type: "text/csv" })); a.download = `statistik-imranwafi-${days}-hari.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
     };
+    if ($("#vl")) $("#vl").onclick = () => vlinks();
     if ($("#ch")) chart($("#ch"), clicks);
   }
+  /* ---------- Link video: klik mengikut video ---------- */
+  const PLAT = { youtube: "YouTube", tiktok: "TikTok", lain: "Lain-lain" }, plat = k => k === "lain" ? ic("link") : brand(k), bare = u => u.replace(/^https?:\/\//, "");
+  const linkOf = l => IW.short(l.app_id && byId(l.app_id), l.code);
+  const per = (rows, l) => { const r = rows.filter(x => x.via === l.code), t = f => r.filter(f).reduce((s, x) => s + x.n, 0); return { l, v: t(x => x.action === "view"), c: t(x => x.action === "copy"), k: t(x => x.action === "link"), n: t(x => x.action !== "view") }; };
+  const vrow = (x, act) => `<li><span class="pl">${plat(x.l.platform)}</span><div class="g"><b><span>${esc(x.l.title)}</span>${act ? "" : `<span>${num(x.n)}</span>`}</b><div class="m">${act ? `<span class="u">${esc(bare(linkOf(x.l))).replaceAll("/", "/<wbr>")}</span>` : `<span>${ic("users")}${num(x.v)} lawatan</span><span>${ic("copy")}${num(x.c)} salin</span><span>${ic("link")}${num(x.k)} link</span>`}</div></div>${act || ""}</li>`;
+  function vidPanel(rows) {
+    const l = D.vlinks.map(x => per(rows, x)).sort((a, b) => b.n - a.n);
+    return `<section class="panel"><h2>${ic("play")}Klik mengikut video</h2>${l.length ? `<ol class="rank">${l.slice(0, 6).map(x => vrow(x)).join("")}</ol>` : `<p class="soft">Beri setiap video link sendiri untuk tahu video mana yang bawa paling banyak klik.</p>`}<p style="margin-top:14px"><button class="btn pale wash" id="vl">${ic("link")}${l.length ? "Urus link video" : "Buat link video"}</button></p></section>`;
+  }
+  const copyTo = (t, m) => navigator.clipboard.writeText(t).then(() => toast(m || "Link disalin"), () => toast("Tekan lama link untuk salin", true));
+  function vlinks(preset) {
+    let p = "tiktok", made = null; const apps = D.apps.filter(a => a.published);
+    main.innerHTML = demo + `<div class="title"><button type="button" class="key" id="back" aria-label="Kembali ke statistik">${ic("back")}</button><h1>Link video</h1></div>
+      <form id="f" class="panel" novalidate style="max-width:none"><h2>${ic("plus")}Buat link baru</h2>
+        <div class="seg three" role="group" aria-label="Platform">${Object.entries(PLAT).map(([k, n]) => `<button type="button" data-k="${k}">${plat(k)}${n}</button>`).join("")}</div>
+        <label style="margin-top:15px">App dalam video<span class="pick wide"><select name="app"><option value="">Semua app (laman utama)</option>${apps.map(a => `<option value="${esc(a.id)}"${a.id === preset ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select>${ic("chev")}</span></label>
+        <label>Nama video<small>Untuk anda sahaja, penonton tidak nampak</small><input name="title" maxlength="90"></label><div id="sug"></div>
+        <p class="err" role="alert" style="margin-top:10px"></p><button class="btn" style="width:100%;margin-top:12px">${ic("link")}Buat link</button></form>
+      <section class="panel" id="have"></section>`;
+    const f = $("#f"), sug = () => {
+      const a = byId(f.app.value), used = new Set(D.vlinks.map(l => l.title)), v = p === "youtube" && a && a.vids ? a.vids.data.filter(x => !used.has(x.t)).slice(0, 4) : [];
+      $("#sug").innerHTML = v.length ? `<p class="soft small" style="margin:12px 0 6px">Atau pilih video terbaru</p>${v.map(x => `<button type="button" class="vsug" data-v="${esc(x.t)}">${ic("play")}<span>${esc(x.t)}</span></button>`).join("")}` : "";
+      main.querySelectorAll("[data-k]").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === p));
+    };
+    const have = () => { $("#have").innerHTML = `<h2>${ic("list")}Link anda</h2>` + (D.vlinks.length ? `<ol class="rank">${D.vlinks.map(l => vrow({ l }, `<span class="act"><button class="key" data-c="${l.id}" aria-label="Salin link ${esc(l.title)}">${ic("copy")}</button><button class="ico" data-del="${l.id}" aria-label="Buang link ${esc(l.title)}">${ic("trash")}</button></span>`).replace("<li>", l.id === made ? `<li class="new">` : "<li>")).join("")}</ol>` : `<p class="soft">Belum ada link video.</p>`); };
+    sug(); have(); scrollTo(0, 0);
+    $("#back").onclick = () => go("stats"); f.app.onchange = sug;
+    f.onclick = e => { const k = e.target.closest("[data-k]"), v = e.target.closest("[data-v]"); if (k) { p = k.dataset.k; sug(); } if (v) { f.elements.title.value = v.dataset.v; f.elements.title.focus({ preventScroll: true }); } };
+    f.onsubmit = async e => {
+      e.preventDefault(); const t = f.elements.title.value.trim(), err = f.querySelector(".err"); err.textContent = ""; if (!t) { err.textContent = "Isi nama video."; return f.elements.title.focus(); }
+      try { const l = await IW.addLink({ app_id: f.app.value || null, platform: p, title: t }); D.vlinks.unshift(l); made = l.id; f.elements.title.value = ""; sug(); have(); $("#have").scrollIntoView({ behavior: "smooth", block: "start" }); copyTo(linkOf(l), "Link siap dan disalin"); } catch (x) { err.textContent = x.message; }
+    };
+    $("#have").onclick = async e => {
+      const b = e.target.closest("button"); if (!b) return; const l = D.vlinks.find(x => x.id === +(b.dataset.c || b.dataset.del));
+      if (b.dataset.c) return copyTo(linkOf(l));
+      if (!await ask(`Buang link untuk “${l.title}”? Link itu masih membuka app, tetapi klik barunya tidak lagi dikira untuk video ini.`, "Buang link")) return;
+      try { await IW.removeLink(l.id); D.vlinks = D.vlinks.filter(x => x !== l); have(); toast("Link dibuang"); } catch (x) { toast(x.message, true); }
+    };
+  }
+
   function chart(el, clicks) {
     const m = {}; clicks.forEach(r => (m[r.d] = (m[r.d] || 0) + r.n));
     let pts = IW.lastDays(days).map(d => ({ d, n: m[d] || 0 }));
@@ -105,11 +147,11 @@
   function apps() {
     const bad = D.apps.filter(broken), done = Object.values(D.links).map(k => Date.parse(k.checked_at)).filter(Boolean), when = done.length ? new Date(Math.max(...done)).toLocaleString("ms-MY", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
     main.innerHTML = demo + (sorting ? "" : `<div class="health${bad.length ? " bad" : ""}">${ic(bad.length ? "warn" : "check")}<span><b>${bad.length ? bad.length + " link mungkin rosak" : done.length ? "Tiada link rosak dijumpai" : "Link belum disemak"}</b><small>${when ? "Disemak " + when : ""}</small></span><button class="btn pale" id="chk">${ic("link")}Semak</button></div>`) + `<div class="row" style="justify-content:space-between"><h1>${D.apps.length} app</h1><button class="btn" id="new">${ic("plus")}Tambah app</button></div>
-      <div class="tools"><label class="find">${ic("search")}<input id="q" type="search" placeholder="Cari app" aria-label="Cari app" value="${esc(find)}"${sorting ? " disabled" : ""}></label><button class="btn ${sorting ? "on" : "pale"}" id="sort">${ic(sorting ? "check" : "sort")}${sorting ? "Siap" : "Susun"}</button></div><ul class="list"></ul>`;
+      <div class="tools"><label class="find">${ic("search")}<input id="q" type="search" placeholder="Cari app" aria-label="Cari app" value="${esc(find)}"${sorting ? " disabled" : ""}></label><button class="btn ${sorting ? "on" : "pale"}" id="sort">${ic(sorting ? "check" : "sort")}${sorting ? "Siap" : "Susun"}</button></div>${sorting ? "" : `<p class="hint">${ic("hand")}Tekan lama app, kemudian seret untuk ubah kedudukan.</p>`}<ul class="list"></ul>`;
     const rows = () => {
       main.querySelector(".list").innerHTML = D.apps.map((a, i) => { if (!sorting && find && !(a.name + " " + a.category + " " + a.code).toLowerCase().includes(find.toLowerCase())) return ""; const n = esc(a.name);
-        const k = broken(a), tags = [k && ["warn", k.note, 1], IW.soon(a) && ["clock", IW.soon(a), 1], a.featured && ["star", "Tunjuk dahulu"], IW.expired(a) && ["info", "Promosi tamat"], !a.published && ["eyeoff", "Disembunyikan"], a.vids ? ["play", a.vids.total + " video"] : a.playlist && ["play", "Playlist sedang dibaca"]].filter(Boolean);
-        return `<li class="${a.published ? "" : "off"}" style="${vars(a)}">${IW.logo(a)}<button class="t" data-e="${i}"><b>${n}</b><span>${esc(a.code || a.reward || "Tiada kod")}</span>${tags.length ? `<span class="tags">${tags.map(([k, t, w]) => `<em${w ? ` class="w"` : ""}>${ic(k)}${esc(t)}</em>`).join("")}</span>` : ""}</button><span class="act">${sorting
+        const k = broken(a), w = D.works[a.id], tags = [k && ["warn", k.note, 1], IW.failing(w) && ["warn", "Kod mungkin gagal: " + w.no14 + " Tidak", 1], IW.soon(a) && ["clock", IW.soon(a), 1], a.featured && ["star", "Tunjuk dahulu"], IW.expired(a) && ["info", "Promosi tamat"], !a.published && ["eyeoff", "Disembunyikan"], w && +w.yes > 0 && !IW.failing(w) && ["check", w.yes + " berjaya"], a.vids ? ["play", a.vids.total + " video"] : a.playlist && ["play", "Playlist sedang dibaca"]].filter(Boolean);
+        return `<li data-i="${i}" class="${a.published ? "" : "off"}" style="${vars(a)}">${IW.logo(a)}<button class="t" data-e="${i}"><b>${n}</b><span>${esc(a.code || a.reward || "Tiada kod")}</span>${tags.length ? `<span class="tags">${tags.map(([k, t, w]) => `<em${w ? ` class="w"` : ""}>${ic(k)}${esc(t)}</em>`).join("")}</span>` : ""}</button><span class="act">${sorting
           ? `<button class="ico" data-u="${i}" aria-label="Naikkan ${n}"${i ? "" : " disabled"}>${ic("up")}</button><button class="ico" data-n="${i}" aria-label="Turunkan ${n}"${i < D.apps.length - 1 ? "" : " disabled"}>${ic("down")}</button>`
           : `<button class="ico" data-p="${i}" aria-label="${a.published ? "Sembunyikan" : "Tunjukkan"} ${n}">${ic(a.published ? "eye" : "eyeoff")}</button><button class="ico" data-e="${i}" aria-label="Edit ${n}">${ic("edit")}</button>`}</span></li>`; }).join("")
         || `<li style="--c:#fff;border:0" class="empty">${ic("search")}<span>${D.apps.length ? "Tiada app yang sepadan." : "Belum ada app. Tekan “Tambah app” untuk mula."}</span></li>`;
@@ -121,7 +163,12 @@
       try { D.links = await IW.checkLinks(); if (tab === "apps") apps(); toast("Semakan link siap"); } catch (x) { toast(x.message, true); if (tab === "apps") apps(); }
     };
     $("#sort").onclick = () => { sorting = !sorting; find = ""; apps(); };
+    drag(main.querySelector(".list"), () => !sorting && !find, async (from, to) => {
+      const old = D.apps, n = [...old]; n.splice(to, 0, ...n.splice(from, 1)); n.forEach((a, k) => (a.sort = k)); D.apps = n; rows();
+      try { await IW.reorder(n); toast(n[to].name + " kini di tempat " + (to + 1)); } catch (x) { D.apps = old; old.forEach((a, k) => (a.sort = k)); rows(); toast(x.message, true); }
+    });
     main.querySelector(".list").onclick = async e => {
+      if (dragged) return;
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
       if (d.e) { if (!sorting) edit(D.apps[d.e]); return; }
       if (d.p) {
@@ -132,6 +179,39 @@
       D.apps = n; rows(); try { await IW.reorder(n); } catch (x) { D.apps = old; rows(); toast(x.message, true); }
     };
   }
+  /* Tekan lama untuk angkat, seret, lepas. Senarai menatal sendiri bila jari hampir ke tepi. */
+  let dragged = false;
+  function drag(ul, can, done) {
+    let timer = 0, d = null, sx = 0, sy = 0, y = 0;
+    const off = () => { clearTimeout(timer); timer = 0; }, page = () => y + scrollY;
+    function lift(li) {
+      const L = [...ul.children], r = L.map(x => { const b = x.getBoundingClientRect(); return { top: b.top + scrollY, h: b.height }; }), i = L.indexOf(li);
+      d = { li, L, r, i, to: i, from: page(), gap: L.length > 1 ? r[1].top - r[0].top - r[0].h : 0 }; dragged = true;
+      ul.classList.add("moving"); li.classList.add("lift"); if (navigator.vibrate) navigator.vibrate(18); d.raf = requestAnimationFrame(step);
+    }
+    function step() {
+      if (!d) return; const top = 80 - y, bot = y - (innerHeight - 150);
+      if (top > 0) scrollBy(0, -Math.min(16, top / 5 + 1)); else if (bot > 0) scrollBy(0, Math.min(16, bot / 5 + 1));
+      const { r, i, L, gap } = d, dy = Math.max(r[0].top - r[i].top - 12, Math.min(r.at(-1).top + r.at(-1).h - r[i].top - r[i].h + 12, page() - d.from)), up = r[i].top + dy, low = up + r[i].h;
+      let to = i; r.forEach((q, k) => { const c = q.top + q.h / 2; if (k < i && up < c) to = Math.min(to, k); if (k > i && low > c) to = Math.max(to, k); });
+      if (to !== d.to) { d.to = to; L.forEach((x, k) => { if (k !== i) x.style.transform = k > i && k <= to ? `translateY(${-r[i].h - gap}px)` : k < i && k >= to ? `translateY(${r[i].h + gap}px)` : ""; }); }
+      d.li.style.transform = `translateY(${dy}px) scale(1.03)`; d.raf = requestAnimationFrame(step);
+    }
+    function drop(ok) {
+      off(); if (!d) return; const { li, i, to, r } = d; cancelAnimationFrame(d.raf); d = null;
+      const t = ok ? to : i, dest = t > i ? r[t].top + r[t].h - r[i].h - r[i].top : r[t].top - r[i].top;
+      li.classList.add("land"); li.style.transform = `translateY(${dest}px)`;
+      setTimeout(() => { ul.classList.remove("moving"); if (t !== i) done(i, t); else [...ul.children].forEach(x => { x.style.transform = ""; x.classList.remove("lift", "land"); }); dragged = false; }, 170);
+    }
+    ul.addEventListener("pointerdown", e => { const li = e.target.closest("li[data-i]"); if (!li || !can() || d || dragged || e.button || e.target.closest(".act")) return; sx = e.clientX; sy = y = e.clientY; off(); timer = setTimeout(() => lift(li), 380); });
+    const move = e => { y = e.clientY; if (timer && !d && Math.hypot(e.clientX - sx, y - sy) > 9) off(); };
+    if (drag.end) drag.end(); const up = () => drop(true), no = () => drop(false);
+    addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", no);
+    drag.end = () => { off(); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", no); };
+    ul.addEventListener("touchmove", e => { if (d) e.preventDefault(); }, { passive: false });
+    ul.addEventListener("contextmenu", e => e.preventDefault()); ul.addEventListener("dragstart", e => e.preventDefault());
+  }
+  const TAKEN = ["admin", "css", "js", "img", "fonts", "supabase", "alat", "index", "sw", "404"];
   const slug = n => { const b = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\+/g, "-plus").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "app"; let s = b, i = 2; while (D.apps.some(a => a.id === s)) s = b + "-" + i++; return s; };
   function edit(app) {
     const a = app || { published: true, color: "#FFC93C", cta: "Buka app", terms: [], steps: [] }, v = k => esc(a[k] || ""); let icon = a.icon || "";
@@ -144,6 +224,7 @@
         <div class="two"><label>Kod referral<small>Kosongkan jika tiada kod</small>${pre(ic("copy"), `<input name="code" value="${v("code")}" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false">`)}</label>
         <label>Kategori<small>Contohnya Bank, Crypto, Travel</small><input name="category" value="${v("category")}" maxlength="24" list="cl"></label></div><datalist id="cl">${[...new Set(D.apps.map(x => x.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
         <label>Link app${pre(ic("link"), `<input name="link" type="url" inputmode="url" value="${v("link")}" placeholder="https://">`)}</label>${app && broken(app) ? `<div class="info" style="margin:12px 0 0">${ic("warn")}<span><b>${esc(broken(app).note)}.</b> Cuba buka link ini di telefon anda. Jika ia berfungsi, sahkan supaya amaran hilang.<br><span class="row" style="margin-top:10px"><a class="btn pale" href="${esc(IW.url(app.link))}" target="_blank" rel="noopener">${ic("open")}Buka link</a><button type="button" class="btn pale" id="okay">${ic("check")}Link ini okay</button></span></span></div>` : ""}
+        <label>Link pendek<small>Untuk disebut dalam video atau diletak dalam caption</small><span class="addr"><i>${esc(bare(IW.home))}/</i><input name="slug" value="${app ? esc(IW.slug(app)) : ""}" maxlength="40" placeholder="nama-app" autocapitalize="off" autocorrect="off" spellcheck="false">${app ? `<button type="button" class="key" id="cs" aria-label="Salin link pendek">${ic("copy")}</button>` : ""}</span></label>
         <label>Teks butang link<input name="cta" value="${v("cta")}" maxlength="18"></label></section>
       <section class="panel"><h2>${ic("img")}Rupa tiket</h2>
         <div class="lab">Logo<small>PNG atau JPG segi empat sama</small><div class="row" style="margin-top:9px"><button type="button" class="btn pale" id="pick">${ic("img")}Pilih gambar</button><button type="button" class="ico" id="nopic" aria-label="Buang logo">${ic("trash")}</button><input type="file" id="file" accept="image/*" hidden></div></div>
@@ -160,6 +241,7 @@
       <section class="panel"><h2>${ic("eye")}Paparan</h2>
         <label class="sw">${ic("eye")}<span>Tunjuk di laman</span><input type="checkbox" role="switch" name="published"${a.published ? " checked" : ""}></label>
         <label class="sw">${ic("star")}<span>Tunjuk dahulu dalam pemilih di atas</span><input type="checkbox" role="switch" name="featured"${a.featured ? " checked" : ""}></label></section>
+      ${app && D.works[app.id] ? `<section class="panel" id="wk"><h2>${ic("chat")}Maklum balas penonton</h2><div class="yn"><p><b>${num(+D.works[app.id].yes)}</b>berjaya</p><p class="${IW.failing(D.works[app.id]) ? "bad" : ""}"><b>${num(+D.works[app.id].no14)}</b>tidak berjaya, 14 hari lepas</p></div><p class="soft small">Bila anda tukar kod, kiraan bermula semula.</p></section>` : ""}
       ${app ? `<p style="margin-top:16px"><button type="button" class="btn red" id="del">${ic("trash")}Buang app</button></p>` : ""}
       <p class="err" role="alert" style="margin-top:12px"></p>
       <div class="save"><button class="btn">${ic("check")}Simpan app</button><button type="button" class="btn pale" id="cancel">Batal</button></div></form>`;
@@ -182,6 +264,7 @@
       } catch (x) { err.textContent = "Gambar ini tidak dapat dibaca. Cuba fail PNG atau JPG."; }
       e.target.value = "";
     };
+    if ($("#cs")) $("#cs").onclick = () => copyTo(IW.short({ slug: f.elements.slug.value.trim() || app.id }));
     if ($("#okay")) $("#okay").onclick = async e => { const o = app.link_ok; app.link_ok = app.link; a.link_ok = app.link; try { await IW.saveApp(app); main.querySelector(".info:has(#okay)").remove(); toast("Amaran link dibuang"); } catch (x) { app.link_ok = o; toast(x.message, true); } };
     $("#back").onclick = $("#cancel").onclick = () => go("apps");
     if (app) $("#del").onclick = async () => {
@@ -198,11 +281,15 @@
       }
       if (g("playlist") && !IW.listId(g("playlist"))) return bad("playlist", "Link playlist tidak sah. Buka playlist di YouTube, tekan Share dan salin linknya.");
       if (!g("code") && !g("link")) return bad("link", "Isi kod referral atau link app.");
+      const sl = g("slug").toLowerCase().replace(/^.*\//, "").replace(/\s+/g, "-");
+      if (sl && (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(sl) || TAKEN.includes(sl) || IW.CODE.test(sl))) return bad("slug", "Link pendek ini tidak boleh digunakan. Guna huruf kecil, nombor dan tanda - sahaja.");
+      const same = sl && D.apps.find(x => x !== app && (IW.slug(x) === sl || x.id === sl)); if (same) return bad("slug", "Link pendek ini sudah digunakan oleh " + same.name + ".");
       const n = { ...a, id: a.id || slug(g("name")), sort: app ? a.sort : Math.max(-1, ...D.apps.map(x => x.sort ?? 0)) + 1, icon, terms: lines("terms"), steps: lines("steps"), published: f.published.checked, featured: f.featured.checked };
       for (const k of ["name", "reward", "code", "category", "link", "cta", "color", "youtube", "tiktok", "playlist", "expires", "badge"]) n[k] = g(k);
+      if (sl && sl !== n.id) n.slug = sl; else delete n.slug;
       const b = f.querySelector(".save .btn"); b.disabled = true; err.textContent = "";
       if (IW.listId(n.playlist) !== IW.listId(a.playlist)) delete n.vids;
-      try { await IW.saveApp(n); if (!n.vids && n.playlist) IW.syncVideos().catch(() => {}); const i = D.apps.indexOf(app); i < 0 ? D.apps.push(n) : (D.apps[i] = n); go("apps"); toast("App disimpan"); } catch (x) { err.textContent = x.message; toast(x.message, true); b.disabled = false; }
+      try { await IW.saveApp(n); if (app && D.works[n.id] && (n.code || n.link) !== (a.code || a.link)) { delete D.works[n.id]; IW.clearVotes(n.id).catch(() => {}); } if (!n.vids && n.playlist) IW.syncVideos().catch(() => {}); const i = D.apps.indexOf(app); i < 0 ? D.apps.push(n) : (D.apps[i] = n); go("apps"); toast("App disimpan"); } catch (x) { err.textContent = x.message; toast(x.message, true); b.disabled = false; }
     };
   }
 
@@ -224,15 +311,16 @@
 
   /* ---------- Tetapan ---------- */
   function settings() {
-    const s = D.settings, base = new URL("./", location.href).href.split("?")[0], i = (k, n, h, m) => `<label>${n}<small>${h}</small><span class="with">${m}<input name="${k}" type="url" inputmode="url" value="${esc(s[k])}"></span></label>`;
+    const s = D.settings, base = IW.home + "/", i = (k, n, h, m) => `<label>${n}<small>${h}</small><span class="with">${m}<input name="${k}" type="url" inputmode="url" value="${esc(s[k])}"></span></label>`;
     main.innerHTML = demo + `<form id="f" novalidate><h1>Tetapan laman</h1>
       <section class="panel"><h2>${ic("type")}Teks laman</h2><label>Tajuk utama<input name="headline" value="${esc(s.headline)}" maxlength="90"></label>
         <label>Notis di bawah laman<small>Maklumkan penonton yang link anda link referral</small><textarea name="disclosure">${esc(s.disclosure)}</textarea></label>${s.disclosure ? "" : `<p style="margin-top:10px"><button type="button" class="btn pale" id="notis">${ic("plus")}Guna notis asal</button></p>`}</section>
       <section class="panel"><h2>${ic("link")}Akaun anda</h2>${i("youtube", "Channel YouTube", "https://www.youtube.com/@nama", brand("youtube"))}${i("tiktok", "Profil TikTok", "https://www.tiktok.com/@nama", brand("tiktok"))}${i("telegram", "Telegram", "Kosongkan jika tiada", ic("chat"))}${i("whatsapp", "WhatsApp", "Contohnya https://wa.me/60…", ic("chat"))}</section>
       <p class="err" role="alert" style="margin-top:12px"></p><div class="save" style="position:static"><button class="btn">${ic("check")}Simpan tetapan</button></div>
       <section class="panel"><h2>${ic("share")}Link untuk video dan bio</h2><p class="soft small" style="margin:-6px 0 6px">Guna link ini supaya statistik tahu pengunjung datang dari mana.</p>
-      ${[["YouTube", "yt", brand("youtube")], ["TikTok", "tt", brand("tiktok")], ["Instagram", "ig", ic("img")], ["Facebook", "fb", ic("users")], ["Threads", "threads", ic("chat")]].map(([n, q, m]) => `<div class="copy">${m}<span><b>${n}</b><small>${esc(base)}?dari=${q}</small></span><button type="button" class="key" data-l="${esc(base)}?dari=${q}" aria-label="Salin link ${n}">${ic("copy")}</button></div>`).join("")}</section></form>`;
+      ${[["YouTube", "yt", brand("youtube")], ["TikTok", "tt", brand("tiktok")], ["Instagram", "ig", ic("img")], ["Facebook", "fb", ic("users")], ["Threads", "threads", ic("chat")]].map(([n, q, m]) => `<div class="copy">${m}<span><b>${n}</b><small>${esc(base)}?dari=${q}</small></span><button type="button" class="key" data-l="${esc(base)}?dari=${q}" aria-label="Salin link ${n}">${ic("copy")}</button></div>`).join("")}<p style="margin-top:12px"><button type="button" class="btn pale wash" id="vl">${ic("play")}Link khas untuk setiap video</button></p></section></form>`;
     const DEF = "Sesetengah link di sini ialah link referral. Saya mungkin dapat komisen bila anda mendaftar, tanpa kos tambahan kepada anda. Ganjaran dan syarat ditentukan oleh setiap app. Ini bukan nasihat kewangan.";
+    $("#vl").onclick = () => { go("stats"); vlinks(); };
     if ($("#notis")) $("#notis").onclick = e => { $("#f").disclosure.value = DEF; e.currentTarget.remove(); };
     main.querySelectorAll("[data-l]").forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.l).then(() => { b.innerHTML = ic("check"); setTimeout(() => (b.innerHTML = ic("copy")), 1800); toast("Link disalin"); }, () => toast("Tekan lama link untuk salin")));
     $("#f").onsubmit = async e => {

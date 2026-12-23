@@ -43,10 +43,10 @@
   const R = {
     async load(admin) {
       const o = admin ? { auth: true } : { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined };
-      const [a, s, c, v, k, q] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o), admin ? [] : api("social?select=data,checked_at&id=eq.1", o).catch(() => []), api("videos?select=app_id,list,total,data", o).catch(() => []), admin ? api("link_checks?select=*", o).catch(() => []) : [], admin ? api("requests?select=*&order=votes.desc,id.asc", o).catch(() => []) : []]);
+      const [a, s, c, v, k, q, w, l] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o), admin ? [] : api("social?select=data,checked_at&id=eq.1", o).catch(() => []), api("videos?select=app_id,list,total,data", o).catch(() => []), admin ? api("link_checks?select=*", o).catch(() => []) : [], admin ? api("requests?select=*&order=votes.desc,id.asc", o).catch(() => []) : [], api("rpc/code_counts", { ...o, method: "POST", body: {} }).catch(() => []), admin ? api("video_links?select=*&order=id.desc", o).catch(() => []) : []]);
       const vids = new Map(v.map(x => [x.app_id, x]));
       const join = x => { const w = vids.get(x.id); return w && w.list === IW.listId(x.playlist) ? { ...x, vids: { total: w.total, data: w.data } } : x; };
-      return { links: Object.fromEntries(k.map(x => [x.app_id, x])), requests: q, apps: a.map(fromRow).map(join), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) }, social: c[0] ? { ...c[0].data, at: c[0].checked_at } : {} };
+      return { links: Object.fromEntries(k.map(x => [x.app_id, x])), requests: q, works: Object.fromEntries((w || []).map(x => [x.app, x])), vlinks: l, apps: a.map(fromRow).map(join), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) }, social: c[0] ? { ...c[0].data, at: c[0].checked_at } : {} };
     },
     async social() { const c = await api("social?select=youtube:data->youtube,tiktok:data->tiktok,at:checked_at&id=eq.1"); return c[0]; },
     async saveApp(a) { await api("apps", { method: "POST", auth: true, headers: { Prefer: "resolution=merge-duplicates" }, body: toRow(a) }); },
@@ -54,6 +54,10 @@
     requests: () => api("requests?select=id,name,votes&status=eq.tunjuk&order=votes.desc,id.asc&limit=12"),
     requestApp: (name, visitor) => api("rpc/request_app", { method: "POST", body: { app_name: name, visitor } }),
     voteApp: (id, visitor) => api("rpc/vote_app", { method: "POST", body: { rid: id, visitor } }),
+    voteCode: (id, visitor, ok) => api("rpc/vote_code", { method: "POST", body: { aid: id, visitor, worked: ok } }),
+    async clearVotes(id) { await api("code_votes?app_id=eq." + encodeURIComponent(id), { method: "DELETE", auth: true }); },
+    async addLink(x) { return (await api("video_links", { method: "POST", auth: true, headers: { Prefer: "return=representation" }, body: x }))[0]; },
+    async removeLink(id) { await api("video_links?id=eq." + id, { method: "DELETE", auth: true }); },
     async setRequest(id, status) { await api("requests?id=eq." + id, { method: "PATCH", auth: true, body: { status } }); },
     async removeRequest(id) { await api("requests?id=eq." + id, { method: "DELETE", auth: true }); },
     async checkLinks() {
@@ -89,12 +93,16 @@
   const db = () => ls.get("demo") || JSON.parse(JSON.stringify(IW_SEED));
   const put = d => { if (!ls.set("demo", d)) throw new Error("Storan pelayar penuh atau disekat. Cuba logo yang lebih kecil."); };
   const L = {
-    async load(admin) { const d = db(); d.settings = { ...IW_SEED.settings, ...d.settings }; if (!admin) d.apps = d.apps.filter(a => a.published); d.links = IW_SEED.links || {}; d.requests = ls.get("req") || []; d.social = IW_SEED.social; const V = IW_SEED.videos || {}; d.apps = d.apps.map(a => V[a.id] && a.playlist ? { ...a, vids: V[a.id] } : a); return d; },
+    async load(admin) { const d = db(); d.settings = { ...IW_SEED.settings, ...d.settings }; if (!admin) d.apps = d.apps.filter(a => a.published); d.links = IW_SEED.links || {}; d.requests = ls.get("req") || []; d.works = ls.get("works") || IW_SEED.works || {}; d.vlinks = ls.get("vl") || IW_SEED.vlinks || []; d.social = IW_SEED.social; const V = IW_SEED.videos || {}; d.apps = d.apps.map(a => V[a.id] && a.playlist ? { ...a, vids: V[a.id] } : a); return d; },
     async syncVideos() {},
     async titles() { return Object.entries(IW_SEED.videos || {}).map(([app_id, v]) => ({ app_id, titles: v.data })); },
     async requests() { return (ls.get("req") || []).filter(r => r.status === "tunjuk").sort((a, b) => b.votes - a.votes); },
     async requestApp(name) { const l = ls.get("req") || [], q = l.find(r => r.name.toLowerCase() === name.toLowerCase()); if (q) q.votes++; else l.push({ id: Date.now(), name, votes: 1, status: "menunggu" }); ls.set("req", l); return { state: q ? q.status : "menunggu" }; },
     async voteApp(id) { const l = ls.get("req") || [], q = l.find(r => r.id === id); if (!q) return null; q.votes++; ls.set("req", l); return q.votes; },
+    async voteCode(id, v, ok) { const w = ls.get("works") || IW_SEED.works || {}, x = w[id] || (w[id] = { yes: 0, yes14: 0, no14: 0 }), old = (ls.get("kod") || {})[id]; if (old) old.ok ? (x.yes--, x.yes14--) : x.no14--; ok ? (x.yes++, x.yes14++) : x.no14++; ls.set("works", w); return x.yes; },
+    async clearVotes(id) { const w = ls.get("works") || IW_SEED.works || {}; delete w[id]; ls.set("works", w); },
+    async addLink(x) { const l = ls.get("vl") || IW_SEED.vlinks || [], id = Math.max(0, ...l.map(y => y.id)) + 1, n = { ...x, id, code: x.platform[0] + id }; ls.set("vl", [n, ...l]); return n; },
+    async removeLink(id) { ls.set("vl", (ls.get("vl") || IW_SEED.vlinks || []).filter(x => x.id !== id)); },
     async setRequest(id, status) { const l = ls.get("req") || []; l.find(r => r.id === id).status = status; ls.set("req", l); },
     async removeRequest(id) { ls.set("req", (ls.get("req") || []).filter(r => r.id !== id)); },
     async checkLinks() { return IW_SEED.links || {}; },
@@ -111,14 +119,24 @@
         if (prev.has(d) && e.action !== "view") prev_clicks++;
         if (!cur.has(d)) continue;
         vis.add(e.visitor);
-        const k = [d, e.action, e.app, e.place, e.source, e.device].join("|");
-        (g[k] = g[k] || { d, action: e.action, app: e.app, place: e.place, source: e.source, device: e.device, country: null, n: 0 }).n++;
+        const k = [d, e.action, e.app, e.place, e.source, e.device, e.via].join("|");
+        (g[k] = g[k] || { d, action: e.action, app: e.app, place: e.place, source: e.source, device: e.device, via: e.via, country: null, n: 0 }).n++;
       }
       return { rows: Object.values(g), visitors: vis.size, prev_clicks };
     },
     async login() {}, logout() {}, loggedIn: () => true
   };
   const S = remote ? R : L;
+
+  /* ---------- Link pendek: /luno membuka tiket Luno, /luno/t3 turut mengira klik daripada video t3 ---------- */
+  const CODE = /^[ytl]\d{1,6}$/;
+  function route() {
+    const p = remote ? location.pathname : new URLSearchParams(location.search).get("p") || "";
+    let s = []; try { s = decodeURIComponent(p).toLowerCase().split("/").filter(x => x && !/\.html?$/.test(x)); } catch (e) {}
+    const via = s.find(x => CODE.test(x)); if (via) try { sessionStorage.setItem("iw_via", via); } catch (e) {}
+    return { app: s.find(x => !CODE.test(x)) || "", via };
+  }
+  const via = () => { try { return sessionStorage.getItem("iw_via"); } catch (e) { return null; } };
 
   /* ---------- Pengesanan klik ---------- */
   function source() {
@@ -133,7 +151,7 @@
       (at("youtube.com") || at("youtu.be") ? "youtube" : at("tiktok.com") || /musical_ly|BytedanceWebview|trill_/i.test(ua) ? "tiktok" :
        at("instagram.com") || /Instagram/.test(ua) ? "instagram" : at("facebook.com") || /FBAN|FBAV/.test(ua) ? "facebook" :
        at("threads.net") || at("threads.com") ? "threads" : at("t.me") || at("telegram.org") ? "telegram" :
-       /(^|\.)(google|bing|duckduckgo|yahoo)\./.test(host) ? "carian" : host && host !== location.hostname ? "laman lain" : "terus");
+       /(^|\.)(google|bing|duckduckgo|yahoo)\./.test(host) ? "carian" : host && host !== location.hostname ? "laman lain" : { y: "youtube", t: "tiktok" }[(via() || "")[0]] || "terus");
     try { sessionStorage.setItem("iw_src", s); } catch (e) {}
     return s;
   }
@@ -142,11 +160,16 @@
     if (remote && R.loggedIn()) return;            // klik admin sendiri tidak dikira
     const ua = navigator.userAgent;
     const device = /iPhone|iPad|iPod/.test(ua) ? "iPhone / iPad" : /Android/.test(ua) ? "Android" : "Komputer";
-    S.send({ action, app: app || null, place: place || null, source: source(), device, visitor: visitor() }).catch(() => {});
+    S.send({ action, app: app || null, place: place || null, source: source(), device, visitor: visitor(), via: via() }).catch(() => {});
   }
 
   window.IW = {
-    ...S, remote, track, visitor, lastDays, ls,
+    ...S, remote, track, visitor, lastDays, ls, route, CODE,
+    home: remote ? location.origin : "https://imranwafi.my",
+    slug: a => a.slug || a.id,
+    short: (a, code) => IW.home + (a ? "/" + IW.slug(a) : "") + (code ? "/" + code : ""),
+    // Kod mungkin gagal: sekurang-kurangnya 3 "Tidak" dalam 14 hari dan melebihi "Ya"
+    failing: w => !!w && +w.no14 >= 3 && +w.no14 > +w.yes14,
     async loadPublic() {
       if (!remote) return S.load();
       try { const d = await R.load(); ls.set("cache", d); return d; }
