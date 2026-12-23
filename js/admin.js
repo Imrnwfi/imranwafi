@@ -211,7 +211,7 @@
     ul.addEventListener("touchmove", e => { if (d) e.preventDefault(); }, { passive: false });
     ul.addEventListener("contextmenu", e => e.preventDefault()); ul.addEventListener("dragstart", e => e.preventDefault());
   }
-  const TAKEN = ["admin", "collab", "css", "js", "img", "fonts", "supabase", "alat", "index", "sw", "404"];
+  const TAKEN = ["admin", "css", "js", "img", "fonts", "supabase", "alat", "index", "sw", "404"];
   const slug = n => { const b = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\+/g, "-plus").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "app"; let s = b, i = 2; while (D.apps.some(a => a.id === s)) s = b + "-" + i++; return s; };
   function edit(app) {
     const a = app || { published: true, color: "#FFC93C", cta: "Buka app", terms: [], steps: [] }, v = k => esc(a[k] || ""); let icon = a.icon || "";
@@ -316,7 +316,7 @@
       <section class="panel"><h2>${ic("type")}Teks laman</h2><label>Tajuk utama<input name="headline" value="${esc(s.headline)}" maxlength="90"></label>
         <label>Notis di bawah laman<small>Maklumkan penonton yang link anda link referral</small><textarea name="disclosure">${esc(s.disclosure)}</textarea></label>${s.disclosure ? "" : `<p style="margin-top:10px"><button type="button" class="btn pale" id="notis">${ic("plus")}Guna notis asal</button></p>`}</section>
       <section class="panel"><h2>${ic("link")}Akaun anda</h2>${i("youtube", "Channel YouTube", "https://www.youtube.com/@nama", brand("youtube"))}${i("tiktok", "Profil TikTok", "https://www.tiktok.com/@nama", brand("tiktok"))}${i("telegram", "Telegram", "Kosongkan jika tiada", ic("chat"))}${i("whatsapp", "WhatsApp", "Contohnya https://wa.me/60…", ic("chat"))}</section>
-      <section class="panel"><h2>${ic("users")}Collab</h2><label>E-mel untuk brand<small>Keluar di bahagian “Nak collab dengan saya?”. Kosongkan untuk sembunyikan bahagian itu.</small><span class="with">${ic("chat")}<input name="email" type="email" autocapitalize="off" value="${esc(s.email || "")}"></span></label>${s.email ? `<div class="copy" style="padding-bottom:0">${ic("link")}<span><b>Link untuk brand</b><small>${esc(base)}collab</small></span><button type="button" class="key" data-l="${esc(base)}collab" aria-label="Salin link collab">${ic("copy")}</button></div>` : ""}</section>
+      <section class="panel"><h2>${ic("users")}Collab</h2><label>E-mel untuk brand<small>Keluar di bawah laman. Kosongkan untuk sembunyikan.</small><span class="with">${ic("chat")}<input name="email" type="email" autocapitalize="off" value="${esc(s.email || "")}"></span></label></section>
       <p class="err" role="alert" style="margin-top:12px"></p><div class="save" style="position:static"><button class="btn">${ic("check")}Simpan tetapan</button></div>
       <section class="panel"><h2>${ic("share")}Link untuk video dan bio</h2><p class="soft small" style="margin:-6px 0 6px">Guna link ini supaya statistik tahu pengunjung datang dari mana.</p>
       ${[["YouTube", "yt", brand("youtube")], ["TikTok", "tt", brand("tiktok")], ["Instagram", "ig", ic("img")], ["Facebook", "fb", ic("users")], ["Threads", "threads", ic("chat")]].map(([n, q, m]) => `<div class="copy">${m}<span><b>${n}</b><small>${esc(base)}?dari=${q}</small></span><button type="button" class="key" data-l="${esc(base)}?dari=${q}" aria-label="Salin link ${n}">${ic("copy")}</button></div>`).join("")}<p style="margin-top:12px"><button type="button" class="btn pale wash" id="vl">${ic("play")}Link khas untuk setiap video</button></p></section></form>

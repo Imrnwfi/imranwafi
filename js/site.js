@@ -214,24 +214,22 @@
     b.disabled = false;
   };
 
-  /* Collab: e-mel siap dengan soalan yang brand perlu jawab */
+  /* Collab: e-mel sahaja */
   const mail = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(s.email || "") ? s.email : "";
   if (mail) {
-    const KIND = ["Video TikTok", "Video YouTube", "App dalam laman ini", "Lain-lain"], vids = [...new Map(apps.filter(a => a.vids).map(a => [IW.listId(a.playlist), +a.vids.total])).values()].reduce((n, x) => n + x, 0); // playlist yang dikongsi dikira sekali
-    let kind = KIND[0];
-    const facts = [[social.tiktok && short(+social.tiktok), "Follower TikTok"], [social.youtube && short(+social.youtube), "Subscriber YouTube"], [vids > 20 && Math.floor(vids / 10) * 10 + "+", "Video tutorial app"]].filter(x => x[0]);
-    $("#collab dl").innerHTML = facts.map(([n, t]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join("");
-    const paint = () => {
-      $("#kinds").innerHTML = KIND.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === kind}">${k}</button>`).join("");
-      $("#collab .send").href = `mailto:${mail}?subject=${encodeURIComponent("Collab: " + kind)}&body=${encodeURIComponent(`Hai Imran,\n\nJenis collab: ${kind}\nBrand atau syarikat: \nProduk atau app: \nBajet: \nTarikh yang dirancang: \n\nTerima kasih.`)}`;
-    };
-    paint(); $("#kinds").onclick = e => { const b = e.target.closest("button"); if (b) { kind = b.dataset.k; paint(); $(`#kinds [data-k="${kind}"]`).focus({ preventScroll: true }); } };
-    $("#mail span").textContent = mail; $("#mail").setAttribute("aria-label", "Salin e-mel " + mail);
-    $("#mail").onclick = async () => { const ok = await copy(mail); $("#mail span").textContent = ok ? "E-mel disalin" : mail; $("#live").textContent = ok ? "E-mel disalin" : ""; setTimeout(() => ($("#mail span").textContent = mail), 2200); };
-    $("#collab").hidden = $("#to-collab").hidden = false;
+    const D = new URLSearchParams(location.search).get("c") || "1", to = `href="mailto:${esc(mail)}?subject=Collab" data-a="collab" data-p="collab"`, at = esc(mail).replace("@", "<wbr>@"), cp = `<button class="cp" aria-label="Salin e-mel">${COPY}</button>`;
+    const pic = logo ? `<img src="${esc(logo)}" alt="" width="64" height="64">` : "";
+    $("#collab").className = "c" + D;
+    $("#collab").innerHTML = {
+      1: `<div class="wrap"><p>Untuk collab, e-mel saya di</p><a ${to}>${at}</a>${cp}</div>`,
+      2: `<div class="wrap"><div class="tk"><a ${to}><b>Collab</b><span>${at}</span></a>${cp}</div></div>`,
+      3: `<div class="wrap"><p>Nak collab? E-mel saya.</p><a ${to}>${at}</a><button class="cp w">${COPY}Salin e-mel</button></div>`,
+      4: `<div class="wrap"><div class="env"><i>${pic}</i><p>Kepada Imran Wafi<br>Untuk collab</p><a ${to}>${at}</a>${cp}</div></div>`,
+      5: `<div class="wrap">${pic}<div class="bub"><p>Nak collab? E-mel saya di sini.</p><a ${to}>${at}</a>${cp}</div></div>`
+    }[D];
+    $("#collab").hidden = false;
+    $("#collab .cp").onclick = async e => { const b = e.currentTarget, ok = await copy(mail); const w = b.classList.contains("w"); b.innerHTML = (ok ? tick : COPY) + (w ? (ok ? "E-mel disalin" : "Salin e-mel") : ""); b.classList.toggle("yes", ok); $("#live").textContent = ok ? "E-mel disalin" : ""; setTimeout(() => { b.innerHTML = COPY + (w ? "Salin e-mel" : ""); b.classList.remove("yes"); }, 2000); };
   }
-  const goCollab = smooth => $("#collab").scrollIntoView({ behavior: smooth && !calm ? "smooth" : "auto" });
-  $("#to-collab").onclick = e => { e.preventDefault(); goCollab(true); };
 
   /* Butiran app. Link terus: …/#id-app */
   const sheet = $("#sheet");
@@ -332,6 +330,5 @@
   if (!seen || way.via) track("view", null, null);
   // Pelawat daripada enjin carian terus membaca halaman, tanpa helaian yang menutup kandungan
   if (page && /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|yandex)\./.test((() => { try { return new URL(document.referrer).hostname; } catch (e) { return ""; } })())) return;
-  if (way.app === "collab" || location.hash === "#collab") { if (mail) goCollab(); return; }
   if (way.app && !show(way.app) && !failed) { $("#lost").hidden = false; try { history.replaceState(null, "", location.pathname); } catch (e) {} } else fromHash();
 })();
