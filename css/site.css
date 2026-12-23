@@ -290,3 +290,5 @@ main.wrap{padding-top:34px}
 .qa form{display:flex;align-items:flex-end;gap:8px;margin-top:8px}.qa textarea{flex:1;min-width:0;min-height:46px;max-height:160px;resize:none;border:1.5px solid #A3BAC6;border-radius:11px;padding:10px 13px;font:inherit;line-height:1.35;color:var(--ink);background:#fff}.qa textarea::placeholder{color:#5E7387;opacity:1}
 .qa form button{flex:none;height:46px;padding:0 16px;border-radius:11px;background:var(--wash);color:var(--ink);font-weight:700}.qa.open form button{background:var(--ink);color:#fff}.qa .say:not(:empty){margin-top:8px;font-weight:600;font-size:16px}
 .tentang h3{font-size:18px;font-weight:700;line-height:1.3;margin:14px 0 3px}
+/* Sebelum pemilih app dimuat, seluruh kepala laman kekal gelap */
+#hero:has(#pick[hidden]){background-size:100% 100%;padding-bottom:18px}
