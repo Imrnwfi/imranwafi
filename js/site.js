@@ -39,6 +39,13 @@
   setInterval(poll, 6e4); document.addEventListener("visibilitychange", poll);
   addEventListener("iw-counts", e => counts(e.detail));
 
+  /* Kongsi laman: menu kongsi telefon, atau salin link jika tiada */
+  $("#share").onclick = async e => {
+    const b = e.currentTarget, u = IW.home + "/"; track("share", null, "header");
+    if (navigator.share) return navigator.share({ title: "ImranWafi", text: "Kod referral dan link app dari video Imran Wafi", url: u }).catch(() => {});
+    const m = (await copy(u)) ? "Link disalin" : u.replace("https://", "").replace(/\/$/, ""); b.dataset.tip = m; $("#live").textContent = m; clearTimeout(b.t); b.t = setTimeout(() => delete b.dataset.tip, 2400);
+  };
+
   /* Paparan biasa dan gelap */
   function theme(m, save) {
     if (m === "gelap") document.documentElement.dataset.theme = m; else delete document.documentElement.dataset.theme;
