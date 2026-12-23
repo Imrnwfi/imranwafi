@@ -199,7 +199,9 @@
   // "Paling laku" keluar bila klik sudah cukup, "Baru" bila ada app yang ditambah kemudian
   const orders = [["", "Pilihan Imran"], hot.length > 2 && ["laku", "Paling laku"], ["ganjaran", "Ganjaran tertinggi"], apps.some(a => born(a) - oldest > 864e5) && ["baru", "Baru"]].filter(Boolean);
   const pickOrder = $("#order select"); pickOrder.innerHTML = orders.map(([k, n]) => `<option value="${k}">${n}</option>`).join(""); $("#order").hidden = apps.length < 6 || orders.length < 2;
-  pickOrder.onchange = () => { sort = pickOrder.value; draw(); };
+  // Selepas memilih dengan jari, fokus dilepaskan supaya tiada kotak tertinggal
+  let byTouch = false; pickOrder.addEventListener("pointerdown", () => (byTouch = true)); pickOrder.addEventListener("keydown", () => (byTouch = false));
+  pickOrder.onchange = () => { sort = pickOrder.value; draw(); if (byTouch) pickOrder.blur(); };
 
   function draw() {
     const list = sort ? [...apps].sort((a, b) => (IW.expired(a) - IW.expired(b)) || ORDER[sort](a, b) || a.pos - b.pos) : apps;

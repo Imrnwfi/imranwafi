@@ -312,3 +312,5 @@ main.wrap{padding-top:34px}
 :root:not([data-theme=gelap]) #senarai .ticket{--ln:var(--c);filter:drop-shadow(1px 0 0 var(--ln)) drop-shadow(-1px 0 0 var(--ln)) drop-shadow(0 1px 0 var(--ln)) drop-shadow(0 -1px 0 var(--ln))}
 #senarai{padding-top:2px}
 a.chip{text-decoration:none}
+/* Menu susunan: lebar ikut teks, fokus papan kekunci sebagai garis bawah yang tidak terlindung */
+#order select{field-sizing:content}#order select:focus-visible{outline:none}#order:has(select:focus-visible)::after{content:"";position:absolute;left:0;right:0;bottom:5px;height:2.5px;border-radius:2px;background:var(--mark)}
