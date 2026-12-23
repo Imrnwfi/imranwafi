@@ -43,9 +43,10 @@
   const R = {
     async load(admin) {
       const o = admin ? { auth: true } : { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined };
-      const [a, s, c] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o), admin ? [] : api("social?select=data&id=eq.1", o).catch(() => [])]);
-      return { apps: a.map(fromRow), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) }, social: c[0] ? c[0].data : {} };
+      const [a, s, c] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o), admin ? [] : api("social?select=data,checked_at&id=eq.1", o).catch(() => [])]);
+      return { apps: a.map(fromRow), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) }, social: c[0] ? { ...c[0].data, at: c[0].checked_at } : {} };
     },
+    async social() { const c = await api("social?select=youtube:data->youtube,tiktok:data->tiktok,at:checked_at&id=eq.1"); return c[0]; },
     async saveApp(a) { await api("apps", { method: "POST", auth: true, headers: { Prefer: "resolution=merge-duplicates" }, body: toRow(a) }); },
     async removeApp(id) {
       const r = await api("apps?id=eq." + encodeURIComponent(id), { method: "DELETE", auth: true, headers: { Prefer: "return=representation" } });
@@ -70,7 +71,8 @@
   const db = () => ls.get("demo") || JSON.parse(JSON.stringify(IW_SEED));
   const put = d => { if (!ls.set("demo", d)) throw new Error("Storan pelayar penuh atau disekat. Cuba logo yang lebih kecil."); };
   const L = {
-    async load(admin) { const d = db(); d.settings = { ...IW_SEED.settings, ...d.settings }; if (!admin) d.apps = d.apps.filter(a => a.published); return d; },
+    async load(admin) { const d = db(); d.settings = { ...IW_SEED.settings, ...d.settings }; if (!admin) d.apps = d.apps.filter(a => a.published); d.social = IW_SEED.social; return d; },
+    async social() { return null; },
     async saveApp(a) { const d = db(), i = d.apps.findIndex(x => x.id === a.id); i < 0 ? d.apps.push(a) : (d.apps[i] = a); put(d); },
     async removeApp(id) { const d = db(); d.apps = d.apps.filter(a => a.id !== id); put(d); },
     async reorder(list) { const d = db(); d.apps = list; put(d); },
@@ -128,9 +130,15 @@
     url: u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch (e) { return ""; } },
     img: s => (/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s || "") ? s : IW.url(s)),
     hex: c => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : "#FFC93C"),
-    // Warna app yang hampir sama dengan latar biru dicerahkan supaya tiket tidak hilang
-    tint(c) { c = IW.hex(c); const v = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), p = v(c), b = v("#2B3BE5");
-      return Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]) > 95 ? c : "#" + p.map(x => Math.round(x + (255 - x) * .62).toString(16).padStart(2, "0")).join(""); },
+    // Warna app yang hampir sama dengan latar dicerahkan supaya tiket tidak hilang
+    tint(c) {
+      c = IW.hex(c); const v = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), p = v(c), g = v(document.documentElement.dataset.theme === "gelap" ? "#073349" : "#DCE4FF");
+      if (Math.hypot(p[0] - g[0], p[1] - g[1], p[2] - g[2]) > 95) return c;
+      const [r, y, b] = p.map(x => x / 255), hi = Math.max(r, y, b), lo = Math.min(r, y, b), d = hi - lo, l = (hi + lo) / 2;
+      const h = !d ? 0 : hi === r ? ((y - b) / d + 6) % 6 : hi === y ? (b - r) / d + 2 : (r - y) / d + 4, sat = d ? Math.min(.85, d / (1 - Math.abs(2 * l - 1))) : 0;
+      const L = l < .5 ? .64 : .4, f = n => { const k = (n + h * 2) % 12; return Math.round(255 * (L - sat * Math.min(L, 1 - L) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); };
+      return "#" + f(0) + f(8) + f(4);
+    },
     ink(c) {  // pilih warna teks yang paling jelas di atas warna app
       const L = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
       const l = L(IW.hex(c)), d = L("#11164A"); return 1.05 / (l + .05) > (l + .05) / (d + .05) ? "#FFFFFF" : "#11164A";

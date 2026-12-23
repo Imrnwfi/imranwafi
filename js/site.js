@@ -5,12 +5,50 @@
 
   $("#headline").textContent = s.headline;
   $("#disclosure").textContent = s.disclosure;
-  // Logo channel dan kiraan semasa (dikemas kini setiap hari oleh fungsi kiraan-sosial)
-  const short = n => { const [d, u] = n >= 1e6 ? [1e6, "M"] : n >= 1e3 ? [1e3, "K"] : [1, ""]; return (Math.floor(n / d * 10) / 10) + u; };
-  const stat = (k, n, w) => url(s[k]) ? `<a href="${esc(url(s[k]))}" target="_blank" rel="noopener" data-a="${k}" data-p="header">${social[k] > 0 ? `<b>${short(+social[k])}</b><span>${w} ${n}</span>` : `<span>${n}</span>`}</a>` : "";
-  const logo = IW.img(social.logo), stats = stat("youtube", "YouTube", "subscriber") + stat("tiktok", "TikTok", "follower");
-  $("#me").innerHTML = (logo ? `<img src="${esc(logo)}" alt="Logo channel Imran Wafi" width="76" height="76">` : "") + stats;
+  /* Logo channel dan kiraan langsung. Digit bergolek bila angka berubah. */
+  const short = n => { const [d, u] = n >= 1e6 ? [1e6, "M"] : n >= 1e3 ? [1e3, "K"] : [1, ""]; return (Math.floor(n / d * 10 + 1e-6) / 10) + u; };
+  const NET = { youtube: ["YouTube", "subscriber"], tiktok: ["TikTok", "follower"] };
+  const stat = k => url(s[k]) ? `<a href="${esc(url(s[k]))}" target="_blank" rel="noopener" data-a="${k}" data-p="header" data-n="${k}"><img src="img/${k}.jpg" alt="" width="40" height="40"><span><b class="odo" aria-hidden="true"></b><small>${NET[k][1]}</small></span></a>` : "";
+  const logo = IW.img(social.logo), stats = stat("youtube") + stat("tiktok");
+  $("#me").innerHTML = (logo ? `<img class="ava" src="${esc(logo)}" alt="Logo channel Imran Wafi" width="68" height="68">` : "") + stats;
   $("#me").hidden = !logo && !stats;
+  const shown = IW.ls.get("counts") || {}; let at = null;
+  function digits(el, text) {
+    const form = text.replace(/\d/g, "0");
+    if (el.dataset.f !== form) { el.dataset.f = form; el.innerHTML = [...text].map(c => /\d/.test(c) ? `<i><s>${"0123456789".split("").map(n => `<u>${n}</u>`).join("")}</s></i>` : `<em>${c}</em>`).join(""); el.offsetWidth; }
+    const col = el.querySelectorAll("s"); [...text.replace(/\D/g, "")].forEach((n, i) => { col[i].style.transform = `translateY(-${n * 10}%)`; });
+  }
+  function counts(c) {
+    if (!c) return; if (c.at) at = Date.parse(c.at);
+    for (const k in NET) {
+      const el = document.querySelector(`[data-n=${k}]`), n = +c[k], old = shown[k]; if (!el || !(n > 0)) continue;
+      const t = short(n); el.setAttribute("aria-label", `${t} ${NET[k][1]} ${NET[k][0]}`); digits(el.querySelector(".odo"), t);
+      if (old && old !== n) {
+        const d = document.createElement("span"), up = n > old; d.className = "delta " + (up ? "up" : "down"); d.textContent = (up ? "+" : "\u2212") + Math.abs(n - old).toLocaleString("ms-MY");
+        el.querySelectorAll(".delta").forEach(x => x.remove()); el.append(d); setTimeout(() => d.remove(), 4000);
+      }
+      shown[k] = n;
+    }
+    IW.ls.set("counts", shown); fresh();
+  }
+  function fresh() { if (!at) return; const m = Math.round((Date.now() - at) / 6e4); $("#fresh").hidden = false; $("#fresh").textContent = "Kiraan disemak " + (m < 2 ? "sebentar tadi" : m < 60 ? m + " minit lepas" : m < 1440 ? Math.round(m / 60) + " jam lepas" : Math.round(m / 1440) + " hari lepas"); }
+  requestAnimationFrame(() => counts(social));
+  const poll = () => { if (!document.hidden) IW.social().then(counts, () => {}); };
+  setInterval(poll, 6e4); document.addEventListener("visibilitychange", poll);
+  addEventListener("iw-counts", e => counts(e.detail));
+
+  /* Paparan biasa dan gelap */
+  function theme(m, save) {
+    if (m === "gelap") document.documentElement.dataset.theme = m; else delete document.documentElement.dataset.theme;
+    document.querySelectorAll("#theme button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === m));
+    $("meta[name=theme-color]").content = m === "gelap" ? "#073349" : "#DCE4FF";
+    if (!save) return; IW.ls.set("theme", m);
+    document.querySelectorAll("[data-v]").forEach(el => { const a = apps.find(x => x.id === el.dataset.v); if (a) vars(a).split(";").forEach(p => { const [k, v] = p.split(":"); el.style.setProperty(k, v); }); });
+    if (line[now]) $("#chosen").style.setProperty("--tip", IW.tint(line[now].color));
+  }
+  theme(IW.ls.get("theme") === "gelap" ? "gelap" : "biasa");
+  $("#theme").onclick = e => { const b = e.target.closest("button"); if (b) theme(b.dataset.m, true); };
+
   $("#social").innerHTML = [["telegram", "Telegram"], ["whatsapp", "WhatsApp"]]
     .filter(([k]) => url(s[k])).map(([k, n]) => `<a href="${esc(url(s[k]))}" target="_blank" rel="noopener" data-a="${k}" data-p="header">${n}</a>`).join("");
 
@@ -32,7 +70,7 @@
 
   /* Tiket dalam senarai: tertutup dahulu, terbuka bila ditekan */
   const opened = new Set();
-  const ticket = a => { const o = opened.has(a.id), k = esc(a.id); return `<article class="ticket${o ? " on" : ""}${IW.expired(a) ? " old" : ""}" data-id="${k}" style="${vars(a)}">
+  const ticket = a => { const o = opened.has(a.id), k = esc(a.id); return `<article class="ticket${o ? " on" : ""}${IW.expired(a) ? " old" : ""}" data-id="${k}" data-v="${k}" style="${vars(a)}">
     <h3 class="row"><button data-t aria-expanded="${o}" aria-controls="p-${k}">${IW.logo(a)}<span class="who"><b>${esc(a.name)}</b><span>${esc(a.reward || a.category)}</span>${badge(a)}</span><span class="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg></span></button></h3>
     <div class="fold" id="p-${k}"${o ? "" : " inert"}><div><div class="body">${more(a, "list")}</div>${stub(a, "list")}</div></div></article>`; };
 
@@ -45,7 +83,7 @@
     rail.querySelectorAll("button").forEach((b, n) => b.setAttribute("aria-pressed", n === i));
     $("#prev").disabled = i === 0; $("#next").disabled = i === line.length - 1;
     $("#chosen").style.setProperty("--tip", IW.tint(a.color));
-    $("#chosen").innerHTML = `<article class="ticket big" data-id="${esc(a.id)}" style="${vars(a)}"><div class="body"><p class="nm"><b>${esc(a.name)}</b> ${meta(a)}</p><p class="reward">${esc(a.reward || a.name)}</p><button class="more" data-a="detail" data-p="featured">Cara dan syarat</button></div>${stub(a, "featured")}</article>`;
+    $("#chosen").innerHTML = `<article class="ticket big" data-id="${esc(a.id)}" data-v="${esc(a.id)}" style="${vars(a)}"><div class="body"><p class="nm"><b>${esc(a.name)}</b> ${meta(a)}</p><p class="reward">${esc(a.reward || a.name)}</p><button class="more" data-a="detail" data-p="featured">Cara dan syarat</button></div>${stub(a, "featured")}</article>`;
   }
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, step = () => rail.firstElementChild.offsetWidth;
   const slide = i => { i = Math.max(0, Math.min(line.length - 1, i)); choose(i); hold = i; rail.scrollTo({ left: i * step(), behavior: calm ? "auto" : "smooth" }); };
@@ -63,7 +101,7 @@
   }
   if (line.length > 1) {
     $("#pick").hidden = false; $("#all-h").hidden = false;
-    rail.innerHTML = line.map((a, i) => `<button data-i="${i}" aria-label="${esc(a.name)}" style="${vars(a)};--k:${i % 5}"><span class="tile"><span class="float">${IW.logo(a)}</span></span></button>`).join("");
+    rail.innerHTML = line.map((a, i) => `<button data-i="${i}" data-v="${esc(a.id)}" aria-label="${esc(a.name)}" style="${vars(a)};--k:${i % 5}"><span class="tile"><span class="float">${IW.logo(a)}</span></span></button>`).join("");
     // Bila dibuka, logo berpusing masuk sekali sebelum berhenti pada app pilihan
     choose(start); hold = start; rail.scrollLeft = Math.max(0, start - (calm ? 0 : 3)) * step(); pose();
     if (!calm) requestAnimationFrame(() => rail.scrollTo({ left: start * step(), behavior: "smooth" }));
@@ -95,7 +133,7 @@
   const sheet = $("#sheet");
   function show(id, push) {
     const a = apps.find(x => x.id === id); if (!a) return;
-    sheet.innerHTML = `<div class="in" data-id="${esc(a.id)}" style="${vars(a)}"><button class="close">Tutup</button>
+    sheet.innerHTML = `<div class="in" data-id="${esc(a.id)}" data-v="${esc(a.id)}" style="${vars(a)}"><button class="close">Tutup</button>
       <div class="head">${IW.logo(a)}<div><h2 id="sheet-name">${esc(a.name)}</h2>${meta(a)}</div></div>
       ${a.reward ? `<p class="reward">${esc(a.reward)}</p>` : ""}${stub(a, "detail")}${more(a, "detail")}</div>`;
     if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0;
