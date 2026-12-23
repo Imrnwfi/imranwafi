@@ -214,6 +214,25 @@
     b.disabled = false;
   };
 
+  /* Collab: e-mel siap dengan soalan yang brand perlu jawab */
+  const mail = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(s.email || "") ? s.email : "";
+  if (mail) {
+    const KIND = ["Video TikTok", "Video YouTube", "App dalam laman ini", "Lain-lain"], vids = [...new Map(apps.filter(a => a.vids).map(a => [IW.listId(a.playlist), +a.vids.total])).values()].reduce((n, x) => n + x, 0); // playlist yang dikongsi dikira sekali
+    let kind = KIND[0];
+    const facts = [[social.tiktok && short(+social.tiktok), "Follower TikTok"], [social.youtube && short(+social.youtube), "Subscriber YouTube"], [vids > 20 && Math.floor(vids / 10) * 10 + "+", "Video tutorial app"]].filter(x => x[0]);
+    $("#collab dl").innerHTML = facts.map(([n, t]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join("");
+    const paint = () => {
+      $("#kinds").innerHTML = KIND.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === kind}">${k}</button>`).join("");
+      $("#collab .send").href = `mailto:${mail}?subject=${encodeURIComponent("Collab: " + kind)}&body=${encodeURIComponent(`Hai Imran,\n\nJenis collab: ${kind}\nBrand atau syarikat: \nProduk atau app: \nBajet: \nTarikh yang dirancang: \n\nTerima kasih.`)}`;
+    };
+    paint(); $("#kinds").onclick = e => { const b = e.target.closest("button"); if (b) { kind = b.dataset.k; paint(); $(`#kinds [data-k="${kind}"]`).focus({ preventScroll: true }); } };
+    $("#mail span").textContent = mail; $("#mail").setAttribute("aria-label", "Salin e-mel " + mail);
+    $("#mail").onclick = async () => { const ok = await copy(mail); $("#mail span").textContent = ok ? "E-mel disalin" : mail; $("#live").textContent = ok ? "E-mel disalin" : ""; setTimeout(() => ($("#mail span").textContent = mail), 2200); };
+    $("#collab").hidden = $("#to-collab").hidden = false;
+  }
+  const goCollab = smooth => $("#collab").scrollIntoView({ behavior: smooth && !calm ? "smooth" : "auto" });
+  $("#to-collab").onclick = e => { e.preventDefault(); goCollab(true); };
+
   /* Butiran app. Link terus: …/#id-app */
   const sheet = $("#sheet");
   function show(id, push) {
@@ -313,5 +332,6 @@
   if (!seen || way.via) track("view", null, null);
   // Pelawat daripada enjin carian terus membaca halaman, tanpa helaian yang menutup kandungan
   if (page && /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|yandex)\./.test((() => { try { return new URL(document.referrer).hostname; } catch (e) { return ""; } })())) return;
+  if (way.app === "collab" || location.hash === "#collab") { if (mail) goCollab(); return; }
   if (way.app && !show(way.app) && !failed) { $("#lost").hidden = false; try { history.replaceState(null, "", location.pathname); } catch (e) {} } else fromHash();
 })();

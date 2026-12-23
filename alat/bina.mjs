@@ -15,7 +15,7 @@ else {
   const v = await fetch(g("url") + "/rest/v1/videos?select=app_id,data", { headers: { apikey: g("key") } }), vids = new Map(v.ok ? (await v.json()).map(x => [x.app_id, x.data]) : []);
   apps = (await r.json()).map(x => ({ ...x.data, id: x.id, vids: vids.get(x.id) }));
 }
-const TAKEN = ["admin", "sitemap", "robots", "css", "js", "img", "fonts", "supabase", "alat", "index", "sw", "404"];
+const TAKEN = ["admin", "collab", "sitemap", "robots", "css", "js", "img", "fonts", "supabase", "alat", "index", "sw", "404"];
 const slug = a => a.slug || a.id; apps = apps.filter(a => /^[a-z0-9][a-z0-9-]{0,59}$/.test(slug(a)) && !TAKEN.includes(slug(a)) && !/^[ytl]\d{1,6}$/.test(slug(a)));
 const hex = c => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : "#FFC93C"), icon = a => (/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(a.icon || "") ? `<img src="${a.icon}">` : `<b class="l" style="background:${hex(a.color)}">${esc((a.name || "?")[0])}</b>`);
 const b64 = (p, t) => `data:${t};base64,` + R(at(p)).toString("base64");
@@ -58,8 +58,9 @@ for (const a of apps) {
     .replace(/<title>.*<\/title>/, () => `<title>${esc(`${kind(a)} ${a.name}${a.code ? " " + a.code : ""}${r ? ": " + r : ""}`)} | ImranWafi</title>`).replace(/(<meta name="description" content=")[^"]*/, (_, m) => m + esc(ds))
     .replace("<body>", `<body data-app="${esc(a.id)}">`).replace('<h1 id="headline"></h1>', () => `<h1 id="headline">${esc(h1)}</h1>`).replace("<!--app-->", () => about(a)).replace('href="#senarai"', `href="/${s}/#senarai"`));
 }
+mkdirSync(at("collab"), { recursive: true }); W(at("collab/index.html"), page.replace(/<!--og-->[\s\S]*<!--\/og-->/, () => og("Collab dengan Imran Wafi", "Video tutorial app untuk TikTok dan YouTube. Hubungi saya melalui e-mel.", `${HOME}/collab/`, `${HOME}/img/kongsi/laman.jpg`)).replace(/<title>.*<\/title>/, "<title>Collab dengan Imran Wafi</title>").replace('href="#senarai"', 'href="/collab/#senarai"'));
 put("404.html", '<meta name="robots" content="noindex">');
 for (const k in old) if (!now[k] && /^[a-z0-9-]+$/.test(k) && !TAKEN.includes(k)) { rmSync(at(k), { recursive: true, force: true }); rmSync(at(`img/kongsi/${k}.jpg`), { force: true }); }
-W(at("sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["", ...apps.map(a => slug(a) + "/")].map(x => `<url><loc>${HOME}/${x}</loc></url>`).join("\n")}\n</urlset>\n`);
+W(at("sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["", "collab/", ...apps.map(a => slug(a) + "/")].map(x => `<url><loc>${HOME}/${x}</loc></url>`).join("\n")}\n</urlset>\n`);
 W(at("robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${HOME}/sitemap.xml\n`);
 W(book, JSON.stringify(now, null, 1)); rmSync(tmp, { force: true }); rmSync(png, { force: true }); console.log(apps.length, "app");

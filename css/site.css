@@ -276,3 +276,17 @@ main.wrap{padding-top:34px}
 
 /* Halaman app sendiri: kandungan yang boleh dibaca Google */
 .tentang{max-width:640px;padding-bottom:34px}.tentang h2{margin:26px 0 8px;font-size:22px}.tentang h2:first-child{margin-top:0}.tentang :is(ul,ol){padding-left:22px;display:grid;gap:5px}.tentang p+p{margin-top:8px}.tentang a{text-underline-offset:3px;font-weight:600}.tentang .vid{list-style:none;padding:0;gap:0}.tentang .vid a{display:block;padding:7px 0}
+
+/* Collab: penutup laman dengan warna logo */
+#hero nav{display:block}#hero nav a{font-size:16px;text-decoration:none;padding:12px 0}#hero nav #social a{margin-right:14px}
+#collab{color:#fff;margin-top:56px;padding:44px 0 calc(48px + env(safe-area-inset-bottom));background:radial-gradient(90% 90% at -8% 108%,#0B9A9C 0,#07608C 34%,#04204A00 74%),#04204A;--mark:#5BE4EA}#collab[hidden]{display:none}
+[data-theme=gelap] #collab{background:radial-gradient(90% 90% at -8% 108%,#0B9A9C 0,#07608C 34%,#04204A00 74%),#03152E}
+#collab h2{font-size:clamp(28px,7.6vw,44px)}#collab p{max-width:34em;margin-top:10px;color:#D3E4EE;font-size:18px;line-height:1.4}
+#collab dl{display:grid;gap:0;margin:22px 0 0;max-width:460px}#collab dl div{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid #ffffff33}#collab dt{font-size:17px}#collab dd{margin:0;font-weight:800;font-size:27px;letter-spacing:-.02em;line-height:1}
+#collab h3{font-size:17px;font-weight:700;margin:24px 0 10px}
+#kinds{display:flex;flex-wrap:wrap;gap:8px}#kinds button{height:44px;padding:0 15px;border-radius:22px;font-weight:600;font-size:16px;box-shadow:inset 0 0 0 1.5px #ffffff80}#kinds [aria-pressed=true]{background:#fff;color:#04204A;box-shadow:none}
+#collab .act{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:22px}
+#collab .send{background:#5BE4EA;color:#04204A;font-weight:700;font-size:18px;text-decoration:none;padding:14px 26px;border-radius:12px;box-shadow:0 4px 0 #14808A;transition:transform .1s,box-shadow .1s}#collab .send:active{transform:translateY(4px);box-shadow:none}
+#mail{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;font-weight:600;overflow-wrap:anywhere;text-align:left}#mail svg{width:19px;height:19px;stroke-width:2.2;flex:none}#mail span{text-decoration:underline;text-underline-offset:3px}
+@media(min-width:760px){#collab dl{grid-auto-flow:column;max-width:760px;gap:28px}#collab dl div{display:block}#collab dd{margin-top:4px;font-size:34px}}
+#collab:not([hidden])+footer:has(#disclosure:empty){display:none}#collab:not([hidden])+footer{padding-block:24px}
