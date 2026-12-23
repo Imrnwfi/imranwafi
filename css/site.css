@@ -308,8 +308,9 @@ main.wrap{padding-top:34px}
 .big .reward{font-size:clamp(21px,5.7vw,25px);margin-top:3px}.big .more{font-size:14px;padding:8px 0 10px}
 .big .code b{font-size:18px}.big .code.long b{font-size:15px}.big .code span{font-size:13px}
 .big .go{font-size:15px;padding:0 15px;height:40px;display:grid;place-items:center;border-radius:10px;box-shadow:0 3px 0 color-mix(in srgb,var(--c) 55%,#000)}
-/* Garis halus mengikut bentuk tiket, termasuk takuk. Mod biasa sahaja: di mod gelap tepi putih sudah jelas. Warna ikut keratan tiket */
-:root:not([data-theme=gelap]) #senarai .ticket{--ln:var(--c);filter:drop-shadow(1px 0 0 var(--ln)) drop-shadow(-1px 0 0 var(--ln)) drop-shadow(0 1px 0 var(--ln)) drop-shadow(0 -1px 0 var(--ln))}
+/* Garis halus mengikut bentuk tiket, termasuk takuk, dalam warna kad. Lebih tebal di mod gelap supaya tidak hilang di sebelah putih */
+#senarai .ticket{--lw:1px;filter:drop-shadow(var(--lw) 0 0 var(--c)) drop-shadow(calc(-1*var(--lw)) 0 0 var(--c)) drop-shadow(0 var(--lw) 0 var(--c)) drop-shadow(0 calc(-1*var(--lw)) 0 var(--c))}
+[data-theme=gelap] #senarai .ticket{--lw:1.5px}
 #senarai{padding-top:2px}
 a.chip{text-decoration:none}
 /* Menu susunan: lebar ikut teks, fokus papan kekunci sebagai garis bawah yang tidak terlindung */
