@@ -37,16 +37,16 @@
     if (!r.ok) throw new Error(await errMsg(r));
     const t = await r.text(); return t ? JSON.parse(t) : null;
   }
-  const toRow = (a, sort) => { const { id, published, sort: s, vids, ...data } = a; return { id, published: !!published, sort: sort ?? s ?? 0, data }; };
-  const fromRow = r => ({ ...r.data, id: r.id, published: r.published, sort: r.sort });
+  const toRow = (a, sort) => { const { id, published, sort: s, vids, pos, created_at, ...data } = a; return { id, published: !!published, sort: sort ?? s ?? 0, data }; };
+  const fromRow = r => ({ ...r.data, id: r.id, published: r.published, sort: r.sort, created_at: r.created_at });
 
   const R = {
     async load(admin) {
       const o = admin ? { auth: true } : { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined };
-      const [a, s, c, v, k, q, w, l] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o), admin ? [] : api("social?select=data,checked_at&id=eq.1", o).catch(() => []), api("videos?select=app_id,list,total,data", o).catch(() => []), admin ? api("link_checks?select=*", o).catch(() => []) : [], admin ? api("requests?select=*&order=votes.desc,id.asc", o).catch(() => []) : [], api("rpc/code_counts", { ...o, method: "POST", body: {} }).catch(() => []), admin ? api("video_links?select=*&order=id.desc", o).catch(() => []) : []]);
+      const [a, s, c, v, k, q, w, l, z] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o), api("social?select=data,checked_at&id=eq.1", o).catch(() => []), api("videos?select=app_id,list,total,data", o).catch(() => []), admin ? api("link_checks?select=*", o).catch(() => []) : [], admin ? api("requests?select=*&order=votes.desc,id.asc", o).catch(() => []) : [], api("rpc/code_counts", { ...o, method: "POST", body: {} }).catch(() => []), admin ? api("video_links?select=*&order=id.desc", o).catch(() => []) : [], admin ? [] : api("rpc/app_rank", { ...o, method: "POST", body: {} }).catch(() => [])]);
       const vids = new Map(v.map(x => [x.app_id, x]));
       const join = x => { const w = vids.get(x.id); return w && w.list === IW.listId(x.playlist) ? { ...x, vids: { total: w.total, data: w.data } } : x; };
-      return { links: Object.fromEntries(k.map(x => [x.app_id, x])), requests: q, works: Object.fromEntries((w || []).map(x => [x.app, x])), vlinks: l, apps: a.map(fromRow).map(join), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) }, social: c[0] ? { ...c[0].data, at: c[0].checked_at } : {} };
+      return { links: Object.fromEntries(k.map(x => [x.app_id, x])), requests: q, works: Object.fromEntries((w || []).map(x => [x.app, x])), vlinks: l, hot: z || [], apps: a.map(fromRow).map(join), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) }, social: c[0] ? { ...c[0].data, at: c[0].checked_at } : {} };
     },
     async social() { const c = await api("social?select=youtube:data->youtube,tiktok:data->tiktok,at:checked_at&id=eq.1"); return c[0]; },
     async saveApp(a) { await api("apps", { method: "POST", auth: true, headers: { Prefer: "resolution=merge-duplicates" }, body: toRow(a) }); },
@@ -93,7 +93,7 @@
   const db = () => ls.get("demo") || JSON.parse(JSON.stringify(IW_SEED));
   const put = d => { if (!ls.set("demo", d)) throw new Error("Storan pelayar penuh atau disekat. Cuba logo yang lebih kecil."); };
   const L = {
-    async load(admin) { const d = db(); d.settings = { ...IW_SEED.settings, ...d.settings }; if (!admin) d.apps = d.apps.filter(a => a.published); d.links = IW_SEED.links || {}; d.requests = ls.get("req") || []; d.works = ls.get("works") || IW_SEED.works || {}; d.vlinks = ls.get("vl") || IW_SEED.vlinks || []; d.social = IW_SEED.social; const V = IW_SEED.videos || {}; d.apps = d.apps.map(a => V[a.id] && a.playlist ? { ...a, vids: V[a.id] } : a); return d; },
+    async load(admin) { const d = db(); d.settings = { ...IW_SEED.settings, ...d.settings }; if (!admin) d.apps = d.apps.filter(a => a.published); d.links = IW_SEED.links || {}; d.requests = ls.get("req") || []; d.works = ls.get("works") || IW_SEED.works || {}; d.vlinks = ls.get("vl") || IW_SEED.vlinks || []; d.social = IW_SEED.social; d.hot = IW_SEED.hot || []; const V = IW_SEED.videos || {}; d.apps = d.apps.map(a => V[a.id] && a.playlist ? { ...a, vids: V[a.id] } : a); return d; },
     async syncVideos() {},
     async titles() { return Object.entries(IW_SEED.videos || {}).map(([app_id, v]) => ({ app_id, titles: v.data })); },
     async requests() { return (ls.get("req") || []).filter(r => r.status === "tunjuk").sort((a, b) => b.votes - a.votes); },

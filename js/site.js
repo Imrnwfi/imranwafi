@@ -3,8 +3,8 @@
   const way = IW.route();
   // Alamat dikemaskan sebelum laman dimuat, supaya link pendek jadi laman utama dengan tiket terbuka
   if (way.app || way.via) try { history.replaceState(null, "", (IW.remote ? "/" : location.pathname) + (way.app ? "#" + way.app : "")); } catch (e) {}
-  const { apps, settings: s, social = {}, works = {}, failed } = await IW.loadPublic();
-  let cat = "", q = "";
+  const { apps, settings: s, social = {}, works = {}, hot = [], failed } = await IW.loadPublic();
+  let cat = "", q = "", sort = "";
 
   $("#headline").textContent = s.headline;
   $("#disclosure").textContent = s.disclosure;
@@ -55,10 +55,19 @@
     .filter(([k]) => url(s[k])).map(([k, n]) => `<a href="${esc(url(s[k]))}" target="_blank" rel="noopener" data-a="${k}" data-p="header">${n}</a>`).join("");
 
   const vars = a => { const c = IW.tint(a.color), i = IW.ink(c); return `--c:${c};--ci:${i};--cg:${i === "#FFFFFF" ? "#11164A" : "#FFFFFF"}`; };
+  const COPY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></svg>`;
   const stub = (a, p) => {
-    const l = url(a.link), go = l ? `<a class="go${a.code ? "" : " full"}" href="${esc(l)}" target="_blank" rel="noopener sponsored" data-a="link" data-p="${p}">${esc(a.cta || "Buka app")}</a>` : "";
-    const code = a.code ? `<button class="code${a.code.length > 10 ? " long" : ""}" data-a="copy" data-p="${p}"><b>${esc(a.code)}</b><span>Salin kod</span></button>` : "";
+    const l = url(a.link), go = l ? `<a class="go${a.code ? "" : " full"}" href="${esc(l)}" target="_blank" rel="noopener sponsored" data-a="${a.code ? "both" : "link"}" data-p="${p}">${a.code ? "Salin &amp; buka app" : esc(a.cta || "Buka app")}</a>` : "";
+    const code = a.code ? `<button class="code${a.code.length > 9 ? " long" : ""}" data-a="copy" data-p="${p}"><b>${esc(a.code)}</b><span>Salin kod</span></button>` : "";
     return code || go ? `<div class="stub">${code}${go}</div>` : "";
+  };
+  // Ganjaran pada hujung tiket: jumlah RM dibesarkan, ayat lain kekal kecil
+  const cut = a => /^(.*?)\s*(RM\s?\d[\d,.]*|\d+\s?%)\s*(.*)$/i.exec((a.reward || "").trim());
+  const worth = a => { const m = cut(a); return m && /^RM/i.test(m[2]) ? parseFloat(m[2].replace(/[^\d.]/g, "")) || 0 : 0; };
+  const prize = a => {
+    const m = cut(a); if (!m) return `<span class="amt"><small class="only">${esc(a.reward || a.category || "Lihat")}</small></span>`;
+    const pre = m[1].replace(/^(dapat|ganjaran|extra|bonus)\b\s*/i, "").replace(/^sehingga$/i, "hingga"), big = m[2].replace(/\s/g, "");
+    return `<span class="amt">${pre ? `<small>${esc(pre)}</small>` : ""}<b${big.length > 5 ? ' class="s"' : ""}>${esc(big)}</b>${m[3] ? `<small>${esc(m[3])}</small>` : ""}</span>`;
   };
   // Promosi hampir tamat naik ke atas, yang sudah tamat turun ke bawah
   const rank = a => IW.expired(a) ? 99 : IW.soon(a) ? IW.left(a) - 10 : 0;
@@ -81,16 +90,24 @@
   const tick = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7"/></svg>`;
   const askText = a => a.code ? "Berjaya guna kod ini?" : "Berjaya daftar guna link ini?";
   const poll2 = a => { const m = mineOf(a), n = good(a); return `<div class="kod" data-kod="${esc(a.id)}"><p><b>${m ? "Terima kasih!" : askText(a)}</b>${n ? `<small>${n} orang berjaya</small>` : m && !m.ok ? "<small>Saya akan semak kod ini</small>" : ""}</p><button data-ok="1" aria-pressed="${!!m && m.ok}">Ya</button><button data-ok="0" aria-pressed="${!!m && !m.ok}">Tidak</button></div>`; };
+  /* Langkah boleh ditanda dan diingati dalam telefon penonton */
+  const did = IW.ls.get("langkah") || {}, doneOf = a => (did[a.id] && did[a.id].n === a.steps.length ? did[a.id].d : []);
+  const steps = a => { if (!a.steps || !a.steps.length) return ""; const d = doneOf(a); return `<div class="steps" data-steps="${esc(a.id)}"><h3>Cara dapatkan ganjaran</h3><ol>${a.steps.map((x, i) => `<li><button data-step="${i}" aria-pressed="${d.includes(i)}"><i>${d.includes(i) ? tick : i + 1}</i><span>${esc(x)}</span></button></li>`).join("")}</ol></div>`; };
+  function mark(id, i) {
+    const a = apps.find(x => x.id === id), d = new Set(doneOf(a)); d.has(i) ? d.delete(i) : d.add(i);
+    did[id] = { n: a.steps.length, d: [...d] }; IW.ls.set("langkah", did);
+    document.querySelectorAll(`[data-steps="${id}"] [data-step="${i}"]`).forEach(b => { b.setAttribute("aria-pressed", d.has(i)); b.firstElementChild.innerHTML = d.has(i) ? tick : i + 1; });
+  }
   const more = (a, p) => {
     const v = (k, n) => url(a[k]) ? `<a href="${esc(url(a[k]))}" target="_blank" rel="noopener" data-a="video_${k}" data-p="${p}">Tonton di ${n}</a>` : "";
-    return `${block("Syarat", "ul", a.terms)}${block("Cara dapatkan ganjaran", "ol", a.steps)}${reel(a, p)}${until(a) ? `<p class="meta">${until(a)}</p>` : ""}
+    return `${block("Syarat", "ul", a.terms)}${steps(a)}${reel(a, p)}${until(a) ? `<p class="meta">${until(a)}</p>` : ""}
       <div class="links">${v("youtube", "YouTube")}${v("tiktok", "TikTok")}<button data-a="share" data-p="${p}">Kongsi app ini</button></div>${poll2(a)}`;
   };
 
   /* Tiket dalam senarai: tertutup dahulu, terbuka bila ditekan */
   const opened = new Set();
   const ticket = a => { const o = opened.has(a.id), k = esc(a.id); return `<article class="ticket${o ? " on" : ""}${IW.expired(a) ? " old" : ""}" data-id="${k}" data-v="${k}" style="${vars(a)}">
-    <h3 class="row"><button data-t aria-expanded="${o}" aria-controls="p-${k}">${IW.logo(a)}<span class="who"><b>${esc(a.name)}</b><span>${esc(a.reward || a.category)}</span>${good(a) ? `<span class="okk">${tick}${good(a)} orang berjaya</span>` : ""}${badge(a)}</span><span class="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg></span></button></h3>
+    <h3 class="row"><button class="hit" data-t aria-expanded="${o}" aria-controls="p-${k}" aria-label="${esc(a.name + ", " + (a.reward || a.category))}"></button>${IW.logo(a)}<span class="who"><b>${esc(a.name)}${good(a) ? `<span class="okk" title="${good(a)} orang berjaya">${tick}${good(a)}<span class="sr"> orang berjaya</span></span>` : ""}</b><span class="slot">${a.code ? `<button class="chip" data-a="copy" data-p="chip" aria-label="Salin kod ${esc(a.code)}"><b${a.code.length > 9 ? ' class="l"' : ""}>${esc(a.code)}</b>${COPY}</button>` : `<span class="sub">${esc(a.category)}</span>`}</span>${badge(a)}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg>${prize(a)}</h3>
     <div class="fold" id="p-${k}"${o ? "" : " inert"}><div><div class="body">${more(a, "list")}</div>${stub(a, "list")}</div></div></article>`; };
 
   /* Pemilih app: leret logo, tiket di bawah bertukar */
@@ -148,23 +165,38 @@
     return titles.filter(v => { const t = (v.t + " " + v.app.name).toLowerCase(); return w.every(x => t.includes(x)); }).slice(0, 20).map(v => `<a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener" data-id="${esc(v.app.id)}" data-a="video_youtube" data-p="search"><span class="pic"><img src="${esc(IW.img(v.x) || `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`)}" alt="" width="320" height="180" loading="lazy"><i>${esc(v.d || "")}</i></span><span><b>${esc(v.t)}</b><small>${esc(v.app.name)}, ${ago(+v.a)}</small></span></a>`);
   }
 
+  const top30 = new Map(hot.map((x, i) => [x.app, i])), born = a => Date.parse(a.created_at) || 0, oldest = Math.min(...apps.map(born));
+  const ORDER = { "": null, laku: (a, b) => (top30.get(a.id) ?? 999) - (top30.get(b.id) ?? 999), ganjaran: (a, b) => worth(b) - worth(a), baru: (a, b) => born(b) - born(a) };
+  // "Paling laku" keluar bila klik sudah cukup, "Baru" bila ada app yang ditambah kemudian
+  const orders = [["", "Pilihan Imran"], hot.length > 2 && ["laku", "Paling laku"], ["ganjaran", "Ganjaran tertinggi"], apps.some(a => born(a) - oldest > 864e5) && ["baru", "Baru"]].filter(Boolean);
+  $("#order").innerHTML = apps.length > 5 ? orders.map(([k, n]) => `<button data-o="${k}">${n}</button>`).join("") : "";
+  $("#order").onclick = e => { const b = e.target.closest("button"); if (b) { sort = b.dataset.o; draw(); } };
+
   function draw() {
-    const rest = apps.filter(a => (!cat || group(a) === cat) && (!q || [a.name, a.category, a.reward, a.code].join(" ").toLowerCase().includes(q)));
+    const list = sort ? [...apps].sort((a, b) => (IW.expired(a) - IW.expired(b)) || ORDER[sort](a, b) || a.pos - b.pos) : apps;
+    document.querySelectorAll("#order button").forEach(b => b.setAttribute("aria-pressed", b.dataset.o === sort)); $("#order").hidden = !!q;
+    const rest = list.filter(a => (!cat || group(a) === cat) && (!q || [a.name, a.category, a.reward, a.code].join(" ").toLowerCase().includes(q)));
     $("#cats").hidden = !!q;
     const vids = search(); $("#vids").hidden = !vids.length; $(".vlist").innerHTML = vids.join("");
     $("#senarai").innerHTML = rest.map(ticket).join("") ||
       (failed ? `<p class="note">Senarai app tidak dapat dimuatkan. <button data-r>Cuba lagi</button></p>`
         : q || cat ? `<p class="note">${vids.length ? "Tiada app yang sepadan, tetapi ada video di bawah." : "Tiada app atau video yang sepadan."} <button data-x>Tunjuk semua app</button>${q ? ` <button data-w>Cadangkan “${esc(q)}”</button>` : ""}</p>`
         : `<p class="note">Belum ada app dalam senarai ini.</p>`);
-    document.querySelectorAll("#cats button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === cat));
+    document.querySelectorAll("#cats button, #chips button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === cat));
   }
   const groups = [...new Set(apps.map(group))];
-  $("#q").hidden = apps.length < 6;
+  $("#find").hidden = apps.length < 6;
   $("#tools").hidden = apps.length < 6 && groups.length < 2;
   if (groups.length > 1) $("#cats").innerHTML = groups.map(g => { const l = apps.filter(a => group(a) === g); return `<button data-c="${esc(g)}"><b>${esc(g)}</b><span class="mini">${l.slice(0, 4).map(a => `<i style="${vars(a)}">${IW.logo(a)}</i>`).join("")}<small>${l.length} app</small></span></button>`; }).join("");
   $("#cats").onclick = e => { const b = e.target.closest("button"); if (b) { cat = cat === b.dataset.c ? "" : b.dataset.c; draw(); } };
+  if (groups.length > 1) $("#chips").innerHTML = ["", ...groups].map(g => `<button data-c="${esc(g)}">${esc(g || "Semua")}</button>`).join("");
+  $("#chips").onclick = e => { const b = e.target.closest("button"); if (b) { cat = b.dataset.c; draw(); toList(); } };
+  // Bila jubin kategori sudah ditatal ke atas, cip kategori keluar di bawah kotak carian
+  const bar = $("#find"), toList = () => { if (!bar.classList.contains("stuck")) return; const y = $("#senarai").getBoundingClientRect().top + scrollY - bar.offsetHeight - (q ? 8 : 62); if (scrollY > y) scrollTo(0, y); };
+  const stick = () => { const o = !q && $("#cats").getBoundingClientRect().bottom < bar.offsetHeight, w = $("#semua").getBoundingClientRect().bottom > 160; bar.classList.toggle("stuck", bar.getBoundingClientRect().top <= 0 && $("#semua").getBoundingClientRect().top < 0); $("#chips").hidden = !(o && w && bar.classList.contains("stuck") && groups.length > 1); };
+  addEventListener("scroll", () => requestAnimationFrame(stick), { passive: true });
   $("#q").onfocus = loadTitles;
-  $("#q").oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
+  $("#q").oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); toList(); stick(); };
   draw();
 
   /* Cadangan app daripada penonton. Cadangan baru keluar selepas disemak di Admin. */
@@ -190,9 +222,9 @@
   const sheet = $("#sheet");
   function show(id, push) {
     const a = apps.find(x => x.id === id || IW.slug(x) === id); if (!a) return false;
-    sheet.innerHTML = `<div class="in" data-id="${esc(a.id)}" data-v="${esc(a.id)}" style="${vars(a)}"><button class="close">Tutup</button>
+    sheet.innerHTML = `<div class="in" data-id="${esc(a.id)}" data-v="${esc(a.id)}" style="${vars(a)}"><button class="close" aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="head">${IW.logo(a)}<div><h2 id="sheet-name">${esc(a.name)}</h2>${meta(a)}</div></div>
-      ${a.reward ? `<p class="reward">${esc(a.reward)}</p>` : ""}${stub(a, "detail")}${more(a, "detail")}</div>`;
+      ${a.reward ? `<p class="reward">${esc(a.reward)}</p>` : ""}${more(a, "detail")}${stub(a, "detail")}</div>`;
     if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0;
     if (push) try { history.replaceState(null, "", "#" + a.id); } catch (e) {}
     return true;
@@ -202,12 +234,12 @@
   const fromHash = () => { let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {} if (h) show(h); };
   addEventListener("hashchange", fromHash);
 
-  async function copy(t) {
-    try { await navigator.clipboard.writeText(t); return true; } catch (e) {
-      const i = document.createElement("textarea"); i.value = t; i.style.cssText = "position:fixed;opacity:0"; (sheet.open ? sheet : document.body).append(i); i.select();
-      let ok = false; try { ok = document.execCommand("copy"); } catch (x) {} i.remove(); return ok;
-    }
+  function copyNow(t) {
+    const i = document.createElement("textarea"), f = document.activeElement; i.value = t; i.readOnly = true; i.style.cssText = "position:fixed;top:40%;opacity:0"; (sheet.open ? sheet : document.body).append(i); i.focus({ preventScroll: true }); i.select(); i.setSelectionRange(0, t.length);
+    let ok = false; try { ok = document.execCommand("copy"); } catch (x) {} i.remove(); if (f && f.focus) f.focus({ preventScroll: true });
+    if (navigator.clipboard) { navigator.clipboard.writeText(t).catch(() => {}); ok = true; } return ok;
   }
+  async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return copyNow(t); } }
   document.addEventListener("click", async e => {
     if (e.target.closest("[data-r]")) return location.reload();
     if (e.target.closest("[data-w]")) { const f = $("#ask form"); f.app.value = $("#q").value.trim(); f.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); return f.app.focus({ preventScroll: true }); }
@@ -222,12 +254,20 @@
     }
     const k = e.target.closest("[data-ok]"); if (k) return vote(k.closest("[data-kod]").dataset.kod, k.dataset.ok === "1");
     if (e.target.closest("[data-later]")) { $("#prompt").hidden = true; return IW.ls.del("cuba"); }
+    const st = e.target.closest("[data-step]"); if (st) return mark(st.closest("[data-steps]").dataset.steps, +st.dataset.step);
     const b = e.target.closest("[data-a]"); if (!b) return;
     const box = b.closest("[data-id]"), id = box && box.dataset.id, act = b.dataset.a;
     track(act, id, b.dataset.p);
-    if ((act === "copy" || act === "link") && !mineOf(apps.find(a => a.id === id))) IW.ls.set("cuba", { id, t: Date.now() });
+    if ((act === "copy" || act === "link" || act === "both") && !mineOf(apps.find(a => a.id === id))) IW.ls.set("cuba", { id, t: Date.now() });
     if (act === "detail") show(id, true);
-    if (act === "copy") {
+    if (act === "both") { // salin dahulu, kemudian pautan membuka app seperti biasa
+      const t = b.textContent, ok = copyNow(apps.find(a => a.id === id).code); b.textContent = ok ? "Kod disalin" : t; $("#live").textContent = ok ? "Kod disalin" : "";
+      setTimeout(() => (b.textContent = "Salin & buka app"), 3000);
+    }
+    if (act === "copy" && b.classList.contains("chip")) {
+      const c = apps.find(a => a.id === id).code, ok = await copy(c), m = ok ? "Disalin" : "Tekan lama"; b.innerHTML = `<b>${m}</b>${ok ? tick : ""}`; b.classList.toggle("yes", ok); $("#live").textContent = ok ? "Kod disalin" : m;
+      clearTimeout(b.t); b.t = setTimeout(() => { b.innerHTML = `<b${c.length > 9 ? ' class="l"' : ""}>${esc(c)}</b>${COPY}`; b.classList.remove("yes"); }, 2200);
+    } else if (act === "copy") {
       const ok = await copy(apps.find(a => a.id === id).code), m = ok ? "Kod disalin" : "Tekan lama kod untuk salin";
       b.querySelector("span").textContent = m; $("#live").textContent = m; if (ok) box.classList.add("torn");
       clearTimeout(b.t); b.t = setTimeout(() => { b.querySelector("span").textContent = "Salin kod"; box.classList.remove("torn"); }, 3000);

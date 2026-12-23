@@ -14,7 +14,7 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/app-192.png">
 <link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=19">
+<link rel="stylesheet" href="css/site.css?v=20">
 </head>
 <body>
 <a class="skip" href="#senarai">Terus ke senarai app</a>
@@ -35,13 +35,16 @@
     <div id="rail" role="group" aria-label="Pilih app"></div>
     <div id="chosen" aria-live="polite"></div>
   </section>
-  <h2 id="all-h" hidden>Semua app</h2>
-  <div id="tools" hidden>
-    <input id="q" type="search" placeholder="Cari app atau video" aria-label="Cari app atau video" autocomplete="off">
-    <div id="cats" role="group" aria-label="Kategori"></div>
+  <div id="semua">
+    <h2 id="all-h" hidden>Semua app</h2>
+    <div id="find" hidden><input id="q" type="search" placeholder="Cari app atau video" aria-label="Cari app atau video" autocomplete="off"><div id="chips" role="group" aria-label="Kategori" hidden></div></div>
+    <div id="tools" hidden>
+      <div id="cats" role="group" aria-label="Kategori"></div>
+      <div id="order" role="group" aria-label="Susunan"></div>
+    </div>
+    <section id="senarai" class="tickets" aria-label="Senarai app"><p class="note">Memuatkan senarai app…</p></section>
+    <section id="vids" aria-labelledby="vids-h" hidden><h2 id="vids-h">Video</h2><div class="vlist"></div></section>
   </div>
-  <section id="senarai" class="tickets" aria-label="Senarai app"><p class="note">Memuatkan senarai app…</p></section>
-  <section id="vids" aria-labelledby="vids-h" hidden><h2 id="vids-h">Video</h2><div class="vlist"></div></section>
   <section id="pasang" aria-labelledby="pasang-h" hidden>
     <img src="img/app-192.png" alt="" width="56" height="56">
     <div><h2 id="pasang-h">Simpan di skrin utama</h2><p id="pasang-msg" role="status">Buka semua kod dengan satu tekan, macam app biasa.</p></div>
@@ -59,9 +62,9 @@
 <dialog id="sheet" aria-labelledby="sheet-name"></dialog>
 <div id="prompt" role="group" aria-label="Maklum balas kod" hidden></div>
 <div id="live" class="sr" role="status"></div>
-<script src="js/config.js?v=19"></script>
-<script src="js/seed.js?v=19"></script>
-<script src="js/store.js?v=19"></script>
-<script src="js/site.js?v=19"></script>
+<script src="js/config.js?v=20"></script>
+<script src="js/seed.js?v=20"></script>
+<script src="js/store.js?v=20"></script>
+<script src="js/site.js?v=20"></script>
 </body>
 </html>

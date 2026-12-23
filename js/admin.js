@@ -38,7 +38,7 @@
   async function start() {
     if (!IW.loggedIn()) return login();
     $("#tabs").hidden = false; $("#out").hidden = !IW.remote; main.innerHTML = `<p class="soft" style="padding:20px 0">Memuatkan…</p>`;
-    try { D = await IW.load(true); D.links = D.links || {}; D.requests = D.requests || []; D.works = D.works || {}; D.vlinks = D.vlinks || []; count(); go(tab); } catch (e) { fail(e, start); }
+    try { D = await IW.load(true); D.links = D.links || {}; D.requests = D.requests || []; D.works = D.works || {}; D.vlinks = D.vlinks || []; count(); const pic = IW.img((D.social || {}).logo); if (pic) $("#ava").src = pic; go(tab); } catch (e) { fail(e, start); }
   }
   function go(t) {
     tab = t; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
@@ -46,10 +46,10 @@
   }
 
   /* ---------- Statistik ---------- */
-  const ACT = { copy: "Salin kod", link: "Buka link app", detail: "Buka butiran app", video_youtube: "Tonton di YouTube", video_tiktok: "Tonton di TikTok", share: "Kongsi app", youtube: "Profil YouTube", tiktok: "Profil TikTok", telegram: "Telegram", whatsapp: "WhatsApp" };
-  const PLACE = { featured: "Pemilih app (atas)", list: "Senarai app", detail: "Dalam butiran app", header: "Menu atas", search: "Carian video" };
+  const ACT = { both: "Salin & buka app", copy: "Salin kod", link: "Buka link app", detail: "Buka butiran app", video_youtube: "Tonton di YouTube", video_tiktok: "Tonton di TikTok", share: "Kongsi app", youtube: "Profil YouTube", tiktok: "Profil TikTok", telegram: "Telegram", whatsapp: "WhatsApp" };
+  const PLACE = { featured: "Pemilih app (atas)", list: "Senarai app", chip: "Kod pada tiket", detail: "Dalam butiran app", header: "Menu atas", search: "Carian video" };
   const SRC = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", threads: "Threads", telegram: "Telegram", whatsapp: "WhatsApp", carian: "Carian Google dan lain-lain", "laman lain": "Laman web lain", terus: "Terus atau tidak diketahui" };
-  const ICON = { "Salin kod": "copy", "Buka link app": "link", "Buka butiran app": "eye", "Tonton di YouTube": "play", "Tonton di TikTok": "play", "Kongsi app": "share", "Profil YouTube": "@youtube", "Profil TikTok": "@tiktok", "YouTube": "@youtube", "TikTok": "@tiktok", "Telegram": "chat", "WhatsApp": "chat", "Pemilih app (atas)": "star", "Senarai app": "list", "Dalam butiran app": "eye", "Menu atas": "grid", "Carian Google dan lain-lain": "search", "Terus atau tidak diketahui": "link", "Android": "phone", "iPhone / iPad": "phone" };
+  const ICON = { "Salin & buka app": "link", "Salin kod": "copy", "Buka link app": "link", "Buka butiran app": "eye", "Tonton di YouTube": "play", "Tonton di TikTok": "play", "Kongsi app": "share", "Profil YouTube": "@youtube", "Profil TikTok": "@tiktok", "YouTube": "@youtube", "TikTok": "@tiktok", "Telegram": "chat", "WhatsApp": "chat", "Pemilih app (atas)": "star", "Senarai app": "list", "Kod pada tiket": "copy", "Dalam butiran app": "eye", "Menu atas": "grid", "Carian Google dan lain-lain": "search", "Terus atau tidak diketahui": "link", "Android": "phone", "iPhone / iPad": "phone" };
   const mark = (k, d) => { const i = ICON[k] || d; return i[0] === "@" ? brand(i.slice(1)) : ic(i); };
   const vars = a => `--c:${IW.hex(a.color)};--ci:${IW.ink(a.color)}`;
   const byId = id => D.apps.find(x => x.id === id), appName = id => { const a = byId(id); return a ? a.name : id + " (dibuang)"; };
@@ -64,9 +64,9 @@
   }
   function drawStats() {
     const rows = raw.rows.filter(r => !src || r.source === src), clicks = rows.filter(r => r.action !== "view"), T = a => a.reduce((s, r) => s + r.n, 0);
-    const total = T(clicks), only = a => T(clicks.filter(r => r.action === a)), diff = raw.prev_clicks ? Math.round((total - raw.prev_clicks) / raw.prev_clicks * 100) : null;
+    const total = T(clicks), only = a => T(clicks.filter(r => r.action === a || r.action === "both")), diff = raw.prev_clicks ? Math.round((total - raw.prev_clicks) / raw.prev_clicks * 100) : null;
     const per = days === 1 ? "hari ini" : days === 365 ? "setahun lepas" : days + " hari lepas";
-    const ids = [...new Set(clicks.filter(r => r.app).map(r => r.app))].map(id => { const r = clicks.filter(x => x.app === id), g = a => T(r.filter(x => x.action === a)); return { id, d: g("detail"), c: g("copy"), l: g("link"), v: g("video_youtube") + g("video_tiktok"), t: T(r) }; }).sort((a, b) => b.t - a.t);
+    const ids = [...new Set(clicks.filter(r => r.app).map(r => r.app))].map(id => { const r = clicks.filter(x => x.app === id), g = a => T(r.filter(x => x.action === a)); return { id, d: g("detail"), c: g("copy") + g("both"), l: g("link") + g("both"), v: g("video_youtube") + g("video_tiktok"), t: T(r) }; }).sort((a, b) => b.t - a.t);
     main.innerHTML = demo + `<div class="seg" role="group" aria-label="Tempoh">${[[1, "Hari ini"], [7, "7 hari"], [30, "30 hari"], [90, "90 hari"], [365, "Setahun"]].map(([v, n]) => `<button data-d="${v}" aria-pressed="${v === days}">${n}</button>`).join("")}</div>
       <label class="pick">${ic("pin")}<select id="s" aria-label="Sumber pengunjung"><option value="">Semua sumber pengunjung</option>${Object.entries(SRC).map(([k, n]) => `<option value="${k}"${k === src ? " selected" : ""}>${n}</option>`).join("")}</select>${ic("chev")}</label>
       <div class="total"><b>${num(total)}</b>jumlah klik ${per}${!src && diff !== null ? `<br><span class="diff">${diff ? ic(diff > 0 ? "up" : "down") : ""}${diff === 0 ? "Sama dengan tempoh lepas" : (diff > 0 ? "Naik " : "Turun ") + num(Math.abs(diff)) + "% dari tempoh lepas"}</span>` : ""}</div>
@@ -91,7 +91,7 @@
   /* ---------- Link video: klik mengikut video ---------- */
   const PLAT = { youtube: "YouTube", tiktok: "TikTok", lain: "Lain-lain" }, plat = k => k === "lain" ? ic("link") : brand(k), bare = u => u.replace(/^https?:\/\//, "");
   const linkOf = l => IW.short(l.app_id && byId(l.app_id), l.code);
-  const per = (rows, l) => { const r = rows.filter(x => x.via === l.code), t = f => r.filter(f).reduce((s, x) => s + x.n, 0); return { l, v: t(x => x.action === "view"), c: t(x => x.action === "copy"), k: t(x => x.action === "link"), n: t(x => x.action !== "view") }; };
+  const per = (rows, l) => { const r = rows.filter(x => x.via === l.code), t = f => r.filter(f).reduce((s, x) => s + x.n, 0); return { l, v: t(x => x.action === "view"), c: t(x => x.action === "copy" || x.action === "both"), k: t(x => x.action === "link" || x.action === "both"), n: t(x => x.action !== "view") }; };
   const vrow = (x, act) => `<li><span class="pl">${plat(x.l.platform)}</span><div class="g"><b><span>${esc(x.l.title)}</span>${act ? "" : `<span>${num(x.n)}</span>`}</b><div class="m">${act ? `<span class="u">${esc(bare(linkOf(x.l))).replaceAll("/", "/<wbr>")}</span>` : `<span>${ic("users")}${num(x.v)} lawatan</span><span>${ic("copy")}${num(x.c)} salin</span><span>${ic("link")}${num(x.k)} link</span>`}</div></div>${act || ""}</li>`;
   function vidPanel(rows) {
     const l = D.vlinks.map(x => per(rows, x)).sort((a, b) => b.n - a.n);
@@ -225,7 +225,7 @@
         <label>Kategori<small>Contohnya Bank, Crypto, Travel</small><input name="category" value="${v("category")}" maxlength="24" list="cl"></label></div><datalist id="cl">${[...new Set(D.apps.map(x => x.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
         <label>Link app${pre(ic("link"), `<input name="link" type="url" inputmode="url" value="${v("link")}" placeholder="https://">`)}</label>${app && broken(app) ? `<div class="info" style="margin:12px 0 0">${ic("warn")}<span><b>${esc(broken(app).note)}.</b> Cuba buka link ini di telefon anda. Jika ia berfungsi, sahkan supaya amaran hilang.<br><span class="row" style="margin-top:10px"><a class="btn pale" href="${esc(IW.url(app.link))}" target="_blank" rel="noopener">${ic("open")}Buka link</a><button type="button" class="btn pale" id="okay">${ic("check")}Link ini okay</button></span></span></div>` : ""}
         <label>Link pendek<small>Untuk disebut dalam video atau diletak dalam caption</small><span class="addr"><i>${esc(bare(IW.home))}/</i><input name="slug" value="${app ? esc(IW.slug(app)) : ""}" maxlength="40" placeholder="nama-app" autocapitalize="off" autocorrect="off" spellcheck="false">${app ? `<button type="button" class="key" id="cs" aria-label="Salin link pendek">${ic("copy")}</button>` : ""}</span></label>
-        <label>Teks butang link<input name="cta" value="${v("cta")}" maxlength="18"></label></section>
+        <label>Teks butang link<small>Untuk app tanpa kod. App yang ada kod guna butang “Salin & buka app”.</small><input name="cta" value="${v("cta")}" maxlength="18"></label></section>
       <section class="panel"><h2>${ic("img")}Rupa tiket</h2>
         <div class="lab">Logo<small>PNG atau JPG segi empat sama</small><div class="row" style="margin-top:9px"><button type="button" class="btn pale" id="pick">${ic("img")}Pilih gambar</button><button type="button" class="ico" id="nopic" aria-label="Buang logo">${ic("trash")}</button><input type="file" id="file" accept="image/*" hidden></div></div>
         <div class="two" style="margin-top:15px"><label>Warna tiket<input name="color" type="color" value="${IW.hex(a.color)}"></label>

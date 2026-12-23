@@ -103,3 +103,4 @@ datalist+label,.info+label{margin-top:15px!important}
 .rank .u{display:inline!important;font-size:15px}.rank .g>b span{line-height:1.2}.rank .g>b span:first-child{overflow-wrap:anywhere}.rank .g>b span+span{flex:none}.rank .act{align-items:center;gap:4px}.rank .key{background:var(--wash)}
 .rank .new{animation:new 2.4s ease-out;border-radius:12px}@keyframes new{0%,50%{background:#FFF1C9;box-shadow:0 0 0 8px #FFF1C9}}
 .yn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.yn p{background:var(--wash);border-radius:13px;padding:11px 13px;line-height:1.2;color:var(--soft)}.yn b{display:block;font-size:28px;color:var(--green)}.yn p+p b{color:var(--ink)}.yn .bad b{color:var(--red)}
+.brand #ava{border-radius:50%;border:2.5px solid #fff}
