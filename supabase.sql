@@ -80,3 +80,15 @@ end $$;
 revoke all on function public.track(jsonb), public.stats(int), public.is_admin() from public, anon, authenticated;
 grant execute on function public.track(jsonb), public.is_admin() to anon, authenticated;
 grant execute on function public.stats(int) to authenticated;
+
+-- Kiraan subscriber dan follower. Diisi oleh supabase/functions/kiraan-sosial.
+create table if not exists public.social (id int primary key check (id = 1), data jsonb not null default '{}', checked_at timestamptz);
+alter table public.social enable row level security;
+drop policy if exists "baca sosial" on public.social;
+create policy "baca sosial" on public.social for select using (true);
+revoke all on public.social from anon, authenticated;
+grant select on public.social to anon, authenticated;
+grant select, insert, update on public.social to service_role;
+grant select on public.settings to service_role;
+insert into public.social(id) values (1) on conflict (id) do nothing;
+-- Jadual harian: guna pg_cron dan pg_net untuk panggil fungsi kiraan-sosial (nama tugas: kiraan-sosial-harian).

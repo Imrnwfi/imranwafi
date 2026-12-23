@@ -1,11 +1,17 @@
 (async function () {
   const $ = s => document.querySelector(s), { esc, url, track } = IW;
-  const { apps, settings: s, failed } = await IW.loadPublic();
+  const { apps, settings: s, social = {}, failed } = await IW.loadPublic();
   let cat = "", q = "";
 
   $("#headline").textContent = s.headline;
   $("#disclosure").textContent = s.disclosure;
-  $("#social").innerHTML = [["youtube", "YouTube"], ["tiktok", "TikTok"], ["telegram", "Telegram"], ["whatsapp", "WhatsApp"]]
+  // Logo channel dan kiraan semasa (dikemas kini setiap hari oleh fungsi kiraan-sosial)
+  const short = n => { const [d, u] = n >= 1e6 ? [1e6, "M"] : n >= 1e3 ? [1e3, "K"] : [1, ""]; return (Math.floor(n / d * 10) / 10) + u; };
+  const stat = (k, n, w) => url(s[k]) ? `<a href="${esc(url(s[k]))}" target="_blank" rel="noopener" data-a="${k}" data-p="header">${social[k] > 0 ? `<b>${short(+social[k])}</b><span>${w} ${n}</span>` : `<span>${n}</span>`}</a>` : "";
+  const logo = IW.img(social.logo), stats = stat("youtube", "YouTube", "subscriber") + stat("tiktok", "TikTok", "follower");
+  $("#me").innerHTML = (logo ? `<img src="${esc(logo)}" alt="Logo channel Imran Wafi" width="76" height="76">` : "") + stats;
+  $("#me").hidden = !logo && !stats;
+  $("#social").innerHTML = [["telegram", "Telegram"], ["whatsapp", "WhatsApp"]]
     .filter(([k]) => url(s[k])).map(([k, n]) => `<a href="${esc(url(s[k]))}" target="_blank" rel="noopener" data-a="${k}" data-p="header">${n}</a>`).join("");
 
   const vars = a => `--c:${IW.tint(a.color)};--ci:${IW.ink(IW.tint(a.color))}`;

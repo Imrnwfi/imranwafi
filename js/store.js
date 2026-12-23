@@ -43,8 +43,8 @@
   const R = {
     async load(admin) {
       const o = admin ? { auth: true } : { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined };
-      const [a, s] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o)]);
-      return { apps: a.map(fromRow), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) } };
+      const [a, s, c] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o), admin ? [] : api("social?select=data&id=eq.1", o).catch(() => [])]);
+      return { apps: a.map(fromRow), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) }, social: c[0] ? c[0].data : {} };
     },
     async saveApp(a) { await api("apps", { method: "POST", auth: true, headers: { Prefer: "resolution=merge-duplicates" }, body: toRow(a) }); },
     async removeApp(id) {

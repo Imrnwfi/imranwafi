@@ -14,7 +14,13 @@ a{color:inherit}
 .brand{font-weight:800;font-size:23px;letter-spacing:-.02em;text-decoration:none}
 nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 16px}
 nav a{font-weight:600;font-size:16px;padding:8px 0;text-underline-offset:4px;text-decoration-thickness:2px}
-h1{font-weight:800;font-size:clamp(35px,9.6vw,72px);line-height:1;letter-spacing:-.035em;max-width:13em;padding:18px 0 26px;text-wrap:balance}
+h1{font-weight:800;font-size:clamp(35px,9.6vw,72px);line-height:1;letter-spacing:-.035em;max-width:13em;padding:22px 0 26px;text-wrap:balance}
+
+#me{display:flex;align-items:center;gap:18px;padding-top:10px}
+#me img{flex:none;border-radius:50%;border:3px solid #fff}
+#me a{text-decoration:none;line-height:1.15;padding:6px 0}
+#me b{display:block;font-weight:800;font-size:27px;letter-spacing:-.025em}
+#me span{font-size:15px;text-decoration:underline;text-underline-offset:3px}
 
 /* Tiket: badan + keratan yang boleh dikoyak */
 .tickets{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr))}
@@ -78,5 +84,5 @@ footer p{max-width:62ch}footer p+p{margin-top:10px}
 .in .stub{--notch:0px;border-radius:14px;margin-top:18px}
 .links{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:16px}
 .links :is(a,button){font-weight:600;padding:9px 0;text-decoration:underline;text-underline-offset:3px}
-@media(min-width:640px){#sheet{margin:auto;border-radius:22px}h1{padding:36px 0 40px}}
+@media(min-width:640px){#sheet{margin:auto;border-radius:22px}h1{padding:30px 0 40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
