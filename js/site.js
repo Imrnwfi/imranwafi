@@ -9,9 +9,13 @@
   const short = n => { const [d, u] = n >= 1e6 ? [1e6, "M"] : n >= 1e3 ? [1e3, "K"] : [1, ""]; return (Math.floor(n / d * 10 + 1e-6) / 10) + u; };
   const NET = { youtube: ["YouTube", "subscriber"], tiktok: ["TikTok", "follower"] };
   const stat = k => url(s[k]) ? `<a href="${esc(url(s[k]))}" target="_blank" rel="noopener" data-a="${k}" data-p="header" data-n="${k}"><img src="img/${k}.jpg" alt="" width="40" height="40"><span><b class="odo" aria-hidden="true"></b><small>${NET[k][1]}</small></span></a>` : "";
-  const logo = IW.img(social.logo), stats = stat("youtube") + stat("tiktok");
-  $("#me").innerHTML = (logo ? `<img class="ava" src="${esc(logo)}" alt="Logo channel Imran Wafi" width="68" height="68">` : "") + stats;
-  $("#me").hidden = !logo && !stats;
+  const logo = IW.img(social.logo), look = k => document.documentElement.dataset[k] || "1";
+  function head() {
+    const stats = stat("youtube") + stat("tiktok"), spot = { 1: "#me", 2: "#sub", 3: "#keys" }[look("h")];
+    ["#me", "#sub", "#keys"].forEach(q => { $(q).innerHTML = q === spot ? stats : ""; }); $("#me").hidden = spot !== "#me" || !stats;
+    $("#ava").innerHTML = logo ? `<img class="ava" src="${esc(logo)}" alt="" width="46" height="46">` : "";
+  }
+  head();
   const shown = IW.ls.get("counts") || {}; let at = null;
   function digits(el, text) {
     const form = text.replace(/\d/g, "0");
@@ -113,19 +117,30 @@
     $("#prev").onclick = () => slide(now - 1); $("#next").onclick = () => slide(now + 1);
   }
 
+  // Kumpulan besar: sepuluh kategori kecil jadi empat
+  const GROUP = { "Bank": "Bank & e-wallet", "Simpanan": "Bank & e-wallet", "E-wallet": "Bank & e-wallet", "Pelaburan": "Pelaburan", "Crypto": "Pelaburan", "Travel": "Travel & insurans", "Insurans": "Travel & insurans", "Jana duit": "Ganjaran & diskaun", "Makan & beli": "Ganjaran & diskaun" };
+  const group = a => GROUP[a.category] || a.category || "Lain-lain";
+
   function draw() {
-    const rest = apps.filter(a => (!cat || a.category === cat) && (!q || [a.name, a.category, a.reward, a.code].join(" ").toLowerCase().includes(q)));
+    const rest = apps.filter(a => (!cat || (look("k") === "3" ? group(a) : a.category) === cat) && (!q || [a.name, a.category, a.reward, a.code].join(" ").toLowerCase().includes(q)));
     $("#senarai").innerHTML = rest.map(ticket).join("") ||
       (failed ? `<p class="note">Senarai app tidak dapat dimuatkan. <button data-r>Cuba lagi</button></p>`
         : q || cat ? `<p class="note">Tiada app yang sepadan. <button data-x>Tunjuk semua app</button></p>`
         : `<p class="note">Belum ada app dalam senarai ini.</p>`);
     document.querySelectorAll("#cats button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === cat));
   }
-  const cats = [...new Set(apps.map(a => a.category).filter(Boolean))];
+  const cats = [...new Set(apps.map(a => a.category).filter(Boolean))], count = f => apps.filter(f).length;
+  function menu() {
+    const k = look("k"), many = cats.length > 1; $("#cats").innerHTML = $("#pickcat").innerHTML = ""; if (!many) return;
+    if (k === "1") $("#cats").innerHTML = ["", ...cats].map(c => `<button data-c="${esc(c)}">${esc(c || "Semua")} <small>${c ? count(a => a.category === c) : apps.length}</small></button>`).join("");
+    if (k === "2") { $("#pickcat").innerHTML = `<select aria-label="Kategori">${["", ...cats].map(c => `<option value="${esc(c)}">${esc(c || "Semua")} (${c ? count(a => a.category === c) : apps.length})</option>`).join("")}</select>`; $("#pickcat select").onchange = e => { cat = e.target.value; draw(); }; }
+    if (k === "3") $("#cats").innerHTML = [...new Set(apps.map(group))].map(g => { const l = apps.filter(a => group(a) === g); return `<button data-c="${esc(g)}"><b>${esc(g)}</b><span class="mini">${l.slice(0, 4).map(a => `<i style="${vars(a)}">${IW.logo(a)}</i>`).join("")}<small>${l.length} app</small></span></button>`; }).join("");
+  }
   $("#q").hidden = apps.length < 6;
   $("#tools").hidden = apps.length < 6 && cats.length < 2;
-  $("#cats").innerHTML = cats.length > 1 ? ["", ...cats].map(c => `<button data-c="${esc(c)}">${esc(c || "Semua")}</button>`).join("") : "";
-  $("#cats").onclick = e => { const b = e.target.closest("button"); if (b) { cat = b.dataset.c; draw(); } };
+  menu();
+  $("#cats").onclick = e => { const b = e.target.closest("button"); if (!b) return; cat = look("k") === "3" && cat === b.dataset.c ? "" : b.dataset.c; draw(); if (look("k") === "1") b.scrollIntoView({ inline: "center", block: "nearest", behavior: calm ? "auto" : "smooth" }); };
+  addEventListener("iw-look", () => { cat = ""; head(); menu(); draw(); counts(social); });
   $("#q").oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
   draw();
 
@@ -152,7 +167,7 @@
   }
   document.addEventListener("click", async e => {
     if (e.target.closest("[data-r]")) return location.reload();
-    if (e.target.closest("[data-x]")) { q = cat = ""; $("#q").value = ""; return draw(); }
+    if (e.target.closest("[data-x]")) { q = cat = ""; $("#q").value = ""; menu(); return draw(); }
     const t = e.target.closest("[data-t]");
     if (t) {
       const x = t.closest(".ticket"), id = x.dataset.id, o = !opened.has(id);
