@@ -27,7 +27,7 @@
 
   /* ---------- Statistik ---------- */
   const ACT = { copy: "Salin kod", link: "Buka link app", detail: "Buka butiran app", video_youtube: "Tonton di YouTube", video_tiktok: "Tonton di TikTok", share: "Kongsi app", youtube: "Profil YouTube", tiktok: "Profil TikTok", telegram: "Telegram", whatsapp: "WhatsApp" };
-  const PLACE = { featured: "Tiket pilihan (atas)", list: "Senarai app", detail: "Dalam butiran app", header: "Menu atas" };
+  const PLACE = { featured: "Pemilih app (atas)", list: "Senarai app", detail: "Dalam butiran app", header: "Menu atas" };
   const SRC = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", threads: "Threads", telegram: "Telegram", whatsapp: "WhatsApp", carian: "Carian Google dan lain-lain", "laman lain": "Laman web lain", terus: "Terus atau tidak diketahui" };
   const appName = id => { const a = D.apps.find(x => x.id === id); return a ? a.name : id + " (dibuang)"; };
   let region; try { region = new Intl.DisplayNames(["ms"], { type: "region" }); } catch (e) {}
@@ -83,7 +83,7 @@
   const arrow = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   function apps() {
     main.innerHTML = demo + `<div class="row between"><h1>${D.apps.length} app</h1><button class="btn" id="new">Tambah app</button></div>
-      <ul class="list">${D.apps.map((a, i) => `<li style="${vars(a)}">${IW.logo(a)}<button class="t" data-e="${i}"><b>${esc(a.name)}</b><span class="soft small">${[a.published ? "" : "Disembunyikan", a.featured ? "Tiket pilihan" : "", IW.expired(a) ? "Promosi tamat" : "", a.code || "Tiada kod"].filter(Boolean).map(esc).join(", ")}</span></button>
+      <ul class="list">${D.apps.map((a, i) => `<li style="${vars(a)}">${IW.logo(a)}<button class="t" data-e="${i}"><b>${esc(a.name)}</b><span class="soft small">${[a.published ? "" : "Disembunyikan", a.featured ? "Tunjuk dahulu" : "", IW.expired(a) ? "Promosi tamat" : "", a.code || "Tiada kod"].filter(Boolean).map(esc).join(", ")}</span></button>
       <span class="mv"><button data-u="${i}" aria-label="Naikkan ${esc(a.name)}"${i ? "" : " disabled"}>${arrow("M6 14l6-6 6 6")}</button><button data-d="${i}" aria-label="Turunkan ${esc(a.name)}"${i < D.apps.length - 1 ? "" : " disabled"}>${arrow("M6 10l6 6 6-6")}</button><button data-e="${i}" aria-label="Edit ${esc(a.name)}">${arrow("M4 20l1-4L16 5l3 3L8 19z")}</button></span></li>`).join("") || `<li>Belum ada app. Tekan “Tambah app” untuk mula.</li>`}</ul>`;
     $("#new").onclick = () => edit(null);
     main.querySelector(".list").onclick = async e => {
@@ -98,20 +98,20 @@
     const a = app || { published: true, color: "#FFC93C", cta: "Buka app", terms: [], steps: [] }, v = k => esc(a[k] || ""); let icon = a.icon || "";
     main.innerHTML = `<form id="f" novalidate><h1>${app ? "Edit app" : "Tambah app"}</h1>
       <label>Nama app<input name="name" value="${v("name")}" maxlength="60" required></label>
-      <label>Ganjaran<small>Ayat besar pada tiket, contohnya RM10 percuma</small><input name="reward" value="${v("reward")}" maxlength="90"></label>
+      <label>Ganjaran<small>Keluar di bawah nama app, contohnya RM10 percuma</small><input name="reward" value="${v("reward")}" maxlength="90"></label>
       <div class="two"><label>Kod referral<small>Kosongkan jika tiada kod</small><input name="code" value="${v("code")}" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <label>Kategori<small>Contohnya Simpanan, Pelaburan, Kreatif</small><input name="category" value="${v("category")}" maxlength="24" list="cl"></label></div><datalist id="cl">${[...new Set(D.apps.map(x => x.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
       <label>Link app<input name="link" type="url" inputmode="url" value="${v("link")}" placeholder="https://"></label>
       <label>Teks butang link<input name="cta" value="${v("cta")}" maxlength="18"></label>
       <div class="lab">Logo<small>PNG atau JPG segi empat sama</small><div class="row" style="margin-top:7px"><span id="pic" style="${vars(a)}"></span><button type="button" class="btn ghost" id="pick">Pilih gambar</button><button type="button" id="nopic" class="small" style="text-decoration:underline;padding:10px 0">Buang logo</button><input type="file" id="file" accept="image/*" hidden></div></div>
       <label>Warna tiket<input name="color" type="color" value="${IW.hex(a.color)}"></label>
-      <label>Syarat<small>Satu syarat setiap baris. Tiga yang pertama keluar pada tiket.</small><textarea name="terms">${esc((a.terms || []).join("\n"))}</textarea></label>
+      <label>Syarat<small>Satu syarat setiap baris</small><textarea name="terms">${esc((a.terms || []).join("\n"))}</textarea></label>
       <label>Cara dapatkan ganjaran<small>Satu langkah setiap baris</small><textarea name="steps">${esc((a.steps || []).join("\n"))}</textarea></label>
       <label>Link video YouTube<input name="youtube" type="url" inputmode="url" value="${v("youtube")}" placeholder="https://"></label>
       <label>Link video TikTok<input name="tiktok" type="url" inputmode="url" value="${v("tiktok")}" placeholder="https://"></label>
       <div class="two"><label>Tarikh tamat promosi<small>Kosongkan jika tiada tarikh</small><input name="expires" type="date" value="${v("expires")}"></label>
       <label>Label<small>Contohnya Baru atau Terhad</small><input name="badge" value="${v("badge")}" maxlength="16"></label></div>
-      <div style="margin-top:22px"><label class="check" style="margin:0"><input type="checkbox" name="published"${a.published ? " checked" : ""}>Tunjuk di laman</label><label class="check" style="margin:8px 0 0"><input type="checkbox" name="featured"${a.featured ? " checked" : ""}>Jadikan tiket pilihan di atas</label></div>
+      <div style="margin-top:22px"><label class="check" style="margin:0"><input type="checkbox" name="published"${a.published ? " checked" : ""}>Tunjuk di laman</label><label class="check" style="margin:8px 0 0"><input type="checkbox" name="featured"${a.featured ? " checked" : ""}>Tunjuk dahulu dalam pemilih di atas</label></div>
       <p class="err" role="alert" style="margin-top:14px"></p>
       <div class="save row"><button class="btn">Simpan app</button><button type="button" class="btn ghost" id="back">Batal</button>${app ? `<button type="button" class="push" id="del">Buang app</button>` : ""}</div></form>`;
     scrollTo(0, 0);

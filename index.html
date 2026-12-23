@@ -11,7 +11,7 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=4">
+<link rel="stylesheet" href="css/site.css?v=7">
 </head>
 <body>
 <a class="skip" href="#senarai">Terus ke senarai app</a>
@@ -22,7 +22,12 @@
 <main class="wrap">
   <div id="me" hidden></div>
   <h1 id="headline"></h1>
-  <div id="featured" class="tickets one"></div>
+  <section id="pick" aria-labelledby="pick-h" hidden>
+    <div class="pick-top"><h2 id="pick-h">Nak kod app mana?</h2><div><button id="prev" aria-label="App sebelum"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button><button id="next" aria-label="App seterusnya"><svg viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button></div></div>
+    <div id="rail" role="group" aria-label="Pilih app"></div>
+    <div id="chosen" aria-live="polite"></div>
+  </section>
+  <h2 id="all-h" hidden>Semua app</h2>
   <div id="tools" hidden>
     <input id="q" type="search" placeholder="Cari app" aria-label="Cari app" autocomplete="off">
     <div id="cats" role="group" aria-label="Kategori"></div>
@@ -35,9 +40,9 @@
 </footer>
 <dialog id="sheet" aria-labelledby="sheet-name"></dialog>
 <div id="live" class="sr" role="status"></div>
-<script src="js/config.js?v=4"></script>
-<script src="js/seed.js?v=4"></script>
-<script src="js/store.js?v=4"></script>
-<script src="js/site.js?v=4"></script>
+<script src="js/config.js?v=7"></script>
+<script src="js/seed.js?v=7"></script>
+<script src="js/store.js?v=7"></script>
+<script src="js/site.js?v=7"></script>
 </body>
 </html>
