@@ -12,14 +12,14 @@
   const logo = IW.img(social.logo);
   $("#me").innerHTML = stat("youtube") + stat("tiktok"); $("#me").hidden = !$("#me").innerHTML;
   $("#ava").innerHTML = logo ? `<img class="ava" src="${esc(logo)}" alt="" width="46" height="46">` : "";
-  const shown = IW.ls.get("counts") || {}; let at = null;
+  const shown = IW.ls.get("counts") || {};
   function digits(el, text) {
     const form = text.replace(/\d/g, "0");
     if (el.dataset.f !== form) { el.dataset.f = form; el.innerHTML = [...text].map(c => /\d/.test(c) ? `<i><s>${"0123456789".split("").map(n => `<u>${n}</u>`).join("")}</s></i>` : `<em>${c}</em>`).join(""); el.offsetWidth; }
     const col = el.querySelectorAll("s"); [...text.replace(/\D/g, "")].forEach((n, i) => { col[i].style.transform = `translateY(-${n * 10}%)`; });
   }
   function counts(c) {
-    if (!c) return; if (c.at) at = Date.parse(c.at);
+    if (!c) return;
     for (const k in NET) {
       const el = document.querySelector(`[data-n=${k}]`), n = +c[k], old = shown[k]; if (!el || !(n > 0)) continue;
       const t = short(n); el.setAttribute("aria-label", `${t} ${NET[k][1]} ${NET[k][0]}`); digits(el.querySelector(".odo"), t);
@@ -29,9 +29,8 @@
       }
       shown[k] = n;
     }
-    IW.ls.set("counts", shown); fresh();
+    IW.ls.set("counts", shown);
   }
-  function fresh() { if (!at) return; const m = Math.round((Date.now() - at) / 6e4); $("#fresh").hidden = false; $("#fresh").textContent = "Kiraan disemak " + (m < 2 ? "sebentar tadi" : m < 60 ? m + " minit lepas" : m < 1440 ? Math.round(m / 60) + " jam lepas" : Math.round(m / 1440) + " hari lepas"); }
   requestAnimationFrame(() => counts(social));
   const poll = () => { if (!document.hidden) IW.social().then(counts, () => {}); };
   setInterval(poll, 6e4); document.addEventListener("visibilitychange", poll);
@@ -58,7 +57,11 @@
     const code = a.code ? `<button class="code${a.code.length > 10 ? " long" : ""}" data-a="copy" data-p="${p}"><b>${esc(a.code)}</b><span>Salin kod</span></button>` : "";
     return code || go ? `<div class="stub">${code}${go}</div>` : "";
   };
-  const badge = a => IW.expired(a) ? ` <span class="badge">Promosi tamat</span>` : a.badge ? ` <span class="badge">${esc(a.badge)}</span>` : "";
+  // Promosi hampir tamat naik ke atas, yang sudah tamat turun ke bawah
+  const rank = a => IW.expired(a) ? 99 : IW.soon(a) ? IW.left(a) - 10 : 0;
+  apps.forEach((a, i) => (a.pos = i)); apps.sort((a, b) => rank(a) - rank(b) || a.pos - b.pos);
+
+  const badge = a => IW.expired(a) ? ` <span class="badge">Promosi tamat</span>` : IW.soon(a) ? ` <span class="badge soon">${IW.soon(a)}</span>` : a.badge ? ` <span class="badge">${esc(a.badge)}</span>` : "";
   const meta = a => `<span class="meta">${esc(a.category)}</span>${badge(a)}`;
   const until = a => a.expires && !IW.expired(a) ? `Sah hingga ${esc(IW.date(a.expires))}` : "";
   const block = (t, tag, v) => v && v.length ? `<h3>${t}</h3><${tag}>${v.map(x => `<li>${esc(x)}</li>`).join("")}</${tag}>` : "";
@@ -124,11 +127,25 @@
   const GROUP = { "Bank": "Bank & e-wallet", "Simpanan": "Bank & e-wallet", "E-wallet": "Bank & e-wallet", "Pelaburan": "Pelaburan", "Crypto": "Pelaburan", "Travel": "Travel & insurans", "Insurans": "Travel & insurans", "Jana duit": "Ganjaran & diskaun", "Makan & beli": "Ganjaran & diskaun" };
   const group = a => GROUP[a.category] || a.category || "Lain-lain";
 
+  /* Carian turut mencari tajuk video. Tajuk dimuatkan bila kotak carian disentuh. */
+  let titles = null, loading = null;
+  const loadTitles = () => loading || (loading = IW.titles().then(r => {
+    const seen = new Set(); titles = [];
+    for (const x of r) { const a = apps.find(y => y.id === x.app_id); if (a) for (const v of x.titles || []) if (/^[\w-]{11}$/.test(v.id) && !seen.has(v.id)) { seen.add(v.id); titles.push({ ...v, app: a }); } }
+    titles.sort((x, y) => x.a - y.a); if (q) draw();
+  }).catch(() => { loading = null; }));
+  function search() {
+    if (q.length < 2 || !titles) return []; const w = q.split(/\s+/);
+    return titles.filter(v => { const t = (v.t + " " + v.app.name).toLowerCase(); return w.every(x => t.includes(x)); }).slice(0, 20).map(v => `<a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener" data-id="${esc(v.app.id)}" data-a="video_youtube" data-p="search"><span class="pic"><img src="${esc(IW.img(v.x) || `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`)}" alt="" width="320" height="180" loading="lazy"><i>${esc(v.d || "")}</i></span><span><b>${esc(v.t)}</b><small>${esc(v.app.name)}, ${ago(+v.a)}</small></span></a>`);
+  }
+
   function draw() {
     const rest = apps.filter(a => (!cat || group(a) === cat) && (!q || [a.name, a.category, a.reward, a.code].join(" ").toLowerCase().includes(q)));
+    $("#cats").hidden = !!q;
+    const vids = search(); $("#vids").hidden = !vids.length; $(".vlist").innerHTML = vids.join("");
     $("#senarai").innerHTML = rest.map(ticket).join("") ||
       (failed ? `<p class="note">Senarai app tidak dapat dimuatkan. <button data-r>Cuba lagi</button></p>`
-        : q || cat ? `<p class="note">Tiada app yang sepadan. <button data-x>Tunjuk semua app</button></p>`
+        : q || cat ? `<p class="note">${vids.length ? "Tiada app yang sepadan, tetapi ada video di bawah." : "Tiada app atau video yang sepadan."} <button data-x>Tunjuk semua app</button>${q ? ` <button data-w>Cadangkan “${esc(q)}”</button>` : ""}</p>`
         : `<p class="note">Belum ada app dalam senarai ini.</p>`);
     document.querySelectorAll("#cats button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === cat));
   }
@@ -137,8 +154,27 @@
   $("#tools").hidden = apps.length < 6 && groups.length < 2;
   if (groups.length > 1) $("#cats").innerHTML = groups.map(g => { const l = apps.filter(a => group(a) === g); return `<button data-c="${esc(g)}"><b>${esc(g)}</b><span class="mini">${l.slice(0, 4).map(a => `<i style="${vars(a)}">${IW.logo(a)}</i>`).join("")}<small>${l.length} app</small></span></button>`; }).join("");
   $("#cats").onclick = e => { const b = e.target.closest("button"); if (b) { cat = cat === b.dataset.c ? "" : b.dataset.c; draw(); } };
+  $("#q").onfocus = loadTitles;
   $("#q").oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
   draw();
+
+  /* Cadangan app daripada penonton. Cadangan baru keluar selepas disemak di Admin. */
+  const mine = new Set(IW.ls.get("undi") || []); let wishes = [];
+  const wish = () => { $("#wish").innerHTML = wishes.map(r => `<li><button data-v-id="${+r.id}" aria-pressed="${mine.has(r.id)}" aria-label="Undi ${esc(r.name)}"${mine.has(r.id) ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg>${+r.votes}</button><span>${esc(r.name)}</span></li>`).join(""); };
+  IW.requests().then(r => { wishes = r || []; wish(); }).catch(() => {});
+  $("#wish").onclick = async e => {
+    const b = e.target.closest("button"); if (!b) return; const id = +b.dataset.vId, r = wishes.find(x => x.id === id); b.disabled = true;
+    try { const n = await IW.voteApp(id, IW.visitor()); if (n === null) throw 0; r.votes = n; mine.add(id); IW.ls.set("undi", [...mine]); wish(); $("#ask-msg").textContent = "Undi untuk " + r.name + " diterima."; } catch (x) { b.disabled = false; $("#ask-msg").textContent = "Undi tidak dapat dihantar. Cuba lagi sebentar."; }
+  };
+  $("#ask form").onsubmit = async e => {
+    e.preventDefault(); const f = e.target, b = f.querySelector("button"), n = f.app.value.trim(), msg = $("#ask-msg"); if (!n) return; b.disabled = true;
+    try {
+      const r = await IW.requestApp(n, IW.visitor());
+      msg.textContent = { menunggu: `Terima kasih. “${n}” akan keluar di sini selepas disemak.`, tunjuk: `“${n}” sudah dicadangkan, jadi undi anda ditambah.`, siap: `“${n}” sudah pernah disiapkan.`, ada: "App ini sudah ada dalam senarai.", had: "Had cadangan hari ini sudah penuh. Cuba lagi esok.", salah: "Tulis nama app sahaja, tanpa link." }[r.state] || "";
+      if (r.state === "ada") show(r.app, true); if (r.state === "tunjuk") { wishes = await IW.requests(); wish(); } if (!["salah", "had"].includes(r.state)) f.reset();
+    } catch (x) { msg.textContent = "Cadangan tidak dapat dihantar. Semak internet dan cuba lagi."; }
+    b.disabled = false;
+  };
 
   /* Butiran app. Link terus: …/#id-app */
   const sheet = $("#sheet");
@@ -163,6 +199,7 @@
   }
   document.addEventListener("click", async e => {
     if (e.target.closest("[data-r]")) return location.reload();
+    if (e.target.closest("[data-w]")) { const f = $("#ask form"); f.app.value = $("#q").value.trim(); f.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); return f.app.focus({ preventScroll: true }); }
     if (e.target.closest("[data-x]")) { q = cat = ""; $("#q").value = ""; return draw(); }
     const t = e.target.closest("[data-t]");
     if (t) {

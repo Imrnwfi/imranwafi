@@ -43,13 +43,24 @@
   const R = {
     async load(admin) {
       const o = admin ? { auth: true } : { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined };
-      const [a, s, c, v] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o), admin ? [] : api("social?select=data,checked_at&id=eq.1", o).catch(() => []), api("videos?select=app_id,list,total,data", o).catch(() => [])]);
+      const [a, s, c, v, k, q] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o), admin ? [] : api("social?select=data,checked_at&id=eq.1", o).catch(() => []), api("videos?select=app_id,list,total,data", o).catch(() => []), admin ? api("link_checks?select=*", o).catch(() => []) : [], admin ? api("requests?select=*&order=votes.desc,id.asc", o).catch(() => []) : []]);
       const vids = new Map(v.map(x => [x.app_id, x]));
       const join = x => { const w = vids.get(x.id); return w && w.list === IW.listId(x.playlist) ? { ...x, vids: { total: w.total, data: w.data } } : x; };
-      return { apps: a.map(fromRow).map(join), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) }, social: c[0] ? { ...c[0].data, at: c[0].checked_at } : {} };
+      return { links: Object.fromEntries(k.map(x => [x.app_id, x])), requests: q, apps: a.map(fromRow).map(join), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) }, social: c[0] ? { ...c[0].data, at: c[0].checked_at } : {} };
     },
     async social() { const c = await api("social?select=youtube:data->youtube,tiktok:data->tiktok,at:checked_at&id=eq.1"); return c[0]; },
     async saveApp(a) { await api("apps", { method: "POST", auth: true, headers: { Prefer: "resolution=merge-duplicates" }, body: toRow(a) }); },
+    titles: () => api("videos?select=app_id,list,titles"),
+    requests: () => api("requests?select=id,name,votes&status=eq.tunjuk&order=votes.desc,id.asc&limit=12"),
+    requestApp: (name, visitor) => api("rpc/request_app", { method: "POST", body: { app_name: name, visitor } }),
+    voteApp: (id, visitor) => api("rpc/vote_app", { method: "POST", body: { rid: id, visitor } }),
+    async setRequest(id, status) { await api("requests?id=eq." + id, { method: "PATCH", auth: true, body: { status } }); },
+    async removeRequest(id) { await api("requests?id=eq." + id, { method: "DELETE", auth: true }); },
+    async checkLinks() {
+      const t = await getToken(); if (!t) throw new Error("Sesi sudah tamat. Log masuk semula.");
+      const r = await fetch(base + "/functions/v1/semak-link", { method: "POST", headers: { apikey: C.key, Authorization: "Bearer " + t } }); if (!r.ok) throw new Error("Semakan link gagal. Cuba lagi sebentar.");
+      return Object.fromEntries((await api("link_checks?select=*", { auth: true })).map(x => [x.app_id, x]));
+    },
     // Minta pelayan baca playlist sekarang, tanpa tunggu jadual
     async syncVideos() {
       const t = await getToken(); if (!t) return;
@@ -78,8 +89,15 @@
   const db = () => ls.get("demo") || JSON.parse(JSON.stringify(IW_SEED));
   const put = d => { if (!ls.set("demo", d)) throw new Error("Storan pelayar penuh atau disekat. Cuba logo yang lebih kecil."); };
   const L = {
-    async load(admin) { const d = db(); d.settings = { ...IW_SEED.settings, ...d.settings }; if (!admin) d.apps = d.apps.filter(a => a.published); d.social = IW_SEED.social; const V = IW_SEED.videos || {}; d.apps = d.apps.map(a => V[a.id] && a.playlist ? { ...a, vids: V[a.id] } : a); return d; },
+    async load(admin) { const d = db(); d.settings = { ...IW_SEED.settings, ...d.settings }; if (!admin) d.apps = d.apps.filter(a => a.published); d.links = IW_SEED.links || {}; d.requests = ls.get("req") || []; d.social = IW_SEED.social; const V = IW_SEED.videos || {}; d.apps = d.apps.map(a => V[a.id] && a.playlist ? { ...a, vids: V[a.id] } : a); return d; },
     async syncVideos() {},
+    async titles() { return Object.entries(IW_SEED.videos || {}).map(([app_id, v]) => ({ app_id, titles: v.data })); },
+    async requests() { return (ls.get("req") || []).filter(r => r.status === "tunjuk").sort((a, b) => b.votes - a.votes); },
+    async requestApp(name) { const l = ls.get("req") || [], q = l.find(r => r.name.toLowerCase() === name.toLowerCase()); if (q) q.votes++; else l.push({ id: Date.now(), name, votes: 1, status: "menunggu" }); ls.set("req", l); return { state: q ? q.status : "menunggu" }; },
+    async voteApp(id) { const l = ls.get("req") || [], q = l.find(r => r.id === id); if (!q) return null; q.votes++; ls.set("req", l); return q.votes; },
+    async setRequest(id, status) { const l = ls.get("req") || []; l.find(r => r.id === id).status = status; ls.set("req", l); },
+    async removeRequest(id) { ls.set("req", (ls.get("req") || []).filter(r => r.id !== id)); },
+    async checkLinks() { return IW_SEED.links || {}; },
     async social() { return null; },
     async saveApp(a) { const d = db(), i = d.apps.findIndex(x => x.id === a.id); i < 0 ? d.apps.push(a) : (d.apps[i] = a); put(d); },
     async removeApp(id) { const d = db(); d.apps = d.apps.filter(a => a.id !== id); put(d); },
@@ -119,16 +137,16 @@
     try { sessionStorage.setItem("iw_src", s); } catch (e) {}
     return s;
   }
+  const visitor = () => { let v = ls.get("visitor"); if (!v) { v = uid(); ls.set("visitor", v); } return v; };
   function track(action, app, place) {
     if (remote && R.loggedIn()) return;            // klik admin sendiri tidak dikira
-    let v = ls.get("visitor"); if (!v) { v = uid(); ls.set("visitor", v); }
     const ua = navigator.userAgent;
     const device = /iPhone|iPad|iPod/.test(ua) ? "iPhone / iPad" : /Android/.test(ua) ? "Android" : "Komputer";
-    S.send({ action, app: app || null, place: place || null, source: source(), device, visitor: v }).catch(() => {});
+    S.send({ action, app: app || null, place: place || null, source: source(), device, visitor: visitor() }).catch(() => {});
   }
 
   window.IW = {
-    ...S, remote, track, lastDays, ls,
+    ...S, remote, track, visitor, lastDays, ls,
     async loadPublic() {
       if (!remote) return S.load();
       try { const d = await R.load(); ls.set("cache", d); return d; }
@@ -155,6 +173,9 @@
     },
     logo: a => { const i = IW.img(a.icon); return i ? `<img class="logo" src="${IW.esc(i)}" alt="" width="56" height="56">` : `<span class="logo" aria-hidden="true">${IW.esc((a.name || "?").trim()[0].toUpperCase())}</span>`; },
     expired: a => !!a.expires && a.expires < day(Date.now()),
+    // Baki hari promosi. null = tiada tarikh, 0 = tamat hari ini, negatif = sudah tamat
+    left: a => (a.expires ? Math.round((Date.parse(a.expires) - Date.parse(day(Date.now()))) / 864e5) : null),
+    soon(a) { const n = IW.left(a); return n !== null && n >= 0 && n <= 7 ? (n === 0 ? "Tamat hari ini" : "Tinggal " + n + " hari") : ""; },
     date: s => new Date(s + "T00:00:00").toLocaleDateString("ms-MY", { day: "numeric", month: "short", year: "numeric" })
   };
 })();

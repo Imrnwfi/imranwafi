@@ -15,13 +15,17 @@
   };
   const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
   const brand = n => `<img src="img/${n}.jpg" alt="">`;
+  P.warn = "M12 4L2.800 20h18.400zM12 10v4.500M12 17.300h.01"; P.bulb = "M9 18h6M10 21h4M8.500 15a6 6 0 1 1 7 0c-.7.600-1 1.200-1 2h-5c0-.8-.3-1.400-1-2z"; P.vote = "M6 14l6-6 6 6"; P.clock = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.500 2";
   const demo = IW.remote ? "" : `<div class="info">${ic("info")}<span><b>Mod cubaan.</b> Perubahan hanya disimpan dalam pelayar ini.</span></div>`;
   const toast = (m, bad) => { const t = $("#toast"); t.className = bad ? "bad" : ""; t.innerHTML = ic(bad ? "info" : "check") + esc(m); clearTimeout(t.t); t.t = setTimeout(() => (t.textContent = ""), 3000); };
   const num = n => n.toLocaleString("ms-MY");
   const ask = (m, yes) => new Promise(r => { const d = $("#ask"); d.querySelector("p").textContent = m; d.querySelector("[value=y]").innerHTML = ic("trash") + esc(yes); d.returnValue = ""; d.showModal(); d.onclick = e => { const b = e.target.closest("button"); if (b) d.close(b.value); }; d.onclose = () => r(d.returnValue === "y"); });
   const fail = (e, retry) => { if (!IW.loggedIn()) return login(e.message); main.innerHTML = `<div class="panel empty">${ic("info")}<p>${esc(e.message)}</p><button class="btn">Cuba lagi</button></div>`; main.querySelector("button").onclick = retry; };
   $("#view").innerHTML = ic("open"); $("#out").innerHTML = ic("exit");
-  $("#tabs").innerHTML = [["stats", "chart", "Statistik"], ["apps", "grid", "App"], ["settings", "gear", "Tetapan"]].map(([t, i, n]) => `<button role="tab" data-t="${t}">${ic(i)}${n}</button>`).join("");
+  $("#tabs").innerHTML = [["stats", "chart", "Statistik"], ["apps", "grid", "App"], ["asks", "bulb", "Cadangan"], ["settings", "gear", "Tetapan"]].map(([t, i, n]) => `<button role="tab" data-t="${t}">${ic(i)}${n}<i hidden></i></button>`).join("");
+  const count = () => { const n = D.requests.filter(r => r.status === "menunggu").length, i = $("#tabs [data-t=asks] i"); i.textContent = n; i.hidden = !n; };
+  // Link rosak, kecuali yang admin sudah sahkan okay
+  const broken = a => { const k = D.links[a.id]; return k && k.state === "rosak" && k.url === a.link && a.link_ok !== a.link ? k : null; };
 
   function login(msg) {
     $("#tabs").hidden = $("#out").hidden = true;
@@ -34,16 +38,16 @@
   async function start() {
     if (!IW.loggedIn()) return login();
     $("#tabs").hidden = false; $("#out").hidden = !IW.remote; main.innerHTML = `<p class="soft" style="padding:20px 0">Memuatkan…</p>`;
-    try { D = await IW.load(true); go(tab); } catch (e) { fail(e, start); }
+    try { D = await IW.load(true); D.links = D.links || {}; D.requests = D.requests || []; count(); go(tab); } catch (e) { fail(e, start); }
   }
   function go(t) {
     tab = t; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
-    ({ stats, apps, settings })[t](); scrollTo(0, 0);
+    ({ stats, apps, asks, settings })[t](); scrollTo(0, 0);
   }
 
   /* ---------- Statistik ---------- */
   const ACT = { copy: "Salin kod", link: "Buka link app", detail: "Buka butiran app", video_youtube: "Tonton di YouTube", video_tiktok: "Tonton di TikTok", share: "Kongsi app", youtube: "Profil YouTube", tiktok: "Profil TikTok", telegram: "Telegram", whatsapp: "WhatsApp" };
-  const PLACE = { featured: "Pemilih app (atas)", list: "Senarai app", detail: "Dalam butiran app", header: "Menu atas" };
+  const PLACE = { featured: "Pemilih app (atas)", list: "Senarai app", detail: "Dalam butiran app", header: "Menu atas", search: "Carian video" };
   const SRC = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", threads: "Threads", telegram: "Telegram", whatsapp: "WhatsApp", carian: "Carian Google dan lain-lain", "laman lain": "Laman web lain", terus: "Terus atau tidak diketahui" };
   const ICON = { "Salin kod": "copy", "Buka link app": "link", "Buka butiran app": "eye", "Tonton di YouTube": "play", "Tonton di TikTok": "play", "Kongsi app": "share", "Profil YouTube": "@youtube", "Profil TikTok": "@tiktok", "YouTube": "@youtube", "TikTok": "@tiktok", "Telegram": "chat", "WhatsApp": "chat", "Pemilih app (atas)": "star", "Senarai app": "list", "Dalam butiran app": "eye", "Menu atas": "grid", "Carian Google dan lain-lain": "search", "Terus atau tidak diketahui": "link", "Android": "phone", "iPhone / iPad": "phone" };
   const mark = (k, d) => { const i = ICON[k] || d; return i[0] === "@" ? brand(i.slice(1)) : ic(i); };
@@ -99,18 +103,23 @@
 
   /* ---------- App ---------- */
   function apps() {
-    main.innerHTML = demo + `<div class="row" style="justify-content:space-between"><h1>${D.apps.length} app</h1><button class="btn" id="new">${ic("plus")}Tambah app</button></div>
+    const bad = D.apps.filter(broken), done = Object.values(D.links).map(k => Date.parse(k.checked_at)).filter(Boolean), when = done.length ? new Date(Math.max(...done)).toLocaleString("ms-MY", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
+    main.innerHTML = demo + (sorting ? "" : `<div class="health${bad.length ? " bad" : ""}">${ic(bad.length ? "warn" : "check")}<span><b>${bad.length ? bad.length + " link mungkin rosak" : done.length ? "Tiada link rosak dijumpai" : "Link belum disemak"}</b><small>${when ? "Disemak " + when : ""}</small></span><button class="btn pale" id="chk">${ic("link")}Semak</button></div>`) + `<div class="row" style="justify-content:space-between"><h1>${D.apps.length} app</h1><button class="btn" id="new">${ic("plus")}Tambah app</button></div>
       <div class="tools"><label class="find">${ic("search")}<input id="q" type="search" placeholder="Cari app" aria-label="Cari app" value="${esc(find)}"${sorting ? " disabled" : ""}></label><button class="btn ${sorting ? "on" : "pale"}" id="sort">${ic(sorting ? "check" : "sort")}${sorting ? "Siap" : "Susun"}</button></div><ul class="list"></ul>`;
     const rows = () => {
       main.querySelector(".list").innerHTML = D.apps.map((a, i) => { if (!sorting && find && !(a.name + " " + a.category + " " + a.code).toLowerCase().includes(find.toLowerCase())) return ""; const n = esc(a.name);
-        const tags = [a.featured && ["star", "Tunjuk dahulu"], IW.expired(a) && ["info", "Promosi tamat"], !a.published && ["eyeoff", "Disembunyikan"], a.vids ? ["play", a.vids.total + " video"] : a.playlist && ["play", "Playlist sedang dibaca"]].filter(Boolean);
-        return `<li class="${a.published ? "" : "off"}" style="${vars(a)}">${IW.logo(a)}<button class="t" data-e="${i}"><b>${n}</b><span>${esc(a.code || a.reward || "Tiada kod")}</span>${tags.length ? `<span class="tags">${tags.map(([k, t]) => `<em>${ic(k)}${esc(t)}</em>`).join("")}</span>` : ""}</button><span class="act">${sorting
+        const k = broken(a), tags = [k && ["warn", k.note, 1], IW.soon(a) && ["clock", IW.soon(a), 1], a.featured && ["star", "Tunjuk dahulu"], IW.expired(a) && ["info", "Promosi tamat"], !a.published && ["eyeoff", "Disembunyikan"], a.vids ? ["play", a.vids.total + " video"] : a.playlist && ["play", "Playlist sedang dibaca"]].filter(Boolean);
+        return `<li class="${a.published ? "" : "off"}" style="${vars(a)}">${IW.logo(a)}<button class="t" data-e="${i}"><b>${n}</b><span>${esc(a.code || a.reward || "Tiada kod")}</span>${tags.length ? `<span class="tags">${tags.map(([k, t, w]) => `<em${w ? ` class="w"` : ""}>${ic(k)}${esc(t)}</em>`).join("")}</span>` : ""}</button><span class="act">${sorting
           ? `<button class="ico" data-u="${i}" aria-label="Naikkan ${n}"${i ? "" : " disabled"}>${ic("up")}</button><button class="ico" data-n="${i}" aria-label="Turunkan ${n}"${i < D.apps.length - 1 ? "" : " disabled"}>${ic("down")}</button>`
           : `<button class="ico" data-p="${i}" aria-label="${a.published ? "Sembunyikan" : "Tunjukkan"} ${n}">${ic(a.published ? "eye" : "eyeoff")}</button><button class="ico" data-e="${i}" aria-label="Edit ${n}">${ic("edit")}</button>`}</span></li>`; }).join("")
         || `<li style="--c:#fff;border:0" class="empty">${ic("search")}<span>${D.apps.length ? "Tiada app yang sepadan." : "Belum ada app. Tekan “Tambah app” untuk mula."}</span></li>`;
     };
     rows();
     $("#new").onclick = () => edit(null); $("#q").oninput = e => { find = e.target.value.trim(); rows(); };
+    if ($("#chk")) $("#chk").onclick = async e => {
+      const b = e.currentTarget; b.disabled = true; b.innerHTML = "Menyemak…";
+      try { D.links = await IW.checkLinks(); if (tab === "apps") apps(); toast("Semakan link siap"); } catch (x) { toast(x.message, true); if (tab === "apps") apps(); }
+    };
     $("#sort").onclick = () => { sorting = !sorting; find = ""; apps(); };
     main.querySelector(".list").onclick = async e => {
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
@@ -134,7 +143,7 @@
         <label>Ganjaran<small>Keluar di bawah nama app, contohnya RM10 percuma</small><input name="reward" value="${v("reward")}" maxlength="90"></label>
         <div class="two"><label>Kod referral<small>Kosongkan jika tiada kod</small>${pre(ic("copy"), `<input name="code" value="${v("code")}" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false">`)}</label>
         <label>Kategori<small>Contohnya Bank, Crypto, Travel</small><input name="category" value="${v("category")}" maxlength="24" list="cl"></label></div><datalist id="cl">${[...new Set(D.apps.map(x => x.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
-        <label>Link app${pre(ic("link"), `<input name="link" type="url" inputmode="url" value="${v("link")}" placeholder="https://">`)}</label>
+        <label>Link app${pre(ic("link"), `<input name="link" type="url" inputmode="url" value="${v("link")}" placeholder="https://">`)}</label>${app && broken(app) ? `<div class="info" style="margin:12px 0 0">${ic("warn")}<span><b>${esc(broken(app).note)}.</b> Cuba buka link ini di telefon anda. Jika ia berfungsi, sahkan supaya amaran hilang.<br><span class="row" style="margin-top:10px"><a class="btn pale" href="${esc(IW.url(app.link))}" target="_blank" rel="noopener">${ic("open")}Buka link</a><button type="button" class="btn pale" id="okay">${ic("check")}Link ini okay</button></span></span></div>` : ""}
         <label>Teks butang link<input name="cta" value="${v("cta")}" maxlength="18"></label></section>
       <section class="panel"><h2>${ic("img")}Rupa tiket</h2>
         <div class="lab">Logo<small>PNG atau JPG segi empat sama</small><div class="row" style="margin-top:9px"><button type="button" class="btn pale" id="pick">${ic("img")}Pilih gambar</button><button type="button" class="ico" id="nopic" aria-label="Buang logo">${ic("trash")}</button><input type="file" id="file" accept="image/*" hidden></div></div>
@@ -173,6 +182,7 @@
       } catch (x) { err.textContent = "Gambar ini tidak dapat dibaca. Cuba fail PNG atau JPG."; }
       e.target.value = "";
     };
+    if ($("#okay")) $("#okay").onclick = async e => { const o = app.link_ok; app.link_ok = app.link; a.link_ok = app.link; try { await IW.saveApp(app); main.querySelector(".info:has(#okay)").remove(); toast("Amaran link dibuang"); } catch (x) { app.link_ok = o; toast(x.message, true); } };
     $("#back").onclick = $("#cancel").onclick = () => go("apps");
     if (app) $("#del").onclick = async () => {
       if (!await ask(`Buang ${app.name}? App ini akan hilang dari laman dan tidak boleh dikembalikan.`, "Buang app")) return;
@@ -193,6 +203,22 @@
       const b = f.querySelector(".save .btn"); b.disabled = true; err.textContent = "";
       if (IW.listId(n.playlist) !== IW.listId(a.playlist)) delete n.vids;
       try { await IW.saveApp(n); if (!n.vids && n.playlist) IW.syncVideos().catch(() => {}); const i = D.apps.indexOf(app); i < 0 ? D.apps.push(n) : (D.apps[i] = n); go("apps"); toast("App disimpan"); } catch (x) { err.textContent = x.message; toast(x.message, true); b.disabled = false; }
+    };
+  }
+
+  /* ---------- Cadangan app ---------- */
+  function asks() {
+    const g = [["menunggu", "Menunggu semakan", "clock"], ["tunjuk", "Boleh diundi di laman", "vote"], ["siap", "Sudah siap", "check"]], R = D.requests;
+    main.innerHTML = demo + `<h1>Cadangan app</h1><p class="soft" style="margin-top:4px">Penonton nampak cadangan hanya selepas anda luluskan.</p>` + (R.length ? g.map(([s, t, i]) => { const l = R.filter(r => r.status === s).sort((a, b) => b.votes - a.votes); return l.length ? `<section class="panel"><h2>${ic(i)}${t}</h2><ul class="asks">${l.map(r => `<li><b class="n">${num(+r.votes)}<small>undi</small></b><span>${esc(r.name)}</span><span class="act">${s === "menunggu" ? `<button class="key" data-s="tunjuk" data-i="${+r.id}" aria-label="Luluskan ${esc(r.name)}">${ic("check")}</button>` : ""}${s === "tunjuk" ? `<button class="key" data-add="${esc(r.name)}" aria-label="Tambah ${esc(r.name)} sebagai app">${ic("plus")}</button><button class="key" data-s="siap" data-i="${+r.id}" aria-label="Tandakan ${esc(r.name)} siap">${ic("check")}</button>` : ""}<button class="ico" data-del="${+r.id}" aria-label="Buang ${esc(r.name)}">${ic("trash")}</button></span></li>`).join("")}</ul></section>` : ""; }).join("") : `<div class="panel empty">${ic("bulb")}<p>Belum ada cadangan. Cadangan penonton dari bahagian “Tak jumpa app?” akan masuk di sini.</p></div>`);
+    main.onclick = async e => {
+      if (tab !== "asks") return; const b = e.target.closest("[data-s],[data-del],[data-add]"); if (!b) return; const d = b.dataset;
+      if (d.add) { tab = "apps"; document.querySelectorAll("#tabs button").forEach(x => x.setAttribute("aria-selected", x.dataset.t === "apps")); edit(null); $("#f").elements.name.value = d.add; $("#f").oninput(); return; }
+      const r = R.find(x => x.id === +(d.i ?? d.del));
+      try {
+        if (d.s) { await IW.setRequest(r.id, d.s); r.status = d.s; toast(d.s === "tunjuk" ? r.name + " kini boleh diundi" : r.name + " ditandakan siap"); }
+        else { if (!await ask(`Buang cadangan ${r.name}? Undiannya turut dipadam.`, "Buang")) return; await IW.removeRequest(r.id); D.requests = R.filter(x => x !== r); toast("Cadangan dibuang"); }
+        count(); asks();
+      } catch (x) { toast(x.message, true); }
     };
   }
 

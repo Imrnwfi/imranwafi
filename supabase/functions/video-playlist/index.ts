@@ -17,7 +17,8 @@ async function read(list: string) {
   }).filter((v) => v !== null);
   if (!all.length) throw new Error("tiada video dijumpai");
   all.sort((x, y) => x.a - y.a || y.n - x.n); // terbaru dahulu
-  return { total: all.length, data: all.slice(0, 8).map(({ n: _n, ...v }) => v) };
+  const titles = all.map(({ n: _n, ...v }) => v); // semua tajuk, untuk carian
+  return { total: titles.length, data: titles.slice(0, 8), titles };
 }
 
 Deno.serve(async (req) => {

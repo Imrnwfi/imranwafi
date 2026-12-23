@@ -102,3 +102,5 @@ revoke all on public.videos from anon, authenticated;
 grant select on public.videos to anon, authenticated;
 grant select, insert, update, delete on public.videos to service_role;
 grant select on public.apps to service_role;
+
+-- Semakan link, cadangan app dan tajuk video untuk carian: lihat supabase/tambahan.sql

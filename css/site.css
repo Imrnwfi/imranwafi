@@ -133,6 +133,24 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 :is(.fold,.in) h3{font-size:17px;font-weight:700;margin:14px 0 4px}
 :is(.fold,.in) :is(ul,ol){padding-left:21px}:is(.fold,.in) li+li{margin-top:4px}
 .fold .body>h3:first-child{margin-top:4px}
+.badge.soon{background:#FFC93C;color:#11164A}.big .badge.soon{background:#FFC93C;color:#11164A}
+/* Hasil carian video */
+#vids{padding-top:26px}.vlist{display:grid;gap:10px;margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.vlist a{display:flex;gap:12px;align-items:center;background:#fff;color:var(--ink);border-radius:14px;padding:9px;text-decoration:none;line-height:1.22}
+.vlist .pic{flex:none;width:128px;margin:0}.vlist b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:16px}.vlist small{display:block;font-size:14px;color:var(--soft);margin-top:3px}
+
+/* Cadangan app */
+#ask{margin-top:44px;max-width:560px}#ask>p{color:var(--dim);margin-top:6px}
+#ask form{display:flex;gap:10px;margin-top:14px}
+#ask input{flex:1;min-width:0;height:50px;border-radius:12px;border:2px solid var(--edge);background:var(--field);padding:0 15px;font-size:17px;color:var(--fg)}#ask input::placeholder{color:var(--dim);opacity:1}
+#ask form button{background:var(--fg);color:var(--bg);font-weight:700;padding:0 20px;border-radius:12px;box-shadow:0 4px 0 var(--key);transition:transform .1s,box-shadow .1s;height:50px}#ask form button:active{transform:translateY(4px);box-shadow:none}#ask button:disabled{cursor:default}
+#ask-msg:not(:empty){color:var(--fg)!important;font-weight:600;margin-top:14px!important}
+#wish{list-style:none;padding:0;margin-top:18px;display:grid;gap:9px}
+#wish li{display:flex;align-items:center;gap:13px;font-weight:600;font-size:18px;overflow-wrap:anywhere}
+#wish button{flex:none;min-width:74px;height:44px;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:12px;background:var(--field);color:var(--fg);font-weight:700;box-shadow:0 4px 0 var(--key);transition:transform .1s,box-shadow .1s;margin-bottom:4px}
+#wish button:active,#wish [aria-pressed=true]{transform:translateY(4px);box-shadow:none}#wish [aria-pressed=true]{background:var(--mark);color:var(--bg)}
+#wish svg{width:20px;height:20px}
+
 /* Video playlist */
 .reel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:8px -18px 0;padding:2px 18px 6px;scroll-padding-left:18px}
 .reel::-webkit-scrollbar{display:none}
@@ -161,7 +179,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 .note{grid-column:1/-1;padding:28px 0;font-size:19px;max-width:32em}
 .note button{font-weight:700;text-decoration:underline;padding:6px 0}
 footer{padding-block:52px 44px;font-size:15px;color:var(--dim)}
-footer p{max-width:62ch}footer p+p{margin-top:10px}
+footer p{max-width:62ch}
 
 #sheet{border:0;padding:0;color:var(--ink);background:#fff;width:min(100%,520px);max-width:none;max-height:88dvh;margin:auto auto 0;border-radius:22px 22px 0 0;overscroll-behavior:contain}
 #sheet::backdrop{background:#0b0f3fb8}
@@ -174,3 +192,5 @@ footer p{max-width:62ch}footer p+p{margin-top:10px}
 .in .stub{-webkit-mask:none;mask:none;border-radius:14px;margin-top:18px}
 @media(min-width:640px){#sheet{margin:auto;border-radius:22px}h1{padding:30px 0 40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+footer:has(#disclosure:empty){padding-block:30px 0}
+#cats[hidden]{display:none}
