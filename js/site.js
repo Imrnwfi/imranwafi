@@ -217,17 +217,10 @@
   /* Collab: e-mel sahaja */
   const mail = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(s.email || "") ? s.email : "";
   if (mail) {
-    const D = new URLSearchParams(location.search).get("c") || "1", to = `href="mailto:${esc(mail)}?subject=Collab" data-a="collab" data-p="collab"`, at = esc(mail).replace("@", "<wbr>@"), cp = `<button class="cp" aria-label="Salin e-mel">${COPY}</button>`;
-    const pic = logo ? `<img src="${esc(logo)}" alt="" width="64" height="64">` : "";
-    $("#collab").className = "c" + D;
-    const cw = `<button class="cp w">${COPY}Salin e-mel</button>`;
-    $("#collab").innerHTML = {
-      1: `<div class="wrap"><h2>Kerjasama</h2><div><a class="em" ${to}>${at}</a>${cw}</div></div>`,
-      2: `<div class="wrap">${pic}<h2>Imran Wafi</h2><p>Untuk kerjasama dan urusan perniagaan</p><a class="em" ${to}>${at}</a>${cw}</div>`,
-      3: `<div class="wrap"><div><h2>Kerjasama perniagaan</h2><a class="em" ${to}>${at}</a></div><div class="bt"><a class="mainb" ${to}>Hantar e-mel</a>${cw}</div></div>`
-    }[D];
+    const to = `href="mailto:${esc(mail)}?subject=${encodeURIComponent("Iklankan platform")}" data-a="collab" data-p="collab"`;
+    $("#collab").innerHTML = `<div class="wrap"><div><h2>Iklankan platform anda</h2><a class="em" ${to}>${esc(mail)}</a></div><button class="cp" aria-label="Salin e-mel">${COPY}</button><a class="mainb" ${to}>E-mel</a></div>`;
     $("#collab").hidden = false;
-    $("#collab .cp").onclick = async e => { const b = e.currentTarget, ok = await copy(mail); const w = b.classList.contains("w"); b.innerHTML = (ok ? tick : COPY) + (w ? (ok ? "E-mel disalin" : "Salin e-mel") : ""); b.classList.toggle("yes", ok); $("#live").textContent = ok ? "E-mel disalin" : ""; setTimeout(() => { b.innerHTML = COPY + (w ? "Salin e-mel" : ""); b.classList.remove("yes"); }, 2000); };
+    $("#collab .cp").onclick = async e => { const b = e.currentTarget, ok = await copy(mail); b.innerHTML = ok ? tick : COPY; b.classList.toggle("yes", ok); $("#live").textContent = ok ? "E-mel disalin" : ""; setTimeout(() => { b.innerHTML = COPY; b.classList.remove("yes"); }, 2000); };
   }
 
   /* Butiran app. Link terus: …/#id-app */
