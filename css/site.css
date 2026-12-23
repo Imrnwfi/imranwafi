@@ -241,7 +241,7 @@ footer:has(#disclosure:empty){padding-block:30px 0}
 @media(max-width:374px){.go{font-size:15px;padding:13px 12px}.stub{gap:8px;padding-left:14px}.big .stub{padding-left:16px}.code b{font-size:19px}.code.long b{font-size:15px}#me [data-n]{gap:6px;padding-inline:6px}#me .odo{font-size:17px}#me small{font-size:13px}#pasang div{min-width:150px}}
 
 /* Kepala: warna daripada logo IW, biru malam dengan cahaya teal dari kanan atas */
-#hero{color:#fff;--fg:#fff;--dim:#BBD6E4;--ring:#fff;--mark:#5BE4EA;--base:#04204A;background:radial-gradient(110% 80% at 104% -6%,#0B9A9C 0,#07608C 32%,#04204A00 70%) 0 0/100% calc(100% - 80px) no-repeat,linear-gradient(var(--base),var(--base)) 0 0/100% calc(100% - 80px) no-repeat}
+#hero{color:#fff;--fg:#fff;--dim:#BBD6E4;--ring:#fff;--mark:#5BE4EA;--base:#04204A;background:radial-gradient(110% 80% at 104% -6%,#0B9A9C 0,#07608C 32%,#04204A00 70%) 0 0/100% calc(100% - 64px) no-repeat,linear-gradient(var(--base),var(--base)) 0 0/100% calc(100% - 64px) no-repeat}
 [data-theme=gelap] #hero{--base:#061C38}
 #chosen .stub{height:80px;padding-block:0}
 #hero #ava .ava{width:54px;height:54px;border-color:#5BE4EA}#hero .brand{font-size:24px}
@@ -302,3 +302,9 @@ main.wrap{padding-top:34px}
 #theme{border-radius:10px;padding:3px}#theme button{position:relative;width:35px;height:32px;border-radius:7px;padding:0}#theme svg{width:17px;height:17px}
 #share::before,#theme button::before{content:"";position:absolute;inset:-6px -3px}#theme button::before{inset:-7px 0}
 @media(max-width:374px){#theme button{width:34px}#share{width:36px}}
+/* Kad pilihan lebih padat */
+#chosen{max-width:480px}#chosen .stub{height:64px;padding-inline:16px 12px}
+.big .body{padding:12px 16px 6px;border-radius:16px 16px 0 0}.big .nm b{font-size:16px}.big .nm{font-size:14px}
+.big .reward{font-size:clamp(21px,5.7vw,25px);margin-top:3px}.big .more{font-size:14px;padding:8px 0 10px}
+.big .code b{font-size:18px}.big .code.long b{font-size:15px}.big .code span{font-size:13px}
+.big .go{font-size:15px;padding:0 15px;height:40px;display:grid;place-items:center;border-radius:10px;box-shadow:0 3px 0 color-mix(in srgb,var(--c) 55%,#000)}
