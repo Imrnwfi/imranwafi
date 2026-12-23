@@ -183,7 +183,7 @@
     hex: c => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : "#FFC93C"),
     // Warna app yang hampir sama dengan latar dicerahkan supaya tiket tidak hilang
     tint(c) {
-      c = IW.hex(c); const v = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), p = v(c), g = v(document.documentElement.dataset.theme === "gelap" ? "#073349" : "#DCE4FF");
+      c = IW.hex(c); const v = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), p = v(c), g = v(document.documentElement.dataset.theme === "gelap" ? "#061C38" : "#E9F1F4");
       if (Math.hypot(p[0] - g[0], p[1] - g[1], p[2] - g[2]) > 95) return c;
       const [r, y, b] = p.map(x => x / 255), hi = Math.max(r, y, b), lo = Math.min(r, y, b), d = hi - lo, l = (hi + lo) / 2;
       const h = !d ? 0 : hi === r ? ((y - b) / d + 6) % 6 : hi === y ? (b - r) / d + 2 : (r - y) / d + 4, sat = d ? Math.min(.85, d / (1 - Math.abs(2 * l - 1))) : 0;
