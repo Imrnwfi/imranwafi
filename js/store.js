@@ -1,0 +1,142 @@
+// Lapisan data. Dua mod dengan fungsi yang sama: Supabase (sebenar) dan pelayar (cubaan).
+(function () {
+  const C = window.IW_CONFIG || {}, remote = !!(C.url && C.key), base = (C.url || "").replace(/\/+$/, "");
+  const mem = {};
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem("iw_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : d; } },
+    set(k, v) { mem[k] = v; try { localStorage.setItem("iw_" + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+    del(k) { delete mem[k]; try { localStorage.removeItem("iw_" + k); } catch (e) {} }
+  };
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  const day = t => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit" }).format(t);
+  const lastDays = n => Array.from({ length: n }, (_, i) => day(Date.now() - (n - 1 - i) * 864e5));
+
+  /* ---------- Supabase ---------- */
+  const errMsg = async r => {
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    const m = j.msg || j.message || j.error_description || "";
+    if (/invalid login/i.test(m)) return "E-mel atau kata laluan salah.";
+    if (/email not confirmed/i.test(m)) return "E-mel belum disahkan. Sahkan pengguna itu dalam Supabase.";
+    if (r.status === 401 || r.status === 403) return "Akaun ini tiada kebenaran, atau sesi sudah tamat. Log masuk semula.";
+    return m || "Pelayan tidak menjawab (kod " + r.status + "). Cuba lagi.";
+  };
+  async function token() {
+    const s = ls.get("session"); if (!s) return null;
+    if (s.exp > Date.now() + 60e3) return s.at;
+    const r = await fetch(base + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: C.key, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: s.rt }) });
+    if (!r.ok) { if (r.status < 500) ls.del("session"); return null; }
+    return keep(await r.json());
+  }
+  let refreshing = null;
+  const getToken = () => refreshing || (refreshing = token().finally(() => { refreshing = null; }));
+  function keep(j) { ls.set("session", { at: j.access_token, rt: j.refresh_token, exp: Date.now() + j.expires_in * 1000 }); return j.access_token; }
+  async function api(path, o = {}) {
+    const h = { apikey: C.key, "Content-Type": "application/json", ...(o.headers || {}) };
+    if (o.auth) { const t = await getToken(); if (!t) throw new Error("Sesi sudah tamat. Log masuk semula."); h.Authorization = "Bearer " + t; }
+    const r = await fetch(base + "/rest/v1/" + path, { method: o.method || "GET", headers: h, body: o.body ? JSON.stringify(o.body) : undefined, keepalive: !!o.keepalive, signal: o.signal });
+    if (!r.ok) throw new Error(await errMsg(r));
+    const t = await r.text(); return t ? JSON.parse(t) : null;
+  }
+  const toRow = (a, sort) => { const { id, published, sort: s, ...data } = a; return { id, published: !!published, sort: sort ?? s ?? 0, data }; };
+  const fromRow = r => ({ ...r.data, id: r.id, published: r.published, sort: r.sort });
+
+  const R = {
+    async load(admin) {
+      const o = admin ? { auth: true } : { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined };
+      const [a, s] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o)]);
+      return { apps: a.map(fromRow), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) } };
+    },
+    async saveApp(a) { await api("apps", { method: "POST", auth: true, headers: { Prefer: "resolution=merge-duplicates" }, body: toRow(a) }); },
+    async removeApp(id) {
+      const r = await api("apps?id=eq." + encodeURIComponent(id), { method: "DELETE", auth: true, headers: { Prefer: "return=representation" } });
+      if (!r || !r.length) throw new Error("App tidak dapat dibuang. Log masuk semula dan cuba lagi.");
+    },
+    async reorder(list) { await api("apps", { method: "POST", auth: true, headers: { Prefer: "resolution=merge-duplicates" }, body: list.map((a, i) => toRow(a, i)) }); },
+    async saveSettings(d) { await api("settings", { method: "POST", auth: true, headers: { Prefer: "resolution=merge-duplicates" }, body: { id: 1, data: d } }); },
+    send(e) { return api("rpc/track", { method: "POST", keepalive: true, body: { e } }); },
+    stats: n => api("rpc/stats", { method: "POST", auth: true, body: { days: n } }),
+    async login(email, password) {
+      const r = await fetch(base + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: C.key, "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+      if (!r.ok) throw new Error(await errMsg(r));
+      keep(await r.json());
+      let ok; try { ok = await api("rpc/is_admin", { method: "POST", auth: true, body: {} }); } catch (e) { ls.del("session"); throw e; }
+      if (!ok) { ls.del("session"); throw new Error("Akaun ini bukan admin laman ini."); }
+    },
+    logout() { ls.del("session"); },
+    loggedIn: () => !!ls.get("session")
+  };
+
+  /* ---------- Mod cubaan ---------- */
+  const db = () => ls.get("demo") || JSON.parse(JSON.stringify(IW_SEED));
+  const put = d => { if (!ls.set("demo", d)) throw new Error("Storan pelayar penuh atau disekat. Cuba logo yang lebih kecil."); };
+  const L = {
+    async load(admin) { const d = db(); d.settings = { ...IW_SEED.settings, ...d.settings }; if (!admin) d.apps = d.apps.filter(a => a.published); return d; },
+    async saveApp(a) { const d = db(), i = d.apps.findIndex(x => x.id === a.id); i < 0 ? d.apps.push(a) : (d.apps[i] = a); put(d); },
+    async removeApp(id) { const d = db(); d.apps = d.apps.filter(a => a.id !== id); put(d); },
+    async reorder(list) { const d = db(); d.apps = list; put(d); },
+    async saveSettings(s) { const d = db(); d.settings = s; put(d); },
+    async send(e) { const v = ls.get("events", []); v.push({ ...e, t: Date.now() }); ls.set("events", v.slice(-5000)); },
+    async stats(n) {
+      const ds = lastDays(2 * n), cur = new Set(ds.slice(n)), prev = new Set(ds.slice(0, n)), g = {}, vis = new Set(); let prev_clicks = 0;
+      for (const e of ls.get("events", [])) {
+        const d = day(e.t);
+        if (prev.has(d) && e.action !== "view") prev_clicks++;
+        if (!cur.has(d)) continue;
+        vis.add(e.visitor);
+        const k = [d, e.action, e.app, e.place, e.source, e.device].join("|");
+        (g[k] = g[k] || { d, action: e.action, app: e.app, place: e.place, source: e.source, device: e.device, country: null, n: 0 }).n++;
+      }
+      return { rows: Object.values(g), visitors: vis.size, prev_clicks };
+    },
+    async login() {}, logout() {}, loggedIn: () => true
+  };
+  const S = remote ? R : L;
+
+  /* ---------- Pengesanan klik ---------- */
+  function source() {
+    let s = null; try { s = sessionStorage.getItem("iw_src"); } catch (e) {}
+    const q = new URLSearchParams(location.search).get("dari");
+    if (s && !q) return s;
+    const ref = document.referrer, ua = navigator.userAgent;
+    let host = ""; try { host = new URL(ref).hostname; } catch (e) {}
+    const known = { yt: "youtube", youtube: "youtube", tt: "tiktok", tiktok: "tiktok", ig: "instagram", instagram: "instagram", fb: "facebook", facebook: "facebook", threads: "threads", tg: "telegram", telegram: "telegram", wa: "whatsapp", whatsapp: "whatsapp" };
+    const at = d => host === d || host.endsWith("." + d);
+    s = (q && known[q.toLowerCase()]) ||
+      (at("youtube.com") || at("youtu.be") ? "youtube" : at("tiktok.com") || /musical_ly|BytedanceWebview|trill_/i.test(ua) ? "tiktok" :
+       at("instagram.com") || /Instagram/.test(ua) ? "instagram" : at("facebook.com") || /FBAN|FBAV/.test(ua) ? "facebook" :
+       at("threads.net") || at("threads.com") ? "threads" : at("t.me") || at("telegram.org") ? "telegram" :
+       /(^|\.)(google|bing|duckduckgo|yahoo)\./.test(host) ? "carian" : host && host !== location.hostname ? "laman lain" : "terus");
+    try { sessionStorage.setItem("iw_src", s); } catch (e) {}
+    return s;
+  }
+  function track(action, app, place) {
+    if (remote && R.loggedIn()) return;            // klik admin sendiri tidak dikira
+    let v = ls.get("visitor"); if (!v) { v = uid(); ls.set("visitor", v); }
+    const ua = navigator.userAgent;
+    const device = /iPhone|iPad|iPod/.test(ua) ? "iPhone / iPad" : /Android/.test(ua) ? "Android" : "Komputer";
+    S.send({ action, app: app || null, place: place || null, source: source(), device, visitor: v }).catch(() => {});
+  }
+
+  window.IW = {
+    ...S, remote, track, lastDays, ls,
+    async loadPublic() {
+      if (!remote) return S.load();
+      try { const d = await R.load(); ls.set("cache", d); return d; }
+      catch (e) { const c = ls.get("cache"); if (c) return c; return { settings: IW_SEED.settings, apps: [], failed: true }; }
+    },
+    esc: s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
+    url: u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch (e) { return ""; } },
+    img: s => (/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s || "") ? s : IW.url(s)),
+    hex: c => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : "#FFC93C"),
+    // Warna app yang hampir sama dengan latar biru dicerahkan supaya tiket tidak hilang
+    tint(c) { c = IW.hex(c); const v = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), p = v(c), b = v("#2B3BE5");
+      return Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]) > 95 ? c : "#" + p.map(x => Math.round(x + (255 - x) * .62).toString(16).padStart(2, "0")).join(""); },
+    ink(c) {  // pilih warna teks yang paling jelas di atas warna app
+      const L = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+      const l = L(IW.hex(c)), d = L("#11164A"); return 1.05 / (l + .05) > (l + .05) / (d + .05) ? "#FFFFFF" : "#11164A";
+    },
+    logo: a => { const i = IW.img(a.icon); return i ? `<img class="logo" src="${IW.esc(i)}" alt="" width="56" height="56">` : `<span class="logo" aria-hidden="true">${IW.esc((a.name || "?").trim()[0].toUpperCase())}</span>`; },
+    expired: a => !!a.expires && a.expires < day(Date.now()),
+    date: s => new Date(s + "T00:00:00").toLocaleDateString("ms-MY", { day: "numeric", month: "short", year: "numeric" })
+  };
+})();

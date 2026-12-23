@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Admin ImranWafi</title>
+<meta name="theme-color" content="#2B3BE5">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="admin.html">ImranWafi</a><span><a href="index.html">Lihat laman</a><button id="out" hidden>Log keluar</button></span></div>
+<div class="wrap" id="tabs" role="tablist" hidden>
+  <button role="tab" data-t="stats">Statistik</button><button role="tab" data-t="apps">App</button><button role="tab" data-t="settings">Tetapan</button>
+</div></header>
+<main class="wrap" id="main"></main>
+<dialog id="ask"><p></p><div class="row"><button class="btn danger" value="y">Buang</button><button class="btn ghost" value="n">Batal</button></div></dialog>
+<div id="toast" role="status"></div>
+<script src="js/config.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/store.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
