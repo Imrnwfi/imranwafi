@@ -123,7 +123,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 .tab svg{transition:transform .22s}
 .on .row button{background:#fff;border-radius:16px 16px 0 0;-webkit-mask:none;mask:none}
 .on .tab{color:var(--ink)}.on .tab svg{transform:rotate(180deg)}
-.fold{margin-top:-1px;display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .24s ease-out,visibility .24s}
+.fold{margin-top:-1px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .24s ease-out,visibility .24s}
 .fold>div{overflow:hidden;min-height:0}
 .on .fold{grid-template-rows:1fr;visibility:visible}
 .on .fold>div{overflow:clip;overflow-clip-margin:20px}
@@ -133,6 +133,17 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 :is(.fold,.in) h3{font-size:17px;font-weight:700;margin:14px 0 4px}
 :is(.fold,.in) :is(ul,ol){padding-left:21px}:is(.fold,.in) li+li{margin-top:4px}
 .fold .body>h3:first-child{margin-top:4px}
+/* Video playlist */
+.reel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:8px -18px 0;padding:2px 18px 6px;scroll-padding-left:18px}
+.reel::-webkit-scrollbar{display:none}
+.reel a{flex:none;width:172px;scroll-snap-align:start;text-decoration:none;color:var(--ink);line-height:1.22}
+.pic{position:relative;display:block;aspect-ratio:16/9;border-radius:11px;overflow:hidden;background:#DCE1F8;margin-bottom:7px}
+.pic img{display:block;width:100%;height:100%;object-fit:cover}
+.pic i{position:absolute;right:6px;bottom:6px;font-style:normal;font-size:13px;font-weight:600;background:#11164Ad9;color:#fff;border-radius:5px;padding:0 5px}.pic i:empty{display:none}
+.reel b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:15px}
+.reel small{display:block;font-size:14px;color:var(--soft);margin-top:2px}
+.reel .all{width:112px}.all .pic{aspect-ratio:auto;height:96.75px;display:grid;place-content:center;text-align:center;background:#EEF0FE;font-weight:700;font-size:16px}
+
 .links{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:10px}
 .links :is(a,button){font-weight:600;padding:9px 0;text-decoration:underline;text-underline-offset:3px}
 

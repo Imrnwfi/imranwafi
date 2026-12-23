@@ -62,9 +62,16 @@
   const meta = a => `<span class="meta">${esc(a.category)}</span>${badge(a)}`;
   const until = a => a.expires && !IW.expired(a) ? `Sah hingga ${esc(IW.date(a.expires))}` : "";
   const block = (t, tag, v) => v && v.length ? `<h3>${t}</h3><${tag}>${v.map(x => `<li>${esc(x)}</li>`).join("")}</${tag}>` : "";
+  /* Video daripada playlist YouTube app ini, terbaru dahulu */
+  const ago = d => d < 1 ? "hari ini" : d < 7 ? d + " hari lepas" : d < 30 ? Math.floor(d / 7) + " minggu lepas" : d < 365 ? Math.floor(d / 30) + " bulan lepas" : d < 9999 ? Math.floor(d / 365) + " tahun lepas" : "";
+  const reel = (a, p) => {
+    const l = a.vids && a.vids.data.filter(v => /^[\w-]{11}$/.test(v.id)), k = IW.listId(a.playlist); if (!l || !l.length || !k) return "";
+    const n = +a.vids.total || l.length, all = `https://www.youtube.com/playlist?list=${k}`;
+    return `<h3>Video tutorial</h3><div class="reel">${l.map(v => `<a href="https://www.youtube.com/watch?v=${v.id}&amp;list=${k}" target="_blank" rel="noopener" data-a="video_youtube" data-p="${p}"><span class="pic"><img src="${esc(IW.img(v.x) || `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`)}" alt="" width="320" height="180" loading="lazy"><i>${esc(v.d || "")}</i></span><b>${esc(v.t)}</b><small>${ago(+v.a)}</small></a>`).join("")}${n > l.length ? `<a class="all" href="${all}" target="_blank" rel="noopener" data-a="video_youtube" data-p="${p}"><span class="pic">Semua<br>${n} video</span></a>` : ""}</div>`;
+  };
   const more = (a, p) => {
     const v = (k, n) => url(a[k]) ? `<a href="${esc(url(a[k]))}" target="_blank" rel="noopener" data-a="video_${k}" data-p="${p}">Tonton di ${n}</a>` : "";
-    return `${block("Syarat", "ul", a.terms)}${block("Cara dapatkan ganjaran", "ol", a.steps)}${until(a) ? `<p class="meta">${until(a)}</p>` : ""}
+    return `${block("Syarat", "ul", a.terms)}${block("Cara dapatkan ganjaran", "ol", a.steps)}${reel(a, p)}${until(a) ? `<p class="meta">${until(a)}</p>` : ""}
       <div class="links">${v("youtube", "YouTube")}${v("tiktok", "TikTok")}<button data-a="share" data-p="${p}">Kongsi app ini</button></div>`;
   };
 
@@ -83,7 +90,7 @@
     rail.querySelectorAll("button").forEach((b, n) => b.setAttribute("aria-pressed", n === i));
     $("#prev").disabled = i === 0; $("#next").disabled = i === line.length - 1;
     $("#chosen").style.setProperty("--tip", IW.tint(a.color));
-    $("#chosen").innerHTML = `<article class="ticket big" data-id="${esc(a.id)}" data-v="${esc(a.id)}" style="${vars(a)}"><div class="body"><p class="nm"><b>${esc(a.name)}</b> ${meta(a)}</p><p class="reward">${esc(a.reward || a.name)}</p><button class="more" data-a="detail" data-p="featured">Cara dan syarat</button></div>${stub(a, "featured")}</article>`;
+    $("#chosen").innerHTML = `<article class="ticket big" data-id="${esc(a.id)}" data-v="${esc(a.id)}" style="${vars(a)}"><div class="body"><p class="nm"><b>${esc(a.name)}</b> ${meta(a)}</p><p class="reward">${esc(a.reward || a.name)}</p><button class="more" data-a="detail" data-p="featured">${a.vids && a.vids.total ? `Cara, syarat dan ${+a.vids.total} video` : "Cara dan syarat"}</button></div>${stub(a, "featured")}</article>`;
   }
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, step = () => rail.firstElementChild.offsetWidth;
   const slide = i => { i = Math.max(0, Math.min(line.length - 1, i)); choose(i); hold = i; rail.scrollTo({ left: i * step(), behavior: calm ? "auto" : "smooth" }); };

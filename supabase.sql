@@ -92,3 +92,13 @@ grant select, insert, update on public.social to service_role;
 grant select on public.settings to service_role;
 insert into public.social(id) values (1) on conflict (id) do nothing;
 -- Jadual setiap 15 minit: guna pg_cron dan pg_net untuk panggil fungsi kiraan-sosial (nama tugas: kiraan-sosial-harian).
+
+-- Video playlist setiap app. Diisi oleh supabase/functions/video-playlist (jadual setiap 20 minit).
+create table if not exists public.videos (app_id text primary key references public.apps(id) on delete cascade, list text not null, total int not null default 0, data jsonb not null default '[]', checked_at timestamptz not null default now());
+alter table public.videos enable row level security;
+drop policy if exists "baca video" on public.videos;
+create policy "baca video" on public.videos for select using (true);
+revoke all on public.videos from anon, authenticated;
+grant select on public.videos to anon, authenticated;
+grant select, insert, update, delete on public.videos to service_role;
+grant select on public.apps to service_role;

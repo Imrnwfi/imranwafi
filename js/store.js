@@ -37,17 +37,24 @@
     if (!r.ok) throw new Error(await errMsg(r));
     const t = await r.text(); return t ? JSON.parse(t) : null;
   }
-  const toRow = (a, sort) => { const { id, published, sort: s, ...data } = a; return { id, published: !!published, sort: sort ?? s ?? 0, data }; };
+  const toRow = (a, sort) => { const { id, published, sort: s, vids, ...data } = a; return { id, published: !!published, sort: sort ?? s ?? 0, data }; };
   const fromRow = r => ({ ...r.data, id: r.id, published: r.published, sort: r.sort });
 
   const R = {
     async load(admin) {
       const o = admin ? { auth: true } : { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined };
-      const [a, s, c] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o), admin ? [] : api("social?select=data,checked_at&id=eq.1", o).catch(() => [])]);
-      return { apps: a.map(fromRow), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) }, social: c[0] ? { ...c[0].data, at: c[0].checked_at } : {} };
+      const [a, s, c, v] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o), admin ? [] : api("social?select=data,checked_at&id=eq.1", o).catch(() => []), api("videos?select=app_id,list,total,data", o).catch(() => [])]);
+      const vids = new Map(v.map(x => [x.app_id, x]));
+      const join = x => { const w = vids.get(x.id); return w && w.list === IW.listId(x.playlist) ? { ...x, vids: { total: w.total, data: w.data } } : x; };
+      return { apps: a.map(fromRow).map(join), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) }, social: c[0] ? { ...c[0].data, at: c[0].checked_at } : {} };
     },
     async social() { const c = await api("social?select=youtube:data->youtube,tiktok:data->tiktok,at:checked_at&id=eq.1"); return c[0]; },
     async saveApp(a) { await api("apps", { method: "POST", auth: true, headers: { Prefer: "resolution=merge-duplicates" }, body: toRow(a) }); },
+    // Minta pelayan baca playlist sekarang, tanpa tunggu jadual
+    async syncVideos() {
+      const t = await getToken(); if (!t) return;
+      await fetch(base + "/functions/v1/video-playlist", { method: "POST", headers: { apikey: C.key, Authorization: "Bearer " + t } });
+    },
     async removeApp(id) {
       const r = await api("apps?id=eq." + encodeURIComponent(id), { method: "DELETE", auth: true, headers: { Prefer: "return=representation" } });
       if (!r || !r.length) throw new Error("App tidak dapat dibuang. Log masuk semula dan cuba lagi.");
@@ -71,7 +78,8 @@
   const db = () => ls.get("demo") || JSON.parse(JSON.stringify(IW_SEED));
   const put = d => { if (!ls.set("demo", d)) throw new Error("Storan pelayar penuh atau disekat. Cuba logo yang lebih kecil."); };
   const L = {
-    async load(admin) { const d = db(); d.settings = { ...IW_SEED.settings, ...d.settings }; if (!admin) d.apps = d.apps.filter(a => a.published); d.social = IW_SEED.social; return d; },
+    async load(admin) { const d = db(); d.settings = { ...IW_SEED.settings, ...d.settings }; if (!admin) d.apps = d.apps.filter(a => a.published); d.social = IW_SEED.social; const V = IW_SEED.videos || {}; d.apps = d.apps.map(a => V[a.id] && a.playlist ? { ...a, vids: V[a.id] } : a); return d; },
+    async syncVideos() {},
     async social() { return null; },
     async saveApp(a) { const d = db(), i = d.apps.findIndex(x => x.id === a.id); i < 0 ? d.apps.push(a) : (d.apps[i] = a); put(d); },
     async removeApp(id) { const d = db(); d.apps = d.apps.filter(a => a.id !== id); put(d); },
@@ -128,6 +136,8 @@
     },
     esc: s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
     url: u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch (e) { return ""; } },
+    // ID playlist daripada link YouTube
+    listId: u => { const m = /[?&]list=([\w-]{10,64})/.exec(u || "") || /^((?:PL|UU|FL|OL)[\w-]{8,64})$/.exec((u || "").trim()); return m ? m[1] : ""; },
     img: s => (/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s || "") ? s : IW.url(s)),
     hex: c => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : "#FFC93C"),
     // Warna app yang hampir sama dengan latar dicerahkan supaya tiket tidak hilang

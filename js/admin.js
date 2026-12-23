@@ -83,7 +83,7 @@
   const arrow = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   function apps() {
     main.innerHTML = demo + `<div class="row between"><h1>${D.apps.length} app</h1><button class="btn" id="new">Tambah app</button></div>
-      <ul class="list">${D.apps.map((a, i) => `<li style="${vars(a)}">${IW.logo(a)}<button class="t" data-e="${i}"><b>${esc(a.name)}</b><span class="soft small">${[a.published ? "" : "Disembunyikan", a.featured ? "Tunjuk dahulu" : "", IW.expired(a) ? "Promosi tamat" : "", a.code || "Tiada kod"].filter(Boolean).map(esc).join(", ")}</span></button>
+      <ul class="list">${D.apps.map((a, i) => `<li style="${vars(a)}">${IW.logo(a)}<button class="t" data-e="${i}"><b>${esc(a.name)}</b><span class="soft small">${[a.published ? "" : "Disembunyikan", a.featured ? "Tunjuk dahulu" : "", IW.expired(a) ? "Promosi tamat" : "", a.code || "Tiada kod", a.vids ? a.vids.total + " video" : a.playlist ? "Playlist sedang dibaca" : ""].filter(Boolean).map(esc).join(", ")}</span></button>
       <span class="mv"><button data-u="${i}" aria-label="Naikkan ${esc(a.name)}"${i ? "" : " disabled"}>${arrow("M6 14l6-6 6 6")}</button><button data-d="${i}" aria-label="Turunkan ${esc(a.name)}"${i < D.apps.length - 1 ? "" : " disabled"}>${arrow("M6 10l6 6 6-6")}</button><button data-e="${i}" aria-label="Edit ${esc(a.name)}">${arrow("M4 20l1-4L16 5l3 3L8 19z")}</button></span></li>`).join("") || `<li>Belum ada app. Tekan “Tambah app” untuk mula.</li>`}</ul>`;
     $("#new").onclick = () => edit(null);
     main.querySelector(".list").onclick = async e => {
@@ -107,7 +107,8 @@
       <label>Warna tiket<input name="color" type="color" value="${IW.hex(a.color)}"></label>
       <label>Syarat<small>Satu syarat setiap baris</small><textarea name="terms">${esc((a.terms || []).join("\n"))}</textarea></label>
       <label>Cara dapatkan ganjaran<small>Satu langkah setiap baris</small><textarea name="steps">${esc((a.steps || []).join("\n"))}</textarea></label>
-      <label>Link video YouTube<input name="youtube" type="url" inputmode="url" value="${v("youtube")}" placeholder="https://"></label>
+      <label>Playlist YouTube<small>Tampal link playlist app ini. Video terbaru dalam playlist akan keluar sendiri pada tiket.</small><input name="playlist" type="url" inputmode="url" value="${v("playlist")}" placeholder="https://www.youtube.com/playlist?list="></label>
+      <label>Link video YouTube<small>Satu video sahaja, jika tiada playlist</small><input name="youtube" type="url" inputmode="url" value="${v("youtube")}" placeholder="https://"></label>
       <label>Link video TikTok<input name="tiktok" type="url" inputmode="url" value="${v("tiktok")}" placeholder="https://"></label>
       <div class="two"><label>Tarikh tamat promosi<small>Kosongkan jika tiada tarikh</small><input name="expires" type="date" value="${v("expires")}"></label>
       <label>Label<small>Contohnya Baru atau Terhad</small><input name="badge" value="${v("badge")}" maxlength="16"></label></div>
@@ -146,11 +147,13 @@
         if (g(k) && !/^[a-z][a-z0-9+.-]*:/i.test(g(k))) f.elements[k].value = "https://" + g(k);
         if (g(k) && !IW.url(g(k))) return bad(k, n + " tidak sah. Salin link penuh yang bermula dengan https://");
       }
+      if (g("playlist") && !IW.listId(g("playlist"))) return bad("playlist", "Link playlist tidak sah. Buka playlist di YouTube, tekan Share dan salin linknya.");
       if (!g("code") && !g("link")) return bad("link", "Isi kod referral atau link app.");
       const n = { ...a, id: a.id || slug(g("name")), sort: app ? a.sort : Math.max(-1, ...D.apps.map(x => x.sort ?? 0)) + 1, icon, terms: lines("terms"), steps: lines("steps"), published: f.published.checked, featured: f.featured.checked };
-      for (const k of ["name", "reward", "code", "category", "link", "cta", "color", "youtube", "tiktok", "expires", "badge"]) n[k] = g(k);
+      for (const k of ["name", "reward", "code", "category", "link", "cta", "color", "youtube", "tiktok", "playlist", "expires", "badge"]) n[k] = g(k);
       const b = f.querySelector(".save .btn"); b.disabled = true; err.textContent = "";
-      try { await IW.saveApp(n); const i = D.apps.indexOf(app); i < 0 ? D.apps.push(n) : (D.apps[i] = n); go("apps"); toast("App disimpan"); } catch (x) { err.textContent = x.message; b.disabled = false; }
+      if (IW.listId(n.playlist) !== IW.listId(a.playlist)) delete n.vids;
+      try { await IW.saveApp(n); if (!n.vids && n.playlist) IW.syncVideos().catch(() => {}); const i = D.apps.indexOf(app); i < 0 ? D.apps.push(n) : (D.apps[i] = n); go("apps"); toast("App disimpan"); } catch (x) { err.textContent = x.message; b.disabled = false; }
     };
   }
 
