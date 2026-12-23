@@ -91,4 +91,4 @@ grant select on public.social to anon, authenticated;
 grant select, insert, update on public.social to service_role;
 grant select on public.settings to service_role;
 insert into public.social(id) values (1) on conflict (id) do nothing;
--- Jadual harian: guna pg_cron dan pg_net untuk panggil fungsi kiraan-sosial (nama tugas: kiraan-sosial-harian).
+-- Jadual setiap 15 minit: guna pg_cron dan pg_net untuk panggil fungsi kiraan-sosial (nama tugas: kiraan-sosial-harian).
