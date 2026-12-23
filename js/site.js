@@ -166,6 +166,7 @@
     const b = e.target.closest("button"); if (!b) return; const id = +b.dataset.vId, r = wishes.find(x => x.id === id); b.disabled = true;
     try { const n = await IW.voteApp(id, IW.visitor()); if (n === null) throw 0; r.votes = n; mine.add(id); IW.ls.set("undi", [...mine]); wish(); $("#ask-msg").textContent = "Undi untuk " + r.name + " diterima."; } catch (x) { b.disabled = false; $("#ask-msg").textContent = "Undi tidak dapat dihantar. Cuba lagi sebentar."; }
   };
+  $("#ask").hidden = false;
   $("#ask form").onsubmit = async e => {
     e.preventDefault(); const f = e.target, b = f.querySelector("button"), n = f.app.value.trim(), msg = $("#ask-msg"); if (!n) return; b.disabled = true;
     try {
