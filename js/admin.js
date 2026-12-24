@@ -285,6 +285,7 @@
         <div class="two"><label>Kod referral<small>Kosongkan jika tiada kod</small>${pre(ic("copy"), `<input name="code" value="${v("code")}" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false">`)}</label>
         <label>Kategori<small>Contohnya Bank, Crypto, Travel</small><input name="category" value="${v("category")}" maxlength="24" list="cl"></label></div><datalist id="cl">${[...new Set(D.apps.map(x => x.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
         <label>Link app${pre(ic("link"), `<input name="link" type="url" inputmode="url" value="${v("link")}" placeholder="https://">`)}</label>${app && broken(app) ? `<div class="info" style="margin:12px 0 0">${ic("warn")}<span><b>${esc(broken(app).note)}.</b> Cuba buka link ini di telefon anda. Jika ia berfungsi, sahkan supaya amaran hilang.<br><span class="row" style="margin-top:10px"><a class="btn" href="${esc(IW.url(app.link))}" target="_blank" rel="noopener">${ic("open")}Buka link</a><button type="button" class="btn hijau" id="okay">${ic("check")}Link ini okay</button></span></span></div>` : ""}
+        <label>Link App Store<small>Untuk pengguna iPhone. Isi hanya jika link di atas membuka Google Play.</small>${pre(ic("phone"), `<input name="link_ios" type="url" inputmode="url" value="${v("link_ios")}" placeholder="https://apps.apple.com/my/app/">`)}</label>
         <label>Link pendek<small>Untuk disebut dalam video atau diletak dalam caption</small><span class="addr"><i>${esc(bare(IW.home))}/</i><input name="slug" value="${app ? esc(IW.slug(app)) : ""}" maxlength="40" placeholder="nama-app" autocapitalize="off" autocorrect="off" spellcheck="false">${app ? `<button type="button" class="key biru" id="cs" aria-label="Salin link pendek">${ic("copy")}</button>` : ""}</span></label>
         <label>Teks butang link<small>Untuk app tanpa kod. App yang ada kod guna butang “Salin & buka app”.</small><input name="cta" value="${v("cta")}" maxlength="18"></label></section>
       <section class="panel"><h2>${ic("img")}Rupa tiket</h2>
@@ -337,7 +338,7 @@
     };
     draft = () => {
       const n = { ...a, id: a.id || "baru", name: f.elements.name.value.trim() || "Nama app", icon, published: true };
-      for (const k of ["reward", "code", "category", "link", "cta", "color", "youtube", "tiktok", "playlist", "expires", "badge"]) n[k] = f.elements[k].value.trim();
+      for (const k of ["reward", "code", "category", "link", "link_ios", "cta", "color", "youtube", "tiktok", "playlist", "expires", "badge"]) n[k] = f.elements[k].value.trim();
       for (const k of ["terms", "steps"]) n[k] = f.elements[k].value.split("\n").map(x => x.trim()).filter(Boolean);
       n.featured = f.featured.checked; if (IW.listId(n.playlist) !== IW.listId(a.playlist)) delete n.vids; return n;
     };
@@ -345,7 +346,7 @@
       e.preventDefault(); const g = k => f.elements[k].value.trim(), lines = k => g(k).split("\n").map(x => x.trim()).filter(Boolean);
       const bad = (k, m) => { err.textContent = m; f.elements[k].focus(); toast(m, true); };
       if (!g("name")) return bad("name", "Isi nama app.");
-      for (const [k, n] of [["link", "Link app"], ["youtube", "Link YouTube"], ["tiktok", "Link TikTok"]]) {
+      for (const [k, n] of [["link", "Link app"], ["link_ios", "Link App Store"], ["youtube", "Link YouTube"], ["tiktok", "Link TikTok"]]) {
         if (g(k) && !/^[a-z][a-z0-9+.-]*:/i.test(g(k))) f.elements[k].value = "https://" + g(k);
         if (g(k) && !IW.url(g(k))) return bad(k, n + " tidak sah. Salin link penuh yang bermula dengan https://");
       }
@@ -355,7 +356,7 @@
       if (sl && (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(sl) || TAKEN.includes(sl) || IW.CODE.test(sl))) return bad("slug", "Link pendek ini tidak boleh digunakan. Guna huruf kecil, nombor dan tanda - sahaja.");
       const same = sl && D.apps.find(x => x !== app && (IW.slug(x) === sl || x.id === sl)); if (same) return bad("slug", "Link pendek ini sudah digunakan oleh " + same.name + ".");
       const n = { ...a, id: a.id || slug(g("name")), sort: app ? a.sort : Math.max(-1, ...D.apps.map(x => x.sort ?? 0)) + 1, icon, terms: lines("terms"), steps: lines("steps"), published: f.published.checked, featured: f.featured.checked };
-      for (const k of ["name", "reward", "code", "category", "link", "cta", "color", "youtube", "tiktok", "playlist", "expires", "badge"]) n[k] = g(k);
+      for (const k of ["name", "reward", "code", "category", "link", "link_ios", "cta", "color", "youtube", "tiktok", "playlist", "expires", "badge"]) n[k] = g(k);
       if (sl && sl !== n.id) n.slug = sl; else delete n.slug;
       const b = f.querySelector(".save .btn"); b.disabled = true; err.textContent = "";
       if (IW.listId(n.playlist) !== IW.listId(a.playlist)) delete n.vids;

@@ -173,7 +173,7 @@
   function track(action, app, place) {
     if (remote && R.loggedIn()) return;            // klik admin sendiri tidak dikira
     const ua = navigator.userAgent;
-    const device = /iPhone|iPad|iPod/.test(ua) ? "iPhone / iPad" : /Android/.test(ua) ? "Android" : "Komputer";
+    const device = IW.ios ? "iPhone / iPad" : /Android/.test(ua) ? "Android" : "Komputer";
     S.send({ action, app: app || null, place: place || null, source: source(), device, visitor: visitor(), via: via() }).catch(() => {});
   }
 
@@ -191,6 +191,9 @@
     },
     esc: s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
     url: u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch (e) { return ""; } },
+    // iPhone dan iPad guna link App Store jika ada, peranti lain guna link biasa
+    ios: /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
+    link: a => (IW.ios && IW.url(a.link_ios)) || IW.url(a.link) || IW.url(a.link_ios),
     // ID playlist daripada link YouTube
     listId: u => { const m = /[?&]list=([\w-]{10,64})/.exec(u || "") || /^((?:PL|UU|FL|OL)[\w-]{8,64})$/.exec((u || "").trim()); return m ? m[1] : ""; },
     img: s => (/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s || "") ? s : IW.url(s)),

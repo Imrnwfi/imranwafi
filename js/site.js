@@ -67,12 +67,12 @@
   const vars = a => { const c = IW.tint(a.color), i = IW.ink(c); return `--c:${c};--ci:${i};--cg:${i === "#FFFFFF" ? "#06234A" : "#FFFFFF"}`; };
   const COPY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></svg>`;
   const stub = (a, p) => {
-    const l = url(a.link), go = l ? `<a class="go${a.code ? "" : " full"}" href="${esc(l)}" target="_blank" rel="noopener sponsored" data-a="${a.code ? "both" : "link"}" data-p="${p}">${a.code ? "Salin &amp; buka app" : esc(a.cta || "Buka app")}</a>` : "";
+    const l = IW.link(a), go = l ? `<a class="go${a.code ? "" : " full"}" href="${esc(l)}" target="_blank" rel="noopener sponsored" data-a="${a.code ? "both" : "link"}" data-p="${p}">${a.code ? "Salin &amp; buka app" : esc(a.cta || "Buka app")}</a>` : "";
     const code = a.code ? `<button class="code${a.code.length > 9 ? " long" : ""}" data-a="copy" data-p="${p}"><b>${esc(a.code)}</b><span>Salin kod</span></button>` : "";
     return code || go ? `<div class="stub">${code}${go}</div>` : "";
   };
   // Ganjaran pada hujung tiket: jumlah RM dibesarkan, ayat lain kekal kecil
-  const cut = a => /^(.*?)\s*(RM\s?\d[\d,.]*|\d+\s?%)\s*(.*)$/i.exec((a.reward || "").trim());
+  const cut = a => /^(.*?)\s*(RM\s?\d[\d,.]*|\d+\s?%|\d+(?:\.\d+)?\s?g\b)\s*(.*)$/i.exec((a.reward || "").trim());
   const worth = a => { const m = cut(a); return m && /^RM/i.test(m[2]) ? parseFloat(m[2].replace(/[^\d.]/g, "")) || 0 : 0; };
   const prize = a => {
     const m = cut(a); if (!m) return `<span class="amt"><small class="only">${esc(a.reward || a.category || "Lihat")}</small></span>`;
@@ -142,7 +142,7 @@
   const top3 = new Map(hot.filter(x => apps.some(a => a.id === x.app && !IW.expired(a))).slice(0, 3).map((x, i) => [x.app, i + 1]));
   const viral = a => { const n = top3.get(a.id); return n ? `<span class="v3"><svg class="api" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 1.200c.5 4.200 6.600 6.700 6.600 13a7.200 7.200 0 0 1-14.400 0c0-3.200 1.500-5 2.900-6.900.3 1.700 1 2.600 2 3.100-.3-3.500.4-6.800 2.900-9.200z"/></svg><i aria-hidden="true">${n}</i><span class="sr">Viral, nombor ${n} paling banyak diklik</span></span>` : ""; };
   const ticket = a => { const o = opened.has(a.id), k = esc(a.id); return `<article class="ticket${o ? " on" : ""}${IW.expired(a) ? " old" : ""}" data-id="${k}" data-v="${k}" style="${vars(a)}">
-    <h3 class="row"><button class="hit" data-t aria-expanded="${o}" aria-controls="p-${k}" aria-label="${esc(a.name + ", " + (a.reward || a.category))}"></button><span class="lg">${IW.logo(a)}${viral(a)}</span><span class="who"><b>${esc(a.name)}${good(a) ? `<span class="okk" title="${good(a)} orang berjaya">${tick}${good(a)}<span class="sr"> orang berjaya</span></span>` : ""}</b><span class="slot">${a.code ? `<button class="chip" data-a="copy" data-p="chip" aria-label="Salin kod ${esc(a.code)}"><b${a.code.length > 9 ? ' class="l"' : ""}>${esc(a.code)}</b>${COPY}</button>` : url(a.link) ? `<a class="chip" href="${esc(url(a.link))}" target="_blank" rel="noopener sponsored" data-a="link" data-p="chip" aria-label="Buka link ${esc(a.name)}"><b>Buka link</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9"/></svg></a>` : `<span class="sub">${esc(a.category)}</span>`}</span>${badge(a)}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg>${prize(a)}</h3>
+    <h3 class="row"><button class="hit" data-t aria-expanded="${o}" aria-controls="p-${k}" aria-label="${esc(a.name + ", " + (a.reward || a.category))}"></button><span class="lg">${IW.logo(a)}${viral(a)}</span><span class="who"><b>${esc(a.name)}${good(a) ? `<span class="okk" title="${good(a)} orang berjaya">${tick}${good(a)}<span class="sr"> orang berjaya</span></span>` : ""}</b><span class="slot">${a.code ? `<button class="chip" data-a="copy" data-p="chip" aria-label="Salin kod ${esc(a.code)}"><b${a.code.length > 9 ? ' class="l"' : ""}>${esc(a.code)}</b>${COPY}</button>` : IW.link(a) ? `<a class="chip" href="${esc(IW.link(a))}" target="_blank" rel="noopener sponsored" data-a="link" data-p="chip" aria-label="Buka link ${esc(a.name)}"><b>Buka link</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9"/></svg></a>` : `<span class="sub">${esc(a.category)}</span>`}</span>${badge(a)}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg>${prize(a)}</h3>
     <div class="fold" id="p-${k}"${o ? "" : " inert"}><div><div class="body">${more(a, "list")}</div>${stub(a, "list")}</div></div></article>`; };
 
   /* Pemilih app: leret logo, tiket di bawah bertukar */
