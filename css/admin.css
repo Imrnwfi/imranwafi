@@ -117,3 +117,7 @@ datalist+label,.info+label{margin-top:15px!important}
 
 /* App disembunyikan: kumpulan sendiri di bawah senarai */
 .list li.first{margin-top:44px}.list li.first::before{content:attr(data-h);position:absolute;left:2px;top:-33px;font-weight:700;font-size:17px;color:var(--ink);pointer-events:none}.moving li.first::before{opacity:0}
+
+/* Cadangan warna tiket daripada logo */
+#shade{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-top:11px;color:var(--soft);font-size:15px}#shade[hidden]{display:none}#shade div{display:flex;gap:8px}
+#shade button{width:44px;height:44px;border-radius:12px;background:var(--c);display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #06234a26}#shade svg{width:24px;height:24px;padding:4px;border-radius:50%;background:#fff;color:var(--ink);stroke-width:3.2;opacity:0}#shade [aria-pressed=true] svg{opacity:1}
