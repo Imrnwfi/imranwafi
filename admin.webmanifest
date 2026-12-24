@@ -1,0 +1,10 @@
+{
+  "id": "/admin.html", "start_url": "/admin.html", "scope": "/admin", "display": "standalone", "lang": "ms",
+  "name": "ImranWafi Admin", "short_name": "IW Admin", "description": "Urus app, story dan statistik imranwafi.my.",
+  "background_color": "#E9F1F4", "theme_color": "#E9F1F4",
+  "icons": [
+    { "src": "/img/admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/admin-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

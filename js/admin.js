@@ -68,6 +68,7 @@
   });
   const back = () => history.back();
   function go(t) {
+    window.IW_PASANG = null;
     if (sub) { sub = null; if (history.state && history.state.sub) history.back(); }
     tab = t; $("#view").hidden = t !== "apps"; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
     ({ stats, apps, story, asks, settings })[t](); scrollTo(0, 0);
@@ -466,6 +467,12 @@
       <section class="panel"><h2>${ic("share")}Link untuk video dan bio</h2><p class="soft small" style="margin:-6px 0 6px">Guna link ini supaya statistik tahu pengunjung datang dari mana.</p>
       ${[["YouTube", "yt", brand("youtube")], ["TikTok", "tt", brand("tiktok")], ["Instagram", "ig", ic("img")], ["Facebook", "fb", ic("users")], ["Threads", "threads", ic("chat")]].map(([n, q, m]) => `<div class="copy">${m}<span><b>${n}</b><small>${esc(base)}?dari=${q}</small></span><button type="button" class="key biru" data-l="${esc(base)}?dari=${q}" aria-label="Salin link ${n}">${ic("copy")}</button></div>`).join("")}<p style="margin-top:12px"><button type="button" class="btn ungu" id="vl">${ic("play")}Link khas untuk setiap video</button></p></section></form>
       <section class="panel" id="bak" style="max-width:640px;margin-inline:auto"><h2>${ic("save")}Sandaran</h2><p class="soft small" style="margin:-6px 0 6px">App, tetapan dan link video disimpan sendiri setiap pagi. Tersalah buang atau ubah? Pulihkan dari sini.</p><div id="bl"><p class="soft">Memuatkan…</p></div><p style="margin-top:12px"><button type="button" class="btn" id="bn">${ic("plus")}Sandarkan sekarang</button></p></section>`;
+    if (!matchMedia("(display-mode:standalone)").matches && !navigator.standalone) {
+      main.insertAdjacentHTML("beforeend", `<section class="panel inst" style="max-width:640px;margin-inline:auto"><img src="img/admin-192.png" alt="" width="60" height="60"><div><b>Pasang Admin di telefon</b><p class="soft small"></p></div><button type="button" class="btn oren" id="pasang">${ic("save")}Pasang</button></section>`);
+      const say = main.querySelector(".inst p"), how = IW.ios ? "Buka halaman ini di Safari, tekan Share, kemudian Add to Home Screen." : "Tekan menu tiga titik di Chrome, kemudian Add to Home screen.";
+      const show = window.IW_PASANG = () => { say.textContent = window.IW_BIP ? "Ikon jingga, berbeza daripada ikon laman biasa." : how; $("#pasang").hidden = !window.IW_BIP; }; show();
+      $("#pasang").onclick = async () => { const p = window.IW_BIP; if (!p) return; p.prompt(); const c = await p.userChoice; window.IW_BIP = null; if (c.outcome === "accepted") { main.querySelector(".inst").remove(); window.IW_PASANG = null; toast("Admin sedang dipasang"); } else show(); };
+    }
     main.insertAdjacentHTML("beforeend", `<p style="max-width:640px;margin:16px auto 0"><button type="button" class="btn red" id="out">${ic("exit")}Log keluar</button></p>`);
     $("#out").onclick = () => { IW.logout(); start(); };
     baks();
@@ -498,5 +505,6 @@
     };
   }
   $("#tabs").onclick = e => { const b = e.target.closest("button"); if (b) { sorting = false; go(b.dataset.t); } };
+  if (IW.remote && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   start();
 })();
