@@ -43,10 +43,10 @@
   const R = {
     async load(admin) {
       const o = admin ? { auth: true } : { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined };
-      const [a, s, c, v, k, q, w, l, z, t] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o), api("social?select=data,checked_at&id=eq.1", o).catch(() => []), api("videos?select=app_id,list,total,data", o).catch(() => []), admin ? api("link_checks?select=*", o).catch(() => []) : [], admin ? api("requests?select=*&order=votes.desc,id.asc", o).catch(() => []) : [], api("rpc/code_counts", { ...o, method: "POST", body: {} }).catch(() => []), admin ? api("video_links?select=*&order=id.desc", o).catch(() => []) : [], admin ? [] : api("rpc/app_rank", { ...o, method: "POST", body: {} }).catch(() => []), api("questions?select=id,app_id,body,answer,status,created_at" + (admin ? "&order=id.desc" : "&status=eq.tunjuk&order=id.asc&limit=400"), o).catch(() => [])]);
+      const [a, s, c, v, k, q, w, l, z, t, y] = await Promise.all([api("apps?select=*&order=sort.asc,id.asc", o), api("settings?select=data&id=eq.1", o), api("social?select=data,checked_at&id=eq.1", o).catch(() => []), api("videos?select=app_id,list,total,data", o).catch(() => []), admin ? api("link_checks?select=*", o).catch(() => []) : [], admin ? api("requests?select=*&order=votes.desc,id.asc", o).catch(() => []) : [], api("rpc/code_counts", { ...o, method: "POST", body: {} }).catch(() => []), admin ? api("video_links?select=*&order=id.desc", o).catch(() => []) : [], admin ? [] : api("rpc/app_rank", { ...o, method: "POST", body: {} }).catch(() => []), api("questions?select=id,app_id,body,answer,status,created_at" + (admin ? "&order=id.desc" : "&status=eq.tunjuk&order=id.asc&limit=400"), o).catch(() => []), api("stories?select=id,app_id,caption,created_at,expires_at" + (admin ? ",thumb" : "") + "&order=id.asc&limit=20", o).catch(() => [])]);
       const vids = new Map(v.map(x => [x.app_id, x]));
       const join = x => { const w = vids.get(x.id); return w && w.list === IW.listId(x.playlist) ? { ...x, vids: { total: w.total, data: w.data } } : x; };
-      return { links: Object.fromEntries(k.map(x => [x.app_id, x])), requests: q, works: Object.fromEntries((w || []).map(x => [x.app, x])), vlinks: l, hot: z || [], questions: t || [], apps: a.map(fromRow).map(join), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) }, social: c[0] ? { ...c[0].data, at: c[0].checked_at } : {} };
+      return { links: Object.fromEntries(k.map(x => [x.app_id, x])), requests: q, works: Object.fromEntries((w || []).map(x => [x.app, x])), vlinks: l, hot: z || [], questions: t || [], stories: y || [], apps: a.map(fromRow).map(join), settings: { ...IW_SEED.settings, ...(s[0] ? s[0].data : {}) }, social: c[0] ? { ...c[0].data, at: c[0].checked_at } : {} };
     },
     async social() { const c = await api("social?select=youtube:data->youtube,tiktok:data->tiktok,at:checked_at&id=eq.1"); return c[0]; },
     async saveApp(a) { await api("apps", { method: "POST", auth: true, headers: { Prefer: "resolution=merge-duplicates" }, body: toRow(a) }); },
@@ -62,6 +62,11 @@
     backup: () => api("rpc/admin_backup", { method: "POST", auth: true, body: {} }),
     async backupData(id) { return (await api("backups?select=at,note,data&id=eq." + id, { auth: true }))[0]; },
     restore: id => api("rpc/restore_backup", { method: "POST", auth: true, body: { bid: id } }),
+    async storyImg(id) { const r = await api("stories?select=img&id=eq." + id, ls.get("session") ? { auth: true } : {}).catch(() => api("stories?select=img&id=eq." + id)); return r[0] ? r[0].img : ""; },
+    async addStory(x) { return (await api("stories?select=id,app_id,caption,created_at,expires_at,thumb", { method: "POST", auth: true, headers: { Prefer: "return=representation" }, body: x }))[0]; },
+    async removeStory(id) { await api("stories?id=eq." + id, { method: "DELETE", auth: true }); },
+    storySeen: (id, visitor) => api("rpc/story_seen", { method: "POST", body: { sid: id, visitor } }),
+    async storyCounts() { return Object.fromEntries((await api("rpc/story_counts", { method: "POST", auth: true, body: {} })).map(x => [x.id, x.n])); },
     askApp: (id, question, visitor) => api("rpc/ask_question", { method: "POST", body: { aid: id, question, visitor } }),
     async saveQuestion(q) { const { id, app_id, ...x } = q; return (await api(id ? "questions?id=eq." + id + "&select=id" : "questions?select=id", { method: id ? "PATCH" : "POST", auth: true, headers: { Prefer: "return=representation" }, body: id ? x : { app_id, ...x } }))[0]; },
     async removeQuestion(id) { await api("questions?id=eq." + id, { method: "DELETE", auth: true }); },
@@ -100,7 +105,7 @@
   const db = () => ls.get("demo") || JSON.parse(JSON.stringify(IW_SEED));
   const put = d => { if (!ls.set("demo", d)) throw new Error("Storan pelayar penuh atau disekat. Cuba logo yang lebih kecil."); };
   const L = {
-    async load(admin) { const d = db(); d.settings = { ...IW_SEED.settings, ...d.settings }; if (!admin) d.apps = d.apps.filter(a => a.published); d.links = IW_SEED.links || {}; d.requests = ls.get("req") || []; d.works = ls.get("works") || IW_SEED.works || {}; d.vlinks = ls.get("vl") || IW_SEED.vlinks || []; d.social = IW_SEED.social; d.hot = IW_SEED.hot || []; d.questions = (ls.get("soal") || IW_SEED.questions || []).filter(q => admin || q.status === "tunjuk"); const V = IW_SEED.videos || {}; d.apps = d.apps.map(a => V[a.id] && a.playlist ? { ...a, vids: V[a.id] } : a); return d; },
+    async load(admin) { const d = db(); d.settings = { ...IW_SEED.settings, ...d.settings }; if (!admin) d.apps = d.apps.filter(a => a.published); d.links = IW_SEED.links || {}; d.requests = ls.get("req") || []; d.works = ls.get("works") || IW_SEED.works || {}; d.vlinks = ls.get("vl") || IW_SEED.vlinks || []; d.social = IW_SEED.social; d.hot = IW_SEED.hot || []; d.stories = ls.get("cerita") || IW_SEED.stories || []; d.questions = (ls.get("soal") || IW_SEED.questions || []).filter(q => admin || q.status === "tunjuk"); const V = IW_SEED.videos || {}; d.apps = d.apps.map(a => V[a.id] && a.playlist ? { ...a, vids: V[a.id] } : a); return d; },
     async syncVideos() {},
     async titles() { return Object.entries(IW_SEED.videos || {}).map(([app_id, v]) => ({ app_id, titles: v.data })); },
     async requests() { return (ls.get("req") || []).filter(r => r.status === "tunjuk").sort((a, b) => b.votes - a.votes); },
@@ -114,6 +119,10 @@
     async backup() { const d = db(), l = ls.get("bak") || []; l.unshift({ id: Date.now(), at: new Date().toISOString(), note: "Manual", apps: d.apps.length, data: { apps: d.apps, settings: d.settings } }); if (!ls.set("bak", l.slice(0, 2))) ls.del("bak"); },
     async backupData(id) { return (ls.get("bak") || []).find(x => x.id === id); },
     async restore(id) { const b = await this.backupData(id), d = db(); put({ ...d, ...b.data }); return b.apps; },
+    async storyImg(id) { const x = (ls.get("cerita") || IW_SEED.stories || []).find(y => y.id === id); return x ? x.img : ""; },
+    async addStory(x) { const l = ls.get("cerita") || IW_SEED.stories || [], n = { ...x, id: Date.now(), created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 864e5).toISOString() }; if (!ls.set("cerita", [...l, n])) throw new Error("Storan pelayar penuh. Buang story lama dahulu."); return n; },
+    async removeStory(id) { ls.set("cerita", (ls.get("cerita") || IW_SEED.stories || []).filter(x => x.id !== id)); },
+    async storySeen() {}, async storyCounts() { return Object.fromEntries((IW_SEED.stories || []).map((x, i) => [x.id, 41 - i * 9])); },
     async askApp(id, body) { const l = ls.get("soal") || IW_SEED.questions || [], n = { id: Date.now(), app_id: id, body, answer: "", status: "menunggu", created_at: new Date().toISOString() }; if (/https?:|www\.|@/.test(body)) return { state: "link" }; if (/\d{8,}/.test(body.replace(/[\s-]/g, ""))) return { state: "nombor" }; if (body.length < 5) return { state: "salah" }; ls.set("soal", [n, ...l]); return { state: "ok", id: n.id }; },
     async saveQuestion(q) { const l = ls.get("soal") || IW_SEED.questions || [], o = l.find(x => x.id === q.id); if (o) Object.assign(o, q); else l.unshift(q = { ...q, id: Date.now(), created_at: new Date().toISOString() }); ls.set("soal", l); return q; },
     async removeQuestion(id) { ls.set("soal", (ls.get("soal") || IW_SEED.questions || []).filter(x => x.id !== id)); },

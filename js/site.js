@@ -6,7 +6,7 @@
   const way = IW.route(), page = document.body.dataset.app || ""; // halaman app sendiri, contohnya /luno/
   // Alamat dikemaskan sebelum laman dimuat, supaya link pendek jadi laman utama dengan tiket terbuka
   if (!page && (way.app || way.via)) try { history.replaceState(null, "", (IW.remote ? "/" : location.pathname) + (way.app ? "#" + way.app : "")); } catch (e) {}
-  const { apps, settings: s, social = {}, works = {}, hot = [], questions = [], failed } = await IW.loadPublic();
+  const { apps, settings: s, social = {}, works = {}, hot = [], questions = [], stories = [], failed } = await IW.loadPublic();
   if (draft) { const i = apps.findIndex(a => a.id === draft.id); i < 0 ? apps.push(draft) : (apps[i] = draft); }
   let cat = "", q = "", sort = "";
 
@@ -276,7 +276,7 @@
   addEventListener("hashchange", fromHash);
 
   function copyNow(t) {
-    const i = document.createElement("textarea"), f = document.activeElement; i.value = t; i.readOnly = true; i.style.cssText = "position:fixed;top:40%;opacity:0"; (sheet.open ? sheet : document.body).append(i); i.focus({ preventScroll: true }); i.select(); i.setSelectionRange(0, t.length);
+    const i = document.createElement("textarea"), f = document.activeElement; i.value = t; i.readOnly = true; i.style.cssText = "position:fixed;top:40%;opacity:0"; (document.querySelector("dialog[open]") || document.body).append(i); i.focus({ preventScroll: true }); i.select(); i.setSelectionRange(0, t.length);
     let ok = false; try { ok = document.execCommand("copy"); } catch (x) {} i.remove(); if (f && f.focus) f.focus({ preventScroll: true });
     if (navigator.clipboard) { navigator.clipboard.writeText(t).catch(() => {}); ok = true; } return ok;
   }
@@ -353,6 +353,48 @@
     $("#pasang-msg").textContent = ios ? "Tekan butang Share di Safari, kemudian pilih Add to Home Screen." : "Dalam laman sebenar, telefon akan tanya “Pasang app?” di sini.";
   };
   if (IW.remote && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+  /* Story: gambar 24 jam. Cincin pada gambar profil berkelip sehingga semua story ditengok. */
+  const live = stories.filter(x => Date.parse(x.expires_at) > Date.now());
+  if (live.length) {
+    const dlg = $("#story"), pics = new Map(), read = new Set(IW.ls.get("tengok") || []), HOLD = 6000, btn = document.createElement("button");
+    const fetchPic = x => { if (!pics.has(x.id)) pics.set(x.id, IW.storyImg(x.id).then(u => IW.img(u) || Promise.reject()).catch(() => { pics.delete(x.id); return ""; })); return pics.get(x.id); };
+    btn.className = "brand"; btn.id = "ring"; $("#ava").closest("a").replaceWith(btn);
+    btn.innerHTML = `<span id="ava"><i>${logo ? `<img class="ava" src="${esc(logo)}" alt="" width="54" height="54">` : `<img class="ava" src="img/app-192.png" alt="" width="54" height="54">`}</i><em>Story</em></span>`;
+    const paint = () => { const n = live.filter(x => !read.has(x.id)).length; btn.classList.toggle("new", n > 0); btn.setAttribute("aria-label", n ? `Tengok ${n} story baru` : "Tengok story semula"); };
+    paint(); let at = 0, run = null, left = 0, since = 0, down = null, turn = 0;
+    const ago = t => { const m = Math.max(1, Math.round((Date.now() - Date.parse(t)) / 6e4)); return m < 60 ? m + " minit lepas" : Math.floor(m / 60) + " jam lepas"; };
+    const pause = () => { if (!run) return; clearTimeout(run); run = null; left -= Date.now() - since; dlg.classList.add("hold"); };
+    const play = () => { if (run || !dlg.open || !left) return; since = Date.now(); run = setTimeout(() => { run = null; go(at + 1); }, Math.max(60, left)); dlg.classList.remove("hold"); };
+    async function go(i) {
+      clearTimeout(run); run = null; left = 0; if (i >= live.length) return dlg.close(); at = Math.max(0, i); const me = ++turn, x = live[at], a = apps.find(y => y.id === x.app_id), l = a && IW.link(a);
+      dlg.classList.remove("hold");
+      dlg.innerHTML = `<div class="sf"${a ? ` data-id="${esc(a.id)}"` : ""}><div class="spic"><p>Memuatkan…</p></div>
+        <div class="bars" aria-hidden="true">${live.map((_, j) => `<i${j < at ? ' class="d"' : ""}></i>`).join("")}</div>
+        <div class="who2"><img src="${esc(logo || "img/app-192.png")}" alt="" width="40" height="40"><span><b>ImranWafi</b><small>${ago(x.created_at)}</small></span><button data-close aria-label="Tutup story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <button class="zone" data-prev aria-label="Story sebelum"></button><button class="zone" data-next aria-label="Story seterusnya"></button>
+        <div class="foot">${x.caption ? `<p>${esc(x.caption)}</p>` : ""}${a ? (a.code ? `<div class="stub two">${stub(a, "story").replace(/^<div class="stub">|<\/div>$/g, "")}</div>` : l ? stub(a, "story") : "") : ""}</div></div>`;
+      const st = dlg.querySelector(".stub"); if (st) st.style.cssText = vars(a);
+      dlg.querySelector("[data-close]").focus({ preventScroll: true });
+      const u = await fetchPic(x); if (me !== turn || !dlg.open) return; const box = dlg.querySelector(".spic");
+      if (!u) { box.innerHTML = `<p>Story ini tidak dapat dibuka.</p>`; left = 2500; return play(); }
+      box.innerHTML = `<img class="bg" src="${u}" alt=""><img src="${u}" alt="${esc(x.caption || "Story ImranWafi")}">`;
+      const bar = dlg.querySelectorAll(".bars i")[at]; bar.className = "o"; left = HOLD; if (document.hidden) { left = HOLD; dlg.classList.add("hold"); } else play();
+      if (!read.has(x.id)) { read.add(x.id); IW.ls.set("tengok", [...read].slice(-60)); paint(); if (!pv && !(IW.remote && IW.loggedIn())) Promise.resolve(IW.storySeen(x.id, IW.visitor())).catch(() => {}); }
+      if (live[at + 1]) fetchPic(live[at + 1]);
+    }
+    const start = () => { const n = live.findIndex(x => !read.has(x.id)); dlg.showModal(); document.documentElement.classList.add("lock"); try { history.pushState({ story: 1 }, ""); } catch (e) {} go(n < 0 ? 0 : n); };
+    btn.onclick = start; btn.addEventListener("pointerdown", () => { fetchPic(live.find(x => !read.has(x.id)) || live[0]); });
+    dlg.addEventListener("close", () => { clearTimeout(run); run = null; turn++; dlg.innerHTML = ""; document.documentElement.classList.remove("lock"); if (history.state && history.state.story) history.back(); btn.focus({ preventScroll: true }); });
+    addEventListener("popstate", () => { if (dlg.open) dlg.close(); });
+    dlg.addEventListener("pointerdown", e => { if (e.target.closest(".foot,[data-close]")) return; down = { t: Date.now(), y: e.clientY, x: e.clientX }; pause(); });
+    dlg.addEventListener("pointerup", e => { if (!down) return; const d = down; down = null; if (e.clientY - d.y > 90) return dlg.close(); if (Date.now() - d.t > 300 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 24) { dlg.dataset.skip = 1; setTimeout(() => delete dlg.dataset.skip, 60); } play(); });
+    dlg.addEventListener("pointercancel", () => { down = null; play(); });
+    dlg.addEventListener("contextmenu", e => e.preventDefault());
+    dlg.addEventListener("click", e => { if (e.target.closest("[data-close]")) return dlg.close(); if (dlg.dataset.skip) return; if (e.target.closest("[data-prev]")) go(at - 1); else if (e.target.closest("[data-next]")) go(at + 1); });
+    dlg.addEventListener("keydown", e => { if (e.key === "ArrowRight") go(at + 1); if (e.key === "ArrowLeft") go(at - 1); });
+    document.addEventListener("visibilitychange", () => { if (dlg.open) document.hidden ? pause() : play(); });
+  }
 
   let seen; try { seen = sessionStorage.getItem("iw_seen"); sessionStorage.setItem("iw_seen", "1"); } catch (e) {}
   if (!seen || way.via) track("view", null, null);
