@@ -318,10 +318,4 @@ a.chip{text-decoration:none}
 
 /* Viral: 3 app paling banyak diklik */
 .lg{position:relative;flex:none}
-.api path{fill:#F4511E;stroke:none}.api path+path{fill:#FFD54A}
-.v1{position:absolute;right:-9px;top:-10px;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 4px #06234a47}.v1 .api{width:21px;height:21px}
-.v2{position:absolute;left:12px;right:0;top:-13px;margin:auto;width:max-content;padding:1px 8px 2px;border-radius:7px;background:#C73509;color:#fff;font-size:14px;font-weight:700;line-height:1.25;box-shadow:0 0 0 2px #fff}
-.v3{position:absolute;right:-13px;top:-14px;width:32px;height:36px}.v3 .api{width:32px;height:36px;display:block;overflow:visible}.v3 .api path{stroke:#fff;stroke-width:2.4;paint-order:stroke}.v3 .api path+path{display:none}.v3 i{position:absolute;inset:13px 0 0;text-align:center;font:800 16px/20px Gabarito,sans-serif;color:#fff}
-.lidah{position:absolute;right:0;bottom:0;width:var(--t);height:24px;pointer-events:none;transform-origin:50% 100%;animation:lidah 1.1s ease-in-out infinite alternate}.lidah path{fill:#F4511E;stroke:#fff;stroke-width:1.500;vector-effect:non-scaling-stroke}.lidah path+path{fill:#FFC93C;stroke:none}.vir4 .amt{padding-bottom:22px}
-@keyframes lidah{to{transform:scaleY(1.16)}}@media(prefers-reduced-motion:reduce){.lidah{animation:none}}
-.v5{position:relative;display:flex;align-items:center;gap:4px;width:max-content;margin:0 0 -1px 18px;padding:3px 12px 3px 8px;border-radius:10px 10px 0 0;background:var(--c);color:var(--ci);font-size:15px;font-weight:700;line-height:1.25}.v5 .api{width:18px;height:18px}.v5 .api path{fill:currentColor}.v5 .api path+path{fill:var(--c)}
+.v3{position:absolute;right:-13px;top:-14px;width:32px;height:36px}.v3 .api{width:32px;height:36px;display:block;overflow:visible}.v3 path{fill:#D9400F;stroke:#fff;stroke-width:2.4;paint-order:stroke}.v3 i{position:absolute;inset:13px 0 0;text-align:center;font:800 16px/20px Gabarito,sans-serif;color:#fff}
