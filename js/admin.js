@@ -144,16 +144,19 @@
   }
 
   /* ---------- App ---------- */
+  // App yang disembunyikan sentiasa di bawah. Nombor susunan asal kekal, jadi ia kembali ke tempatnya bila ditunjukkan.
+  const settle = () => (D.apps = [...D.apps].sort((a, b) => !!b.published - !!a.published || (a.sort ?? 0) - (b.sort ?? 0)));
   function apps() {
-    holding = false;
+    holding = false; settle();
     const bad = D.apps.filter(broken), done = Object.values(D.links).map(k => Date.parse(k.checked_at)).filter(Boolean), when = done.length ? new Date(Math.max(...done)).toLocaleString("ms-MY", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
     main.innerHTML = demo + (sorting ? "" : `<div class="health${bad.length ? " bad" : ""}">${ic(bad.length ? "warn" : "check")}<span><b>${bad.length ? bad.length + " link mungkin rosak" : done.length ? "Tiada link rosak dijumpai" : "Link belum disemak"}</b><small>${when ? "Disemak " + when : ""}</small></span><button class="btn pale" id="chk">${ic("link")}Semak</button></div>`) + `<div class="row" style="justify-content:space-between"><h1>${D.apps.length} app</h1><button class="btn" id="new">${ic("plus")}Tambah app</button></div>
       <div class="tools"><label class="find">${ic("search")}<input id="q" type="search" placeholder="Cari app" aria-label="Cari app" value="${esc(find)}"${sorting ? " disabled" : ""}></label><button class="btn ${sorting ? "on" : "pale"}" id="sort">${ic(sorting ? "check" : "sort")}${sorting ? "Siap" : "Susun"}</button></div>${sorting ? "" : `<p class="hint">${ic("hand")}<span>Tekan lama app untuk seret atau buang.</span></p>`}<ul class="list"></ul>`;
     const rows = () => {
-      main.querySelector(".list").innerHTML = D.apps.map((a, i) => { if (!sorting && find && !(a.name + " " + a.category + " " + a.code).toLowerCase().includes(find.toLowerCase())) return ""; const n = esc(a.name);
-        const k = broken(a), w = D.works[a.id], tags = [k && ["warn", k.note, 1], IW.failing(w) && ["warn", "Kod mungkin gagal: " + w.no14 + " Tidak", 1], IW.soon(a) && ["clock", IW.soon(a), 1], a.featured && ["star", "Kad utama"], IW.expired(a) && ["info", "Promosi tamat"], !a.published && ["eyeoff", "Disembunyikan"], w && +w.yes > 0 && !IW.failing(w) && ["check", w.yes + " berjaya"], a.vids ? ["play", a.vids.total + " video"] : a.playlist && ["play", "Playlist sedang dibaca"]].filter(Boolean);
-        return `<li data-i="${i}" class="${a.published ? "" : "off"}" style="${vars(a)}">${IW.logo(a)}<button class="t" data-e="${i}"><b>${n}</b><span>${esc(a.code || a.reward || "Tiada kod")}</span>${tags.length ? `<span class="tags">${tags.map(([k, t, w]) => `<em${w ? ` class="w"` : ""}>${ic(k)}${esc(t)}</em>`).join("")}</span>` : ""}</button><span class="act">${sorting
-          ? `<button class="ico" data-u="${i}" aria-label="Naikkan ${n}"${i ? "" : " disabled"}>${ic("up")}</button><button class="ico" data-n="${i}" aria-label="Turunkan ${n}"${i < D.apps.length - 1 ? "" : " disabled"}>${ic("down")}</button>`
+      let cut = false; const off = D.apps.filter(a => !a.published).length;
+      main.querySelector(".list").innerHTML = D.apps.map((a, i) => { if (!sorting && find && !(a.name + " " + a.category + " " + a.code).toLowerCase().includes(find.toLowerCase())) return ""; const n = esc(a.name), first = !a.published && !cut; if (first) cut = true;
+        const k = broken(a), w = D.works[a.id], tags = [k && ["warn", k.note, 1], IW.failing(w) && ["warn", "Kod mungkin gagal: " + w.no14 + " Tidak", 1], IW.soon(a) && ["clock", IW.soon(a), 1], a.featured && ["star", "Kad utama"], IW.expired(a) && ["info", "Promosi tamat"], w && +w.yes > 0 && !IW.failing(w) && ["check", w.yes + " berjaya"], a.vids ? ["play", a.vids.total + " video"] : a.playlist && ["play", "Playlist sedang dibaca"]].filter(Boolean);
+        return `<li data-i="${i}" class="${a.published ? "" : "off"}${first ? " first" : ""}"${first ? ` data-h="Disembunyikan (${off})"` : ""} style="${vars(a)}">${IW.logo(a)}<button class="t" data-e="${i}"><b>${n}</b><span>${esc(a.code || a.reward || "Tiada kod")}</span>${tags.length ? `<span class="tags">${tags.map(([k, t, w]) => `<em${w ? ` class="w"` : ""}>${ic(k)}${esc(t)}</em>`).join("")}</span>` : ""}</button><span class="act">${sorting
+          ? `<button class="ico" data-u="${i}" aria-label="Naikkan ${n}"${i && D.apps[i - 1].published === a.published ? "" : " disabled"}>${ic("up")}</button><button class="ico" data-n="${i}" aria-label="Turunkan ${n}"${i < D.apps.length - 1 && D.apps[i + 1].published === a.published ? "" : " disabled"}>${ic("down")}</button>`
           : `<button class="ico" data-p="${i}" aria-label="${a.published ? "Sembunyikan" : "Tunjukkan"} ${n}">${ic(a.published ? "eye" : "eyeoff")}</button><button class="ico" data-e="${i}" aria-label="Edit ${n}">${ic("edit")}</button><button class="kill" data-x="${i}" aria-label="Buang ${n}">${ic("x")}</button>`}</span></li>`; }).join("")
         || `<li style="--c:#fff;border:0" class="empty">${ic("search")}<span>${D.apps.length ? "Tiada app yang sepadan." : "Belum ada app. Tekan “Tambah app” untuk mula."}</span></li>`;
     };
@@ -167,8 +170,8 @@
     const hold = on => { holding = on; main.querySelector(".list").classList.toggle("holding", on); const b = $("#sort"); b.className = "btn " + (on ? "on" : "pale"); b.innerHTML = ic(on ? "check" : "sort") + (on ? "Siap" : "Susun"); main.querySelector(".hint span").textContent = on ? "Seret untuk susun, atau tekan pangkah." : "Tekan lama app untuk seret atau buang."; };
     $("#sort").onclick = () => { if (holding) return hold(false); sorting = !sorting; find = ""; apps(); };
     drag(main.querySelector(".list"), () => !sorting, () => { if (!holding) hold(true); return !find; }, async (from, to) => {
-      const old = D.apps, n = [...old]; n.splice(to, 0, ...n.splice(from, 1)); n.forEach((a, k) => (a.sort = k)); D.apps = n; rows();
-      try { await IW.reorder(n); toast(n[to].name + " kini di tempat " + (to + 1)); } catch (x) { D.apps = old; old.forEach((a, k) => (a.sort = k)); rows(); toast(x.message, true); }
+      const old = D.apps, n = [...old]; const m = n.splice(from, 1)[0]; n.splice(to, 0, m); n.sort((a, b) => !!b.published - !!a.published); n.forEach((a, k) => (a.sort = k)); D.apps = n; rows();
+      try { await IW.reorder(n); toast(m.published ? m.name + " kini di tempat " + (n.indexOf(m) + 1) : m.name + " masih disembunyikan"); } catch (x) { D.apps = old; old.forEach((a, k) => (a.sort = k)); rows(); toast(x.message, true); }
     });
     main.querySelector(".list").onclick = async e => {
       if (dragged) return;
@@ -180,8 +183,8 @@
       if (holding) return hold(false);
       if (d.e) { if (!sorting) edit(D.apps[d.e]); return; }
       if (d.p) {
-        const a = D.apps[d.p]; a.published = !a.published; rows();
-        try { await IW.saveApp(a); toast(a.published ? a.name + " ditunjukkan" : a.name + " disembunyikan"); } catch (x) { a.published = !a.published; rows(); toast(x.message, true); } return;
+        const a = D.apps[d.p]; a.published = !a.published; settle(); rows();
+        try { await IW.saveApp(a); toast(a.published ? a.name + " ditunjukkan" : a.name + " disembunyikan"); } catch (x) { a.published = !a.published; settle(); rows(); toast(x.message, true); } return;
       }
       const i = +(d.u ?? d.n), j = d.u ? i - 1 : i + 1, old = D.apps, n = [...old]; [n[i], n[j]] = [n[j], n[i]]; n.forEach((a, k) => (a.sort = k));
       D.apps = n; rows(); try { await IW.reorder(n); } catch (x) { D.apps = old; rows(); toast(x.message, true); }
