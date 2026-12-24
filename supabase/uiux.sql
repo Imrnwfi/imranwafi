@@ -16,11 +16,11 @@ end $$;
 -- Tarikh app ditambah, untuk susunan "Baru".
 alter table public.apps add column if not exists created_at timestamptz not null default now();
 
--- Susunan "Paling laku": kedudukan sahaja, tanpa jumlah klik. Kosong sehingga ada 50 klik daripada 3 app dalam 30 hari.
+-- Susunan "Paling laku": kedudukan sahaja, tanpa jumlah klik. Kosong sehingga ada 10 klik daripada 3 app dalam 30 hari.
 create or replace function public.app_rank() returns table (app text, place int)
 language sql stable security definer set search_path = '' as $$
   with c as (select e.app, count(distinct e.visitor || '|' || (e.at at time zone 'Asia/Kuala_Lumpur')::date) as n, count(*) as k from public.events e join public.apps a on a.id = e.app and a.published
     where e.at > now() - interval '30 days' and e.action in ('copy','link','both','detail') group by 1)
-  select c.app, (row_number() over (order by c.n desc, c.app))::int from c where (select sum(k) from c) >= 50 and (select count(*) from c) >= 3 order by 2 $$;
+  select c.app, (row_number() over (order by c.n desc, c.app))::int from c where (select sum(k) from c) >= 10 and (select count(*) from c) >= 3 order by 2 $$;
 revoke all on function public.track(jsonb), public.app_rank() from public, anon, authenticated;
 grant execute on function public.track(jsonb), public.app_rank() to anon, authenticated;
