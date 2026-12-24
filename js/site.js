@@ -1,9 +1,13 @@
 (async function () {
-  const $ = s => document.querySelector(s), { esc, url, track } = IW;
+  const $ = s => document.querySelector(s), { esc, url } = IW;
+  // Dibuka dalam preview Admin: klik tidak dikira, dan app yang sedang diedit dipaparkan walaupun belum disimpan
+  let pv = false, draft = null; try { if (parent !== window && parent.IW_PV) { pv = true; draft = parent.IW_DRAFT ? JSON.parse(JSON.stringify(parent.IW_DRAFT)) : null; } } catch (e) {}
+  const track = pv ? () => {} : IW.track;
   const way = IW.route(), page = document.body.dataset.app || ""; // halaman app sendiri, contohnya /luno/
   // Alamat dikemaskan sebelum laman dimuat, supaya link pendek jadi laman utama dengan tiket terbuka
   if (!page && (way.app || way.via)) try { history.replaceState(null, "", (IW.remote ? "/" : location.pathname) + (way.app ? "#" + way.app : "")); } catch (e) {}
   const { apps, settings: s, social = {}, works = {}, hot = [], questions = [], failed } = await IW.loadPublic();
+  if (draft) { const i = apps.findIndex(a => a.id === draft.id); i < 0 ? apps.push(draft) : (apps[i] = draft); }
   let cat = "", q = "", sort = "";
 
   if (!page) $("#headline").textContent = s.headline;
@@ -355,4 +359,5 @@
   // Pelawat daripada enjin carian terus membaca halaman, tanpa helaian yang menutup kandungan
   if (page && /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|yandex)\./.test((() => { try { return new URL(document.referrer).hostname; } catch (e) { return ""; } })())) return;
   if (way.app && !show(way.app) && !failed) { $("#lost").hidden = false; try { history.replaceState(null, "", location.pathname); } catch (e) {} } else fromHash();
+  if (draft) { const t = document.querySelector(`#senarai [data-id="${CSS.escape(draft.id)}"]`); if (t) { t.querySelector("[data-t]").click(); setTimeout(() => scrollTo(0, t.getBoundingClientRect().top + scrollY - 150), 350); } }
 })();

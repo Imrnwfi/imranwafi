@@ -21,7 +21,7 @@
   const num = n => n.toLocaleString("ms-MY");
   const ask = (m, yes) => new Promise(r => { const d = $("#ask"); d.querySelector("p").textContent = m; d.querySelector("[value=y]").innerHTML = ic(yes === "Pulihkan" ? "check" : yes === "Keluar" ? "exit" : "trash") + esc(yes); d.returnValue = ""; d.showModal(); d.onclick = e => { const b = e.target.closest("button"); if (b) d.close(b.value); }; d.onclose = () => r(d.returnValue === "y"); });
   const fail = (e, retry) => { if (!IW.loggedIn()) return login(e.message); main.innerHTML = `<div class="panel empty">${ic("info")}<p>${esc(e.message)}</p><button class="btn">Cuba lagi</button></div>`; main.querySelector("button").onclick = retry; };
-  $("#view").innerHTML = ic("open"); $("#out").innerHTML = ic("exit");
+  $("#view").innerHTML = ic("eye") + "Preview"; $("#out").innerHTML = ic("exit");
   $("#tabs").innerHTML = [["stats", "chart", "Statistik"], ["apps", "grid", "App"], ["asks", "chat", "Penonton"], ["settings", "gear", "Tetapan"]].map(([t, i, n]) => `<button role="tab" data-t="${t}">${ic(i)}${n}<i hidden></i></button>`).join("");
   const count = () => { const n = D.requests.filter(r => r.status === "menunggu").length + D.questions.filter(q => q.status === "menunggu").length, i = $("#tabs [data-t=asks] i"); i.textContent = n; i.hidden = !n; };
   // Link rosak, kecuali yang admin sudah sahkan okay
@@ -41,9 +41,25 @@
     try { D = await IW.load(true); D.links = D.links || {}; D.requests = D.requests || []; D.works = D.works || {}; D.vlinks = D.vlinks || []; D.questions = D.questions || []; count(); const pic = IW.img((D.social || {}).logo); if (pic) $("#ava").src = pic; go(tab); } catch (e) { fail(e, start); }
   }
   /* Halaman dalaman (edit app, link video) ada tempat sendiri dalam sejarah pelayar, supaya butang back telefon kembali ke senarai */
-  let sub = null; history.scrollRestoration = "manual"; if (history.state && history.state.sub) history.replaceState(null, "");
-  const enter = to => { if (!sub) history.pushState({ sub: 1 }, ""); sub = { to, y: sub ? sub.y : scrollY, dirty: false }; };
+  let sub = null; history.scrollRestoration = "manual"; if (history.state && (history.state.sub || history.state.pv)) history.replaceState(null, "");
+  const enter = to => { if (!sub) history.pushState({ sub: 1 }, ""); sub = { to, y: sub ? sub.y : scrollY, dirty: false }; draft = null; };
   const leave = () => { const { to, y } = sub; sub = null; main.innerHTML = ""; go(to); scrollTo(0, y); };
+  /* Preview laman di dalam Admin. Semasa edit, app yang belum disimpan turut dipaparkan. */
+  let draft = null, pv = null;
+  function preview() {
+    if (pv) return; window.IW_PV = true; window.IW_DRAFT = sub && draft ? draft() : null;
+    pv = document.createElement("div"); pv.id = "pv"; pv.setAttribute("role", "dialog"); pv.setAttribute("aria-modal", "true"); pv.setAttribute("aria-label", "Preview laman");
+    pv.innerHTML = `<div class="bar"><span><b>Preview</b>${window.IW_DRAFT ? `<small>Belum disimpan</small>` : ""}</span><a class="btn pale" href="${esc($("#view").href)}" target="_blank" rel="noopener">${ic("open")}Buka laman</a><button class="key" aria-label="Tutup preview">${ic("x")}</button></div><iframe title="Laman ImranWafi" allow="clipboard-write" src="${esc($("#view").href)}"></iframe>`;
+    document.body.append(pv); document.documentElement.classList.add("pvon"); history.pushState({ ...history.state, pv: 1 }, "");
+    const x = pv.querySelector("button"); x.onclick = () => { shutPv(); history.back(); }; x.focus({ preventScroll: true });
+  }
+  const shutPv = () => { if (!pv) return; pv.remove(); pv = null; window.IW_PV = false; window.IW_DRAFT = null; document.documentElement.classList.remove("pvon"); $("#view").focus({ preventScroll: true }); };
+  $("#view").onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); preview(); };
+  addEventListener("keydown", e => { if (pv && e.key === "Escape") { shutPv(); history.back(); } });
+  addEventListener("popstate", e => {
+    if (e.state && e.state.pv) { if (!pv) history.back(); e.stopImmediatePropagation(); }   // kembali di dalam preview sahaja
+    else if (pv) { shutPv(); e.stopImmediatePropagation(); }
+  });
   addEventListener("popstate", async () => {
     if (!sub || (history.state && history.state.sub)) return;
     const at = sub; if (at.asking) return;
@@ -289,7 +305,7 @@
       ${app && D.works[app.id] ? `<section class="panel" id="wk"><h2>${ic("chat")}Maklum balas penonton</h2><div class="yn"><p><b>${num(+D.works[app.id].yes)}</b>berjaya</p><p class="${IW.failing(D.works[app.id]) ? "bad" : ""}"><b>${num(+D.works[app.id].no14)}</b>tidak berjaya, 14 hari lepas</p></div><p class="soft small">Bila anda tukar kod, kiraan bermula semula.</p></section>` : ""}
       ${app ? `<p style="margin-top:16px"><button type="button" class="btn red" id="del">${ic("trash")}Buang app</button></p>` : ""}
       <p class="err" role="alert" style="margin-top:12px"></p>
-      <div class="save"><button class="btn">${ic("check")}Simpan app</button><button type="button" class="btn pale" id="cancel">Batal</button></div></form>`;
+      <div class="save"><button class="btn">${ic("check")}Simpan app</button><button type="button" class="key" id="peek" aria-label="Preview app ini" title="Preview">${ic("eye")}</button><button type="button" class="btn pale" id="cancel">Batal</button></div></form>`;
     scrollTo(0, 0);
     const f = $("#f"), err = f.querySelector(".err"), pic = () => { const c = { color: f.color.value, name: f.elements.name.value, icon }; $("#tick").innerHTML = `<div class="tick" style="${vars(c)}">${IW.logo(c)}<span class="w"><b>${esc(c.name || "Nama app")}</b><span>${esc(f.reward.value || f.category.value || "Ganjaran")}</span></span><i>${ic("chev")}</i></div>`; $("#nopic").hidden = !icon; $("#shade").querySelectorAll("[data-c]").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === f.color.value)); };
     pic(); f.oninput = pic; f.addEventListener("input", e => { if (sub) sub.dirty = true; if (e.target.name === "color") picked = true; });
@@ -314,10 +330,16 @@
     };
     if ($("#cs")) $("#cs").onclick = () => copyTo(IW.short({ slug: f.elements.slug.value.trim() || app.id }));
     if ($("#okay")) $("#okay").onclick = async e => { const o = app.link_ok; app.link_ok = app.link; a.link_ok = app.link; try { await IW.saveApp(app); main.querySelector(".info:has(#okay)").remove(); toast("Amaran link dibuang"); } catch (x) { app.link_ok = o; toast(x.message, true); } };
-    $("#back").onclick = back; $("#cancel").onclick = () => { sub.dirty = false; back(); };
+    $("#peek").onclick = preview; $("#back").onclick = back; $("#cancel").onclick = () => { sub.dirty = false; back(); };
     if (app) $("#del").onclick = async () => {
       if (!await ask(`Buang ${app.name}? App ini akan hilang dari laman dan tidak boleh dikembalikan.`, "Buang app")) return;
       try { await IW.removeApp(app.id); D.apps = D.apps.filter(x => x !== app); go("apps"); toast("App dibuang"); } catch (x) { err.textContent = x.message; }
+    };
+    draft = () => {
+      const n = { ...a, id: a.id || "baru", name: f.elements.name.value.trim() || "Nama app", icon, published: true };
+      for (const k of ["reward", "code", "category", "link", "cta", "color", "youtube", "tiktok", "playlist", "expires", "badge"]) n[k] = f.elements[k].value.trim();
+      for (const k of ["terms", "steps"]) n[k] = f.elements[k].value.split("\n").map(x => x.trim()).filter(Boolean);
+      n.featured = f.featured.checked; if (IW.listId(n.playlist) !== IW.listId(a.playlist)) delete n.vids; return n;
     };
     f.onsubmit = async e => {
       e.preventDefault(); const g = k => f.elements[k].value.trim(), lines = k => g(k).split("\n").map(x => x.trim()).filter(Boolean);
