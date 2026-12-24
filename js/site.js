@@ -10,7 +10,16 @@
   if (draft) { const i = apps.findIndex(a => a.id === draft.id); i < 0 ? apps.push(draft) : (apps[i] = draft); }
   let cat = "", q = "", sort = "";
 
-  if (!page) $("#headline").textContent = s.headline;
+  // Tajuk utama dimuatkan dalam satu baris; jika terlalu panjang untuk dibaca, ia kembali kepada dua baris
+  if (!page) {
+    const h = $("#headline"); h.textContent = s.headline;
+    const fit = () => {
+      h.classList.add("one"); h.style.fontSize = ""; const w = h.clientWidth, base = parseFloat(getComputedStyle(h).fontSize), need = h.scrollWidth;
+      if (need <= w) return; const z = Math.floor(base * w / need * 10) / 10 - .1;
+      if (z >= 21) h.style.fontSize = z + "px"; else h.classList.remove("one");
+    };
+    fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; fit(); } });
+  }
   $("#disclosure").textContent = s.disclosure;
   /* Logo channel dan kiraan langsung. Digit bergolek bila angka berubah. */
   const short = n => { const [d, u] = n >= 1e6 ? [1e6, "M"] : n >= 1e3 ? [1e3, "K"] : [1, ""]; return (Math.floor(n / d * 10 + 1e-6) / 10) + u; };

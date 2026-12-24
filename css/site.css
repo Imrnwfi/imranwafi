@@ -333,3 +333,5 @@ a.chip{text-decoration:none}
 .who2{position:absolute;z-index:4;inset:calc(22px + env(safe-area-inset-top)) 6px auto 12px;display:flex;align-items:center;gap:10px;pointer-events:none}.who2 img{border-radius:50%;border:2px solid #fff}.who2 span{flex:1;line-height:1.15}.who2 b{display:block}.who2 small{font-size:14px;opacity:.9}.who2 button{pointer-events:auto;width:48px;height:48px;display:grid;place-items:center;color:#fff}.who2 svg{width:27px;height:27px;stroke-width:2.6}
 .zone{position:absolute;z-index:3;inset:0 65% 0 0;-webkit-tap-highlight-color:transparent}.zone+.zone{inset:0 0 0 35%}.zone:focus-visible{outline-offset:-6px}
 .foot{position:absolute;z-index:4;inset:auto 14px calc(16px + env(safe-area-inset-bottom))}.foot p{font-size:20px;font-weight:600;line-height:1.25;margin-bottom:14px;text-shadow:0 1px 6px #0009;overflow-wrap:anywhere;pointer-events:none}.foot .stub{-webkit-mask:none;mask:none;border-radius:16px;padding:12px 12px 12px 16px;transform:none}
+
+h1.one{white-space:nowrap;max-width:none;overflow:hidden;line-height:1.2}
