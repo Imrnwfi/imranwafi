@@ -337,11 +337,10 @@ a.chip{text-decoration:none}
 h1.one{white-space:nowrap;max-width:none;overflow:hidden;line-height:1.2}
 
 /* Koleksi: jalur di laman utama */
-#kols{display:flex;gap:10px;margin:-14px 0 24px}#kols[hidden],#kol[hidden]{display:none}
+#kols{display:flex;gap:10px;margin:-14px 0 24px}#kols[hidden],#kol[hidden]{display:none!important}
 #kols a{flex:1;min-width:0;display:flex;align-items:center;gap:13px;min-height:64px;padding:9px 12px 9px 13px;border-radius:16px;background:#007A86;color:#fff;text-decoration:none;line-height:1.2;transition:transform .12s}#kols a:active{transform:scale(.975)}[data-theme=gelap] #kols a{background:#0A5A6B}
 #kols a>span:not(.fan){flex:1;min-width:0}#kols b{display:block;font-weight:700;font-size:18px;letter-spacing:-.01em;text-wrap:balance}#kols small{font-size:15px;color:#D3F2F3}#kols svg{flex:none;width:20px;height:20px}
 .fan{display:flex;padding-right:11px}.fan i{display:block;margin-right:-11px;border-radius:12px;box-shadow:0 0 0 2px #007A86}[data-theme=gelap] .fan i{box-shadow:0 0 0 2px #0A5A6B}.fan .logo{width:38px;height:38px;border-radius:11px;font-size:19px}
-#kols.many{overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin-inline:-18px;padding-inline:18px;scroll-padding-left:18px}#kols.many::-webkit-scrollbar{display:none}#kols.many a{flex:none;width:min(82%,340px);scroll-snap-align:start}
 /* Halaman koleksi */
 .kol :is(#pick,#me,#semua,#ask,#pasang,#kols){display:none!important}.kol #hero{padding-bottom:20px;background-size:100% 100%}
 .bk{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin-left:-6px;font-weight:600;font-size:16px;text-decoration:none;color:#fff}.bk svg{width:20px;height:20px}
@@ -358,9 +357,9 @@ h1.one{white-space:nowrap;max-width:none;overflow:hidden;line-height:1.2}
 /* Tajuk koleksi sebaris */
 #kols a{gap:11px;min-height:58px;padding:8px 9px 8px 11px}#kols svg{width:18px;height:18px}.fan .logo{width:32px;height:32px;border-radius:9px;font-size:16px}.fan i{margin-right:-12px;border-radius:10px}.fan{padding-right:12px}
 #kols .one{white-space:nowrap;overflow:hidden}
-/* Dua koleksi atau lebih: kad separuh lebar, logo di atas tajuk */
-#kols.many{gap:10px}#kols.many a{flex:1 0 calc(50% - 5px);width:auto;max-width:300px;display:grid;grid-template-columns:auto 1fr;gap:8px 0;align-content:center;padding:11px 12px 11px 13px}#kols.many a>svg{justify-self:end;align-self:center}
-#kols.many a>span:not(.fan){grid-row:2;grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:8px}#kols.many b{min-width:0;flex:1}#kols.many small{flex:none;font-size:14px}
+/* Dua koleksi atau lebih: grid dua lajur. Bilangan ganjil: kad terakhir melebar penuh */
+#kols.many{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:640px}#kols.many a{min-width:0;display:grid;grid-template-columns:auto 1fr;gap:8px 0;align-content:center;padding:11px 12px 11px 13px}#kols.many a:last-child:nth-child(odd){grid-column:1/-1}#kols.many a>svg{justify-self:end;align-self:center}
+#kols.many a>span:not(.fan){grid-row:2;grid-column:1/-1}
 #kols.many a{position:relative}#kols.many small{position:absolute;right:33px;top:18px}
 
 /* Buka koleksi: kad membesar jadi skrin penuh, kemudian tiket dilempar masuk satu persatu */
