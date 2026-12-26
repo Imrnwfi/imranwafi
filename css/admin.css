@@ -187,3 +187,7 @@ header #view{--k:#fff;background:#fff;color:var(--blue);box-shadow:none;min-heig
 summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-16px;padding:14px 16px;cursor:pointer;list-style:none;border-radius:18px}summary::-webkit-details-marker{display:none}summary h2{margin:0;line-height:1.2;min-width:0}summary h2 span{min-width:0}summary small{display:block;font-size:15px;font-weight:400;letter-spacing:0;color:var(--soft);overflow-wrap:anywhere}summary>svg{color:var(--soft);transition:transform .15s}details[open]>summary>svg{transform:rotate(180deg)}.isi{padding-top:18px}.isi>#own{margin:0}
 #sis,[data-in=link]{max-width:640px;margin:auto}
 .health.belum>svg{color:var(--soft)}
+
+/* Balasan story */
+.balas h2{margin-bottom:6px}.balas h2 img{width:34px;height:46px;object-fit:cover;border-radius:8px;flex:none}.balas h2 span{min-width:0;line-height:1.2;overflow-wrap:anywhere}.balas h2 small{display:block;font-size:15px;font-weight:400;letter-spacing:0;color:var(--soft)}
+.balas ul{list-style:none;padding:0}.balas li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.balas li div{flex:1;min-width:0}.balas li p{line-height:1.3;overflow-wrap:anywhere}.balas li small{color:var(--soft);font-size:14px}.balas li b{margin-left:6px;color:#fff;background:var(--red);border-radius:7px;padding:1px 7px;font-weight:600}

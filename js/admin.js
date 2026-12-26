@@ -31,7 +31,8 @@
     navigator.share({ title: "ImranWafi", text: "Kod referral dan link app dari video Imran Wafi", url: u }).catch(x => { if (x.name !== "AbortError") copy(); });
   };
   $("#tabs").innerHTML = [["stats", "chart", "Statistik"], ["apps", "grid", "App"], ["story", "ring", "Story"], ["asks", "chat", "Penonton"], ["settings", "gear", "Tetapan"]].map(([t, i, n]) => `<button role="tab" data-t="${t}">${ic(i)}${n}<i hidden></i></button>`).join("");
-  const count = () => { const n = D.requests.filter(r => r.status === "menunggu").length + D.questions.filter(q => q.status === "menunggu").length, i = $("#tabs [data-t=asks] i"); i.textContent = n; i.hidden = !n; };
+  const fresh = () => D.replies.filter(r => !r.seen).length; // balasan story yang belum dibaca
+  const count = () => { const n = D.requests.filter(r => r.status === "menunggu").length + D.questions.filter(q => q.status === "menunggu").length, i = $("#tabs [data-t=asks] i"); i.textContent = n; i.hidden = !n; const m = fresh(), j = $("#tabs [data-t=story] i"); j.textContent = m; j.hidden = !m; };
   // Link rosak, kecuali yang admin sudah sahkan okay
   const broken = a => { const k = D.links[a.id]; return k && k.state === "rosak" && k.url === a.link && a.link_ok !== a.link ? k : null; };
 
@@ -46,7 +47,7 @@
   async function start() {
     if (!IW.loggedIn()) return login();
     $("#tabs").hidden = $("#web").hidden = false; main.innerHTML = `<p class="soft" style="padding:20px 0">Memuatkan…</p>`;
-    try { D = await IW.load(true); D.links = D.links || {}; D.requests = D.requests || []; D.works = D.works || {}; D.vlinks = D.vlinks || []; D.questions = D.questions || []; D.stories = D.stories || []; D.collections = D.collections || []; count(); const pic = IW.img((D.social || {}).logo); if (pic) $("#ava").src = pic; go(tab); } catch (e) { fail(e, start); }
+    try { D = await IW.load(true); D.links = D.links || {}; D.requests = D.requests || []; D.works = D.works || {}; D.vlinks = D.vlinks || []; D.questions = D.questions || []; D.stories = D.stories || []; D.replies = D.replies || []; D.collections = D.collections || []; count(); const pic = IW.img((D.social || {}).logo); if (pic) $("#ava").src = pic; go(tab); } catch (e) { fail(e, start); }
   }
   /* Halaman dalaman (edit app, link video) ada tempat sendiri dalam sejarah pelayar, supaya butang back telefon kembali ke senarai */
   let sub = null; history.scrollRestoration = "manual"; if (history.state && (history.state.sub || history.state.pv)) history.replaceState(null, "");
@@ -110,6 +111,7 @@
     const kad = (f, m, w) => D.collections.filter(k => k.published).forEach(k => k.items.filter(i => i.stat && f({ expires: i.until })).forEach(i => t.push([w ? "warn" : "clock", `Kadar ${look(i).name} ${m(i)}`, col(k), w])));
     kad(IW.expired, () => "sudah tamat", 1);
     if (q) t.push(["chat", `${num(q)} soalan belum dijawab`, () => { box = "soal"; go("asks"); }]);
+    if (fresh()) t.push(["ring", `${num(fresh())} balasan story baru`, () => { sbox = "balas"; go("story"); }]);
     if (c) t.push(["bulb", `${num(c)} cadangan app menunggu semakan`, () => { box = "app"; go("asks"); }]);
     on.filter(a => IW.soon(a)).forEach(a => t.push(["clock", `Promosi ${sv(a)} ${IW.soon(a).toLowerCase()}`, app(a)])); kad(IW.soon, i => IW.soon({ expires: i.until }).toLowerCase());
     return t;
@@ -561,12 +563,25 @@
   }
 
   /* ---------- Story: gambar yang hilang sendiri selepas 24 jam ---------- */
+  let sbox = "story"; const shead = btn => top("Story", "", btn) + `<div class="seg two2" role="group" aria-label="Bahagian story">${[["story", "Story", 0], ["balas", "Balasan", fresh()]].map(([k, n, c]) => `<button data-sb="${k}" aria-pressed="${sbox === k}">${n}${c ? `<i>${num(c)}</i>` : ""}</button>`).join("")}</div>`;
+  main.addEventListener("click", e => { const b = e.target.closest("[data-sb]"); if (b && b.dataset.sb !== sbox) { sbox = b.dataset.sb; story(); } });
+  // Balasan penonton, dikumpul mengikut story. Dibuka = dianggap sudah dibaca.
+  function balas() {
+    const R = D.replies, g = [...new Set(R.map(r => r.story_id))], on = d => new Date(d).toLocaleString("ms-MY", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    main.innerHTML = shead() + (R.length ? `<p class="soft small" style="margin-top:12px">Hanya anda nampak balasan ini. Ia dipadam sendiri selepas 30 hari.</p>${g.map(id => { const l = R.filter(r => r.story_id === id), s = D.stories.find(x => x.id === id), pic = s && IW.img(s.thumb || s.img); return `<section class="panel balas"><h2>${pic ? `<img src="${esc(pic)}" alt="">` : ic("ring")}<span>${esc(l[0].about)}<small>${num(l.length)} balasan${s ? "" : ", story sudah tamat"}</small></span></h2><ul>${l.map(r => `<li${r.seen ? "" : ` class="baru"`}><div><p>${esc(r.body)}</p><small>${esc(on(r.created_at))}${r.seen ? "" : " <b>Baru</b>"}</small></div><button class="ico merah" data-rdel="${+r.id}" aria-label="Buang balasan">${ic("trash")}</button></li>`).join("")}</ul></section>`; }).join("")}` : `<div class="panel empty">${ic("chat")}<p>Belum ada balasan. Bila penonton balas story anda, ia akan masuk di sini.</p></div>`);
+    if (fresh()) { IW.seeReplies().then(() => { R.forEach(r => (r.seen = true)); count(); const i = main.querySelector("[data-sb=balas] i"); if (i) i.remove(); }).catch(() => {}); }
+    main.querySelectorAll("[data-rdel]").forEach(b => (b.onclick = async () => {
+      if (!await ask("Buang balasan ini? Ia tidak boleh dikembalikan.", "Buang")) return;
+      try { await IW.removeReply(+b.dataset.rdel); D.replies = D.replies.filter(x => x.id !== +b.dataset.rdel); count(); if (tab === "story") story(); toast("Balasan dibuang"); } catch (x) { toast(x.message, true); }
+    }));
+  }
   function story() {
+    if (sbox === "balas") return balas();
     const now = Date.now(), L = D.stories.filter(x => Date.parse(x.expires_at) > now).sort((a, b) => b.id - a.id);
     const left = x => { const m = Math.max(1, Math.round((Date.parse(x.expires_at) - now) / 6e4)); return m < 60 ? `Tinggal ${m} minit` : `Tinggal ${Math.floor(m / 60)} jam`; };
-    main.innerHTML = top("Story", L.length ? L.length + " aktif" : "", `<button class="btn" id="add"${L.length >= 10 ? " disabled" : ""}>${ic("plus")}Tambah story</button>`) + `<input type="file" id="sfile" accept="image/*" hidden>
+    main.innerHTML = shead(`<button class="btn" id="add"${L.length >= 10 ? " disabled" : ""}>${ic("plus")}Tambah story</button>`) + `<input type="file" id="sfile" accept="image/*" hidden>
       <p class="soft small" style="margin-top:8px">Keluar pada gambar profil di laman, dan hilang sendiri selepas 24 jam.</p>${L.length
-        ? `<ul class="slist">${L.map(x => { const a = byId(x.app_id); return `<li><img src="${esc(IW.img(x.thumb || x.img))}" alt=""><div><b>${esc(x.caption || (a ? a.name : "Tanpa ayat"))}</b><span>${ic("clock")}${left(x)}</span><span>${ic("eye")}<i data-n="${+x.id}">0</i> orang tengok</span>${a ? `<span>${ic("tag")}${esc(a.name)}</span>` : ""}</div><button class="ico merah" data-del="${+x.id}" aria-label="Buang story">${ic("trash")}</button></li>`; }).join("")}</ul>`
+        ? `<ul class="slist">${L.map(x => { const a = byId(x.app_id); return `<li><img src="${esc(IW.img(x.thumb || x.img))}" alt=""><div><b>${esc(x.caption || (a ? a.name : "Tanpa ayat"))}</b><span>${ic("clock")}${left(x)}</span><span>${ic("eye")}<i data-n="${+x.id}">0</i> orang tengok</span>${(n => (n ? `<span>${ic("chat")}${num(n)} balasan</span>` : ""))(D.replies.filter(r => r.story_id === x.id).length)}${a ? `<span>${ic("tag")}${esc(a.name)}</span>` : ""}</div><button class="ico merah" data-del="${+x.id}" aria-label="Buang story">${ic("trash")}</button></li>`; }).join("")}</ul>`
         : `<div class="panel empty">${ic("ring")}<p>Tiada story sekarang. Muat naik gambar promosi atau video baru anda.</p></div>`}`;
     if (L.length) IW.storyCounts().then(c => main.querySelectorAll("[data-n]").forEach(i => (i.textContent = num(c[i.dataset.n] || 0)))).catch(() => {});
     $("#add").onclick = () => $("#sfile").click();
