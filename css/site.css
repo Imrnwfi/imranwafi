@@ -387,3 +387,4 @@ h1.one{white-space:nowrap;max-width:none;overflow:hidden;line-height:1.2}
 .kb .th{margin-top:4px;font-weight:600}
 .kv{outline:0;scroll-margin-top:14px}#kol h2:not(.row){font-size:20px;font-weight:700;letter-spacing:-.01em;margin-top:26px}#kol .reel{margin-top:10px}#kol .reel a{color:var(--fg)}
 #kols2{display:flex;margin:11px 0 0}#kols2.many{display:grid}
+.who2{gap:0}.who2 span{margin-left:10px}.who2 [hidden]{display:none}.who2 button:disabled{opacity:.5}

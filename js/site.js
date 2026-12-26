@@ -438,7 +438,7 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
       dlg.classList.remove("hold");
       dlg.innerHTML = `<div class="sf"${a ? ` data-id="${esc(a.id)}"` : ""}><div class="spic"><p>Memuatkan…</p></div>
         <div class="bars" aria-hidden="true">${live.map((_, j) => `<i${j < at ? ' class="d"' : ""}></i>`).join("")}</div>
-        <div class="who2"><img src="${esc(logo || "img/app-192.png")}" alt="" width="40" height="40"><span><b>ImranWafi</b><small>${ago(x.created_at)}</small></span><button data-close aria-label="Tutup story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="who2"><img src="${esc(logo || "img/app-192.png")}" alt="" width="40" height="40"><span><b>ImranWafi</b><small>${ago(x.created_at)}</small></span><button data-kongsi aria-label="Kongsi story" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM18 16a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8.200 10.800l7.600-4.100M8.200 13.200l7.600 4.100"/></svg></button><button data-close aria-label="Tutup story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <button class="zone" data-prev aria-label="Story sebelum"></button><button class="zone" data-next aria-label="Story seterusnya"></button>
         <div class="foot">${x.caption ? `<p>${esc(x.caption)}</p>` : ""}${a ? (a.code ? `<div class="stub two">${stub(a, "story").replace(/^<div class="stub">|<\/div>$/g, "")}</div>` : l ? stub(a, "story") : "") : ""}
           <form class="rep" novalidate><input name="r" maxlength="200" placeholder="Balas story ini" aria-label="Balas story ini" autocomplete="off" enterkeyhint="send"><button aria-label="Hantar balasan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form><small class="rsay" role="status"></small></div></div>`;
@@ -447,9 +447,44 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
       const u = await fetchPic(x); if (me !== turn || !dlg.open) return; const box = dlg.querySelector(".spic");
       if (!u) { box.innerHTML = `<p>Story ini tidak dapat dibuka.</p>`; left = 2500; return play(); }
       box.innerHTML = `<img class="bg" src="${u}" alt=""><img src="${u}" alt="${esc(x.caption || "Story ImranWafi")}">`;
+      dlg.querySelector("[data-kongsi]").hidden = false;
       const bar = dlg.querySelectorAll(".bars i")[at]; bar.className = "o"; left = HOLD; if (document.hidden) { left = HOLD; dlg.classList.add("hold"); } else play();
       if (!read.has(x.id)) { read.add(x.id); IW.ls.set("tengok", [...read].slice(-60)); paint(); if (!pv && !(IW.remote && IW.loggedIn())) Promise.resolve(IW.storySeen(x.id, IW.visitor())).catch(() => {}); }
       if (live[at + 1]) fetchPic(live[at + 1]);
+    }
+    /* Kongsi story: gambar 1080x1920 dengan ayat, logo dan link laman di dalamnya, kerana banyak app membuang teks yang dikongsi bersama gambar */
+    const linkS = x => { const a = apps.find(y => y.id === x.app_id); return a ? IW.short(a) : IW.home + "/"; }, cards = new Map();
+    const pict = (src, cors) => new Promise((ok, no) => { const i = new Image(); if (cors) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = src; });
+    async function draw(x) {
+      const W = 1080, H = 1920, F = 210, u = await fetchPic(x), im = await pict(u), face = async () => { try { if (logo) return await pict(logo, !logo.startsWith("data:")); } catch (e) {} return pict("img/app-192.png"); }, me = await face();
+      try { await Promise.all([document.fonts.load("700 48px Gabarito"), document.fonts.load("500 40px Gabarito")]); } catch (e) {}
+      const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), s = document.createElement("canvas"); s.width = 27; s.height = 48;
+      const fill = (ctx, i, w, h) => { const k = Math.max(w / i.width, h / i.height); ctx.drawImage(i, (w - i.width * k) / 2, (h - i.height * k) / 2, i.width * k, i.height * k); };
+      fill(s.getContext("2d"), im, 27, 48); g.imageSmoothingQuality = "high"; g.drawImage(s, 0, 0, W, H); g.fillStyle = "#0009"; g.fillRect(0, 0, W, H);
+      // Ayat story, paling banyak 3 baris
+      g.font = "600 48px Gabarito, sans-serif"; const lines = []; let l = ""; for (const w of (x.caption || "").split(/\s+/).filter(Boolean)) { const t = l ? l + " " + w : w; if (g.measureText(t).width > W - 120 && l) { lines.push(l); l = w; } else l = t; } if (l) lines.push(l);
+      const T = lines.slice(0, 3), ch = T.length ? T.length * 60 + 44 : 0, ah = H - F - ch - 60, k = Math.min((W - 80) / im.width, ah / im.height), iw = im.width * k, ih = im.height * k, ix = (W - iw) / 2, iy = 40 + (ah - ih) / 2;
+      const round = (a, b, w, h, q) => { g.beginPath(); g.moveTo(a + q, b); g.arcTo(a + w, b, a + w, b + h, q); g.arcTo(a + w, b + h, a, b + h, q); g.arcTo(a, b + h, a, b, q); g.arcTo(a, b, a + w, b, q); g.closePath(); };
+      g.save(); round(ix, iy, iw, ih, 36); g.clip(); g.drawImage(im, ix, iy, iw, ih); g.restore();
+      g.fillStyle = "#fff"; g.textAlign = "center"; T.forEach((t, i) => g.fillText(t, W / 2, H - F - ch + 58 + i * 60));
+      // Sumber
+      g.fillStyle = "#06234A"; g.fillRect(0, H - F, W, F); g.fillStyle = "#5BE4EA"; g.fillRect(0, H - F, W, 8); const m = H - F / 2 + 4;
+      g.save(); g.beginPath(); g.arc(122, m, 62, 0, 7); g.fillStyle = "#fff"; g.fill(); g.beginPath(); g.arc(122, m, 57, 0, 7); g.clip(); g.drawImage(me, 65, m - 57, 114, 114); g.restore();
+      const url = linkS(x).replace(/^https?:\/\//, "").replace(/\/$/, ""); g.textAlign = "left"; g.fillStyle = "#C9DCEB"; g.font = "500 38px Gabarito, sans-serif"; g.fillText("Kod dan link di", 214, m - 22);
+      let z = 60; do g.font = `800 ${z}px Gabarito, sans-serif`; while (g.measureText(url).width > W - 270 && (z -= 2) > 30); g.fillStyle = "#fff"; g.fillText(url, 214, m + 42);
+      const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", .9)); if (!b) throw new Error("gambar"); return new File([b], "story-imranwafi.jpg", { type: "image/jpeg" });
+    }
+    const card = x => { if (!cards.has(x.id)) cards.set(x.id, draw(x).catch(e => { cards.delete(x.id); throw e; })); return cards.get(x.id); };
+    dlg.addEventListener("pointerdown", e => { if (e.target.closest("[data-kongsi]")) card(live[at]).catch(() => {}); });
+    async function kongsi(b) {
+      const x = live[at], me = turn, u = linkS(x), n = dlg.querySelector(".rsay"), say = m => { if (me === turn && n) { n.textContent = m; n.classList.add("ok"); } }; pause(); typing = true; dlg.classList.add("hold"); b.disabled = true;
+      try {
+        const f = await card(x), d = { files: [f], text: (x.caption ? x.caption + "\n" : "") + "Kod dan link: " + u }; let done = false;
+        if (navigator.canShare && navigator.canShare({ files: [f] })) try { await navigator.share(d); done = true; } catch (e) { if (e.name === "AbortError") done = null; }
+        if (done === false) { const a = document.createElement("a"), o = URL.createObjectURL(f); a.href = o; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(o), 2e4); const c = await copy(u); say(c ? "Gambar disimpan dan link disalin." : "Gambar disimpan. Link: " + u.replace("https://", "")); }
+        if (done !== null) track("share", x.app_id || null, "story");
+      } catch (e) { say("Story ini tidak dapat dikongsi. Cuba lagi."); }
+      b.disabled = false; if (me === turn) { typing = false; left = Math.max(left, 2500); play(); }
     }
     /* Balas story: story berhenti semasa menaip, dan kotak naik di atas papan kekunci telefon */
     const lift = () => { const v = window.visualViewport, f = dlg.querySelector(".sf"); if (f) f.style.setProperty("--kb", (typing && v ? Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) : 0) + "px"); };
@@ -470,11 +505,11 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
     btn.onclick = start; btn.addEventListener("pointerdown", () => { fetchPic(live.find(x => !read.has(x.id)) || live[0]); });
     dlg.addEventListener("close", () => { clearTimeout(run); run = null; turn++; typing = false; dlg.innerHTML = ""; document.documentElement.classList.remove("lock"); if (history.state && history.state.story) history.back(); btn.focus({ preventScroll: true }); });
     addEventListener("popstate", () => { if (dlg.open) dlg.close(); });
-    dlg.addEventListener("pointerdown", e => { if (e.target.closest(".foot,[data-close]")) return; if (typing) { e.preventDefault(); dlg.dataset.skip = 1; setTimeout(() => delete dlg.dataset.skip, 400); return document.activeElement.blur(); } down = { t: Date.now(), y: e.clientY, x: e.clientX }; pause(); });
+    dlg.addEventListener("pointerdown", e => { if (e.target.closest(".foot,[data-close],[data-kongsi]")) return; if (typing) { e.preventDefault(); dlg.dataset.skip = 1; setTimeout(() => delete dlg.dataset.skip, 400); return document.activeElement.blur(); } down = { t: Date.now(), y: e.clientY, x: e.clientX }; pause(); });
     dlg.addEventListener("pointerup", e => { if (!down) return; const d = down; down = null; if (e.clientY - d.y > 90) return dlg.close(); if (Date.now() - d.t > 300 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 24) { dlg.dataset.skip = 1; setTimeout(() => delete dlg.dataset.skip, 60); } play(); });
     dlg.addEventListener("pointercancel", () => { down = null; play(); });
     dlg.addEventListener("contextmenu", e => e.preventDefault());
-    dlg.addEventListener("click", e => { if (e.target.closest("[data-close]")) return dlg.close(); if (dlg.dataset.skip) return; if (e.target.closest("[data-prev]")) go(at - 1); else if (e.target.closest("[data-next]")) go(at + 1); });
+    dlg.addEventListener("click", e => { if (e.target.closest("[data-close]")) return dlg.close(); const q = e.target.closest("[data-kongsi]"); if (q) return kongsi(q); if (dlg.dataset.skip) return; if (e.target.closest("[data-prev]")) go(at - 1); else if (e.target.closest("[data-next]")) go(at + 1); });
     dlg.addEventListener("keydown", e => { if (typing) return; if (e.key === "ArrowRight") go(at + 1); if (e.key === "ArrowLeft") go(at - 1); });
     document.addEventListener("visibilitychange", () => { if (dlg.open) document.hidden ? pause() : play(); });
   }
