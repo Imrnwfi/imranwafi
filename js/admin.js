@@ -297,7 +297,7 @@
   function editKol(kol) {
     enter("apps"); const k = JSON.parse(JSON.stringify(kol || { title: "", slug: "", intro: "", foot: "", published: true, items: [] })), v = n => esc(k[n] || ""); let own = !!kol;
     main.innerHTML = `<form id="f" novalidate><div class="title"><button type="button" class="key biru" id="back" aria-label="Kembali ke koleksi">${ic("back")}</button><h1>${kol ? "Edit koleksi" : "Koleksi baru"}</h1></div>
-      <section class="panel"><label>Tajuk<small>Contohnya App yang ada fungsi tabung</small><input name="title" value="${v("title")}" maxlength="50"></label>
+      <section class="panel"><label>Tajuk<small>Contohnya Bank yang ada fungsi tabung</small><input name="title" value="${v("title")}" maxlength="50"></label>
         <label>Alamat halaman<span class="addr"><i>${esc(bare(IW.home))}/</i><input name="slug" value="${v("slug")}" maxlength="40" placeholder="tabung" autocapitalize="off" autocorrect="off" spellcheck="false">${kol ? `<button type="button" class="key biru" id="cs" aria-label="Salin alamat halaman">${ic("copy")}</button>` : ""}</span></label>
         <label>Ayat pembuka<small>Satu ayat di bawah tajuk</small><input name="intro" value="${v("intro")}" maxlength="120"></label>
         <label>Nota di bawah senarai<small>Contohnya tarikh anda semak fungsi app</small><input name="foot" value="${v("foot")}" maxlength="140"></label>
@@ -341,7 +341,7 @@
         <label>Nama app<input name="name" value="${v("name")}" maxlength="40"></label><label>Kod referral<small>Kosongkan jika tiada kod</small><input name="code" value="${v("code")}" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
         <label>Link app<input name="link" type="url" inputmode="url" value="${v("link")}" placeholder="https://"></label><label>Link App Store<small>Untuk pengguna iPhone</small><input name="link_ios" type="url" inputmode="url" value="${v("link_ios")}" placeholder="https://apps.apple.com/my/app/"></label></div>
       <label>Nama fungsi dalam app<small>Contohnya Savings Pot</small><input name="tag" value="${v("tag")}" maxlength="28"></label>
-      <label>Angka di hujung tiket<small>Contohnya hingga 20 pot. Boleh dikosongkan.</small><input name="stat" value="${v("stat")}" maxlength="24"></label>
+      <label>Angka di hujung tiket<small>Contohnya 3.00% setahun atau hingga 20 pot</small><input name="stat" value="${v("stat")}" maxlength="24"></label>
       <label>Penerangan<small>Satu ayat tentang fungsi itu</small><textarea name="note" maxlength="140">${v("note")}</textarea></label>
       <label class="sw" style="margin-top:8px!important">${ic("star")}<span>Label “Pilihan Imran”</span><input type="checkbox" role="switch" name="pick"${i.pick ? " checked" : ""}></label>
       <p class="err" role="alert"></p><div class="row"><button class="btn hijau">${ic("check")}${it ? "Siap" : "Tambah"}</button><button type="button" class="btn kelabu" data-close>Batal</button></div></form>`;
