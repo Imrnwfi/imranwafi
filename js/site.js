@@ -16,16 +16,17 @@
   let cat = "", q = "", sort = "";
 
   // Tajuk utama dimuatkan dalam satu baris; jika terlalu panjang untuk dibaca, ia kembali kepada dua baris
-  if (kol) { document.body.classList.add("kol"); $("#headline").textContent = kol.title; if (!dk) document.title = kol.title + " | ImranWafi"; }
-  else if (!page) {
-    const h = $("#headline"); h.textContent = s.headline;
+  // Kecilkan huruf sehingga muat sebaris. Di bawah saiz minimum, tajuk kembali kepada dua baris.
+  const oneLine = (h, min) => {
     const fit = () => {
       h.classList.add("one"); h.style.fontSize = ""; const w = h.clientWidth, base = parseFloat(getComputedStyle(h).fontSize), need = h.scrollWidth;
       if (need <= w) return; const z = Math.floor(base * w / need * 10) / 10 - .1;
-      if (z >= 21) h.style.fontSize = z + "px"; else h.classList.remove("one");
+      if (z >= min) h.style.fontSize = z + "px"; else h.classList.remove("one");
     };
     fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; fit(); } });
-  }
+  };
+  if (kol) { document.body.classList.add("kol"); $("#headline").textContent = kol.title; if (!dk) document.title = kol.title + " | ImranWafi"; oneLine($("#headline"), 20); }
+  else if (!page) { $("#headline").textContent = s.headline; oneLine($("#headline"), 21); }
   $("#disclosure").textContent = s.disclosure;
   /* Logo channel dan kiraan langsung. Digit bergolek bila angka berubah. */
   const short = n => { const [d, u] = n >= 1e6 ? [1e6, "M"] : n >= 1e3 ? [1e3, "K"] : [1, ""]; return (Math.floor(n / d * 10 + 1e-6) / 10) + u; };
@@ -249,7 +250,7 @@
   /* Jalur koleksi di laman utama, dan halaman koleksi */
   const fan = l => `<span class="fan" aria-hidden="true">${l.slice(0, 3).map(a => `<i style="${vars(a)}" data-v="${esc(a.id)}">${IW.logo(a)}</i>`).join("")}</span>`;
   const NEXT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>`, kurl = k => IW.remote ? `/${esc(k.slug)}/` : `${location.pathname}?p=/${esc(k.slug)}`;
-  if (!kol && !page && kols.length) { $("#kols").hidden = false; $("#kols").className = kols.length > 1 ? "many" : ""; $("#kols").innerHTML = kols.map(k => `<a href="${kurl(k)}" data-a="detail" data-p="koleksi">${fan(k.list)}<span><b>${esc(k.title)}</b><small>${k.list.length} app</small></span>${NEXT}</a>`).join(""); }
+  if (!kol && !page && kols.length) { $("#kols").hidden = false; $("#kols").className = kols.length > 1 ? "many" : ""; $("#kols").innerHTML = kols.map(k => `<a href="${kurl(k)}" data-a="detail" data-p="koleksi">${fan(k.list)}<span><b>${esc(k.title)}</b><small>${k.list.length} app</small></span>${NEXT}</a>`).join(""); document.querySelectorAll("#kols b").forEach(b => oneLine(b, 13.5)); }
   if (kol) {
     // Hujung tiket: angka dibesarkan, contohnya "hingga 20 pot"
     const end = a => { const m = /^(.*?)\s*(\d+(?:\.\d+)?\s?%?)\s*(.*)$/.exec((a.stat || "").trim()); return `<span class="amt">${m ? `${m[1] ? `<small>${esc(m[1])}</small>` : ""}<b${m[2].length > 3 ? ' class="s"' : ""}>${m[2]}</b>${m[3] ? `<small>${esc(m[3])}</small>` : ""}` : `<small class="only">${esc(a.stat || "")}</small>`}</span>`; };

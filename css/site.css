@@ -359,3 +359,6 @@ h1.one{white-space:nowrap;max-width:none;overflow:hidden;line-height:1.2}
 .do{flex-wrap:wrap}.do .go{flex-basis:auto}.do .chip{flex-basis:auto}
 /* Tanpa kod: butang di sebelah ayat, supaya kad lebih pendek */
 .kb.one{display:flex;align-items:center;gap:12px}.kb.one p{flex:1;min-width:0}.kb.one .do{margin:0}.kb.one .go{height:40px;padding:0 14px}
+/* Tajuk koleksi sebaris */
+#kols a{gap:11px;min-height:58px;padding:8px 9px 8px 11px}#kols svg{width:18px;height:18px}.fan .logo{width:32px;height:32px;border-radius:9px;font-size:16px}.fan i{margin-right:-12px;border-radius:10px}.fan{padding-right:12px}
+#kols .one{white-space:nowrap;overflow:hidden}
