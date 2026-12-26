@@ -4,14 +4,20 @@
   let pv = false, draft = null; try { if (parent !== window && parent.IW_PV) { pv = true; draft = parent.IW_DRAFT ? JSON.parse(JSON.stringify(parent.IW_DRAFT)) : null; } } catch (e) {}
   const track = pv ? () => {} : IW.track;
   const way = IW.route(), page = document.body.dataset.app || ""; // halaman app sendiri, contohnya /luno/
-  // Alamat dikemaskan sebelum laman dimuat, supaya link pendek jadi laman utama dengan tiket terbuka
-  if (!page && (way.app || way.via)) try { history.replaceState(null, "", (IW.remote ? "/" : location.pathname) + (way.app ? "#" + way.app : "")); } catch (e) {}
-  const { apps, settings: s, social = {}, works = {}, hot = [], questions = [], stories = [], failed } = await IW.loadPublic();
+  const { apps, settings: s, social = {}, works = {}, hot = [], questions = [], stories = [], collections = [], failed } = await IW.loadPublic();
+  const dk = draft && draft.kol; if (dk) draft = null;
+  // Koleksi: senarai app mengikut fungsi, setiap satu ada halaman sendiri (/tabung/). Item merujuk app dalam laman, atau membawa maklumat sendiri.
+  const extra = new Map(), full = k => (k.items || []).map(i => { const { app, ...x } = i; if (app) { const a = apps.find(y => y.id === app); return a ? { ...a, tag: x.tag, stat: x.stat, note: x.note, pick: x.pick, own: false } : null; } extra.set(x.id, x); return { ...x, own: true }; }).filter(Boolean);
+  const kols = collections.map(k => ({ ...k, list: full(k) })).filter(k => k.list.length), kol = dk ? { ...dk, list: full(dk) } : !page && way.app ? kols.find(k => k.slug === way.app) : null;
+  const find = id => apps.find(a => a.id === id) || extra.get(id);
+  // Link pendek app jadi laman utama dengan tiket terbuka
+  if (!page && !kol && (way.app || way.via)) try { history.replaceState(null, "", (IW.remote ? "/" : location.pathname) + (way.app ? "#" + way.app : "")); } catch (e) {}
   if (draft) { const i = apps.findIndex(a => a.id === draft.id); i < 0 ? apps.push(draft) : (apps[i] = draft); }
   let cat = "", q = "", sort = "";
 
   // Tajuk utama dimuatkan dalam satu baris; jika terlalu panjang untuk dibaca, ia kembali kepada dua baris
-  if (!page) {
+  if (kol) { document.body.classList.add("kol"); $("#headline").textContent = kol.title; if (!dk) document.title = kol.title + " | ImranWafi"; }
+  else if (!page) {
     const h = $("#headline"); h.textContent = s.headline;
     const fit = () => {
       h.classList.add("one"); h.style.fontSize = ""; const w = h.clientWidth, base = parseFloat(getComputedStyle(h).fontSize), need = h.scrollWidth;
@@ -54,8 +60,8 @@
 
   /* Kongsi laman: menu kongsi telefon, atau salin link jika tiada */
   $("#share").onclick = async e => {
-    const b = e.currentTarget, u = IW.home + "/"; track("share", null, "header");
-    if (navigator.share) return navigator.share({ title: "ImranWafi", text: "Kod referral dan link app dari video Imran Wafi", url: u }).catch(() => {});
+    const b = e.currentTarget, u = IW.home + "/" + (kol ? kol.slug : ""); track("share", null, "header");
+    if (navigator.share) return navigator.share({ title: "ImranWafi", text: kol ? kol.title : "Kod referral dan link app dari video Imran Wafi", url: u }).catch(() => {});
     const m = (await copy(u)) ? "Link disalin" : u.replace("https://", "").replace(/\/$/, ""); b.dataset.tip = m; $("#live").textContent = m; clearTimeout(b.t); b.t = setTimeout(() => delete b.dataset.tip, 2400);
   };
 
@@ -65,7 +71,7 @@
     document.querySelectorAll("#theme button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === m));
     $("meta[name=theme-color]").content = m === "gelap" ? "#061C38" : "#04204A";
     if (!save) return; IW.ls.set("theme", m);
-    document.querySelectorAll("[data-v]").forEach(el => { const a = apps.find(x => x.id === el.dataset.v); if (a) vars(a).split(";").forEach(p => { const [k, v] = p.split(":"); el.style.setProperty(k, v); }); });
+    document.querySelectorAll("[data-v]").forEach(el => { const a = find(el.dataset.v); if (a) vars(a).split(";").forEach(p => { const [k, v] = p.split(":"); el.style.setProperty(k, v); }); });
   }
   theme(IW.ls.get("theme") === "gelap" ? "gelap" : "biasa");
   $("#theme").onclick = e => { const b = e.target.closest("button"); if (b) theme(b.dataset.m, true); };
@@ -179,7 +185,7 @@
       s.setProperty("--e", (n * -1.5).toFixed(2) + "px"); s.setProperty("--y", (far * 2.5).toFixed(1) + "px"); s.zIndex = 9 - Math.round(far * 2);
     });
   }
-  if (line.length > 1) {
+  if (line.length > 1 && !kol) {
     $("#pick").hidden = false; $("#all-h").hidden = false;
     rail.innerHTML = line.map((a, i) => `<button data-i="${i}" data-v="${esc(a.id)}" aria-label="${esc(a.name)}" style="${vars(a)};--k:${i % 5}"><span class="tile"><span class="float">${IW.logo(a)}</span></span></button>`).join("");
     // Bila dibuka, logo berpusing masuk sekali sebelum berhenti pada app pilihan
@@ -239,6 +245,23 @@
   $("#q").onfocus = loadTitles;
   $("#q").oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); toList(); };
   draw();
+
+  /* Jalur koleksi di laman utama, dan halaman koleksi */
+  const fan = l => `<span class="fan" aria-hidden="true">${l.slice(0, 3).map(a => `<i style="${vars(a)}" data-v="${esc(a.id)}">${IW.logo(a)}</i>`).join("")}</span>`;
+  const NEXT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>`, kurl = k => IW.remote ? `/${esc(k.slug)}/` : `${location.pathname}?p=/${esc(k.slug)}`;
+  if (!kol && !page && kols.length) { $("#kols").hidden = false; $("#kols").className = kols.length > 1 ? "many" : ""; $("#kols").innerHTML = kols.map(k => `<a href="${kurl(k)}" data-a="detail" data-p="koleksi">${fan(k.list)}<span><b>${esc(k.title)}</b><small>${k.list.length} app</small></span>${NEXT}</a>`).join(""); }
+  if (kol) {
+    // Hujung tiket: angka dibesarkan, contohnya "hingga 20 pot"
+    const end = a => { const m = /^(.*?)\s*(\d+)\s*(.*)$/.exec((a.stat || "").trim()); return `<span class="amt">${m ? `${m[1] ? `<small>${esc(m[1])}</small>` : ""}<b>${m[2]}</b>${m[3] ? `<small>${esc(m[3])}</small>` : ""}` : `<small class="only">${esc(a.stat || "")}</small>`}</span>`; };
+    const item = a => { const l = IW.link(a), old = IW.expired(a); return `<article class="ticket kt${a.stat ? "" : " bare"}" data-id="${esc(a.id)}" data-v="${esc(a.id)}" style="${vars(a)}">
+      <div class="row"><span class="lg">${IW.logo(a)}</span><h2 class="who"><b>${esc(a.name)}</b>${a.tag ? `<span class="sub">${esc(a.tag)}</span>` : ""}${a.pick ? `<span class="badge pil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.500 5.200 5.700.7-4.200 3.900 1.100 5.700-5.100-2.800-5.100 2.800L8 13.800 3.800 9.900l5.700-.7z"/></svg>Pilihan Imran</span>` : ""}</h2>${end(a)}</div>
+      <div class="kb${a.code ? "" : " one"}">${a.note ? `<p>${esc(a.note)}</p>` : ""}${!a.own && a.code && a.reward && !old ? `<button class="rw" data-a="detail" data-p="koleksi">${esc(a.reward)} dengan kod ini</button>` : ""}
+      <div class="do">${a.code ? `<button class="chip" data-a="copy" data-p="koleksi" aria-label="Salin kod ${esc(a.code)}"><b${a.code.length > 9 ? ' class="l"' : ""}>${esc(a.code)}</b>${COPY}</button>` : ""}${l ? `<a class="go" href="${esc(l)}" target="_blank" rel="noopener${a.code ? " sponsored" : ""}" data-a="${a.code ? "both" : "link"}" data-p="koleksi">${a.code ? "Salin &amp; buka app" : "Buka app"}</a>` : ""}</div></div></article>`; };
+    const home = IW.remote ? "/" : location.pathname;
+    $("#headline").insertAdjacentHTML("beforebegin", `<a class="bk" href="${home}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>Semua app</a>`);
+    if (kol.intro) $("#headline").insertAdjacentHTML("afterend", `<p class="intro">${esc(kol.intro)}</p>`);
+    $("#kol").hidden = false; $("#kol").innerHTML = `<div class="tickets">${kol.list.map(item).join("")}</div>${kol.foot ? `<p class="kf">${esc(kol.foot)}</p>` : ""}<a class="allb" href="${home}">Tengok semua kod app</a>`;
+  }
 
   /* Cadangan app daripada penonton. Cadangan baru keluar selepas disemak di Admin. */
   const mine = new Set(IW.ls.get("undi") || []); let wishes = [];
@@ -308,14 +331,14 @@
     const b = e.target.closest("[data-a]"); if (!b) return;
     const box = b.closest("[data-id]"), id = box && box.dataset.id, act = b.dataset.a;
     track(act, id, b.dataset.p);
-    if ((act === "copy" || act === "link" || act === "both") && !mineOf(apps.find(a => a.id === id))) IW.ls.set("cuba", { id, t: Date.now() });
-    if (act === "detail") show(id, true);
+    if ((act === "copy" || act === "link" || act === "both") && !extra.has(id) && !mineOf(apps.find(a => a.id === id))) IW.ls.set("cuba", { id, t: Date.now() });
+    if (act === "detail" && id) show(id, true);
     if (act === "both") { // salin dahulu, kemudian pautan membuka app seperti biasa
-      const t = b.textContent, ok = copyNow(apps.find(a => a.id === id).code); b.textContent = ok ? "Kod disalin" : t; $("#live").textContent = ok ? "Kod disalin" : "";
+      const t = b.textContent, ok = copyNow(find(id).code); b.textContent = ok ? "Kod disalin" : t; $("#live").textContent = ok ? "Kod disalin" : "";
       setTimeout(() => (b.textContent = "Salin & buka app"), 3000);
     }
     if (act === "copy" && b.classList.contains("chip")) {
-      const c = apps.find(a => a.id === id).code, ok = await copy(c), m = ok ? "Disalin" : "Tekan lama"; b.innerHTML = `<b>${m}</b>${ok ? tick : ""}`; b.classList.toggle("yes", ok); $("#live").textContent = ok ? "Kod disalin" : m;
+      const c = find(id).code, ok = await copy(c), m = ok ? "Disalin" : "Tekan lama"; b.innerHTML = `<b>${m}</b>${ok ? tick : ""}`; b.classList.toggle("yes", ok); $("#live").textContent = ok ? "Kod disalin" : m;
       clearTimeout(b.t); b.t = setTimeout(() => { b.innerHTML = `<b${c.length > 9 ? ' class="l"' : ""}>${esc(c)}</b>${COPY}`; b.classList.remove("yes"); }, 2200);
     } else if (act === "copy") {
       const ok = await copy(apps.find(a => a.id === id).code), m = ok ? "Kod disalin" : "Tekan lama kod untuk salin";
@@ -409,6 +432,6 @@
   if (!seen || way.via) track("view", null, null);
   // Pelawat daripada enjin carian terus membaca halaman, tanpa helaian yang menutup kandungan
   if (page && /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|yandex)\./.test((() => { try { return new URL(document.referrer).hostname; } catch (e) { return ""; } })())) return;
-  if (way.app && !show(way.app) && !failed) { $("#lost").hidden = false; try { history.replaceState(null, "", location.pathname); } catch (e) {} } else fromHash();
+  if (kol) fromHash(); else if (way.app && !show(way.app) && !failed) { $("#lost").hidden = false; try { history.replaceState(null, "", location.pathname); } catch (e) {} } else fromHash();
   if (draft) { const t = document.querySelector(`#senarai [data-id="${CSS.escape(draft.id)}"]`); if (t) { t.querySelector("[data-t]").click(); setTimeout(() => scrollTo(0, t.getBoundingClientRect().top + scrollY - 150), 350); } }
 })();

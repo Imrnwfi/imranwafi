@@ -335,3 +335,27 @@ a.chip{text-decoration:none}
 .foot{position:absolute;z-index:4;inset:auto 14px calc(16px + env(safe-area-inset-bottom))}.foot p{font-size:20px;font-weight:600;line-height:1.25;margin-bottom:14px;text-shadow:0 1px 6px #0009;overflow-wrap:anywhere;pointer-events:none}.foot .stub{-webkit-mask:none;mask:none;border-radius:16px;padding:12px 12px 12px 16px;transform:none}
 
 h1.one{white-space:nowrap;max-width:none;overflow:hidden;line-height:1.2}
+
+/* Koleksi: jalur di laman utama */
+#kols{display:flex;gap:10px;margin:-14px 0 24px}#kols[hidden],#kol[hidden]{display:none}
+#kols a{flex:1;min-width:0;display:flex;align-items:center;gap:13px;min-height:64px;padding:9px 12px 9px 13px;border-radius:16px;background:#007A86;color:#fff;text-decoration:none;line-height:1.2;transition:transform .12s}#kols a:active{transform:scale(.975)}[data-theme=gelap] #kols a{background:#0A5A6B}
+#kols a>span:not(.fan){flex:1;min-width:0}#kols b{display:block;font-weight:700;font-size:18px;letter-spacing:-.01em;text-wrap:balance}#kols small{font-size:15px;color:#D3F2F3}#kols svg{flex:none;width:20px;height:20px}
+.fan{display:flex;padding-right:11px}.fan i{display:block;margin-right:-11px;border-radius:12px;box-shadow:0 0 0 2px #007A86}[data-theme=gelap] .fan i{box-shadow:0 0 0 2px #0A5A6B}.fan .logo{width:38px;height:38px;border-radius:11px;font-size:19px}
+#kols.many{overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin-inline:-18px;padding-inline:18px;scroll-padding-left:18px}#kols.many::-webkit-scrollbar{display:none}#kols.many a{flex:none;width:min(82%,340px);scroll-snap-align:start}
+/* Halaman koleksi */
+.kol :is(#pick,#me,#semua,#ask,#pasang){display:none!important}.kol #hero{padding-bottom:20px;background-size:100% 100%}
+.bk{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin-left:-6px;font-weight:600;font-size:16px;text-decoration:none;color:#fff}.bk svg{width:20px;height:20px}
+.kol h1{padding:2px 0 0;max-width:none}.intro{font-size:17px;line-height:1.35;color:#CFE3EE;max-width:36em;margin-top:8px}
+.kol main.wrap{padding-top:18px}.kt .row{--t:92px;min-height:74px;border-radius:16px 16px 0 0}.kt.bare .row{--t:0px;-webkit-mask:none;mask:none}.kt.bare .amt{display:none}
+.kt .who{font-size:16px;letter-spacing:0;line-height:1.2;font-weight:400}.kt .sub{display:block}.kt .amt{padding-left:10px}
+.pil{display:inline-flex!important;align-items:center;gap:4px;margin-top:5px;background:#FFC93C;color:#06234A}.pil svg{width:13px;height:13px;fill:currentColor;stroke:none}
+.kb{background:#fff;border-radius:0 0 16px 16px;padding:0 12px 13px;margin-top:-1px;line-height:1.35;font-size:16px}.kb p{color:#33495F}
+.kb .rw{display:block;padding:7px 0 0;text-align:left;font-weight:700;color:#0B6B3A;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.do{display:flex;gap:8px;margin-top:11px}.do .chip{flex:1 1 0;justify-content:center;height:42px;border-radius:11px}.do .chip::after{inset:-2px 0}.do .go{flex:1.15 1 0;max-width:none;display:grid;place-items:center;height:42px;padding:0 10px;font-size:16px;background:var(--c);color:var(--ci);border-radius:11px;box-shadow:none}.do .go:active{transform:scale(.96)}
+#kol .kt{--lw:1px;filter:drop-shadow(var(--lw) 0 0 var(--c)) drop-shadow(calc(-1*var(--lw)) 0 0 var(--c)) drop-shadow(0 var(--lw) 0 var(--c)) drop-shadow(0 calc(-1*var(--lw)) 0 var(--c))}[data-theme=gelap] #kol .kt{--lw:1.5px}
+.kf{color:var(--dim);font-size:15px;margin-top:16px;max-width:42em}.allb{display:grid;place-items:center;height:48px;margin-top:16px;border-radius:13px;box-shadow:inset 0 0 0 1.5px var(--edge);font-weight:700;text-decoration:none}@media(min-width:640px){.allb{max-width:300px}}
+#kols b{font-size:17px}.intro{text-wrap:pretty}
+.kt .row{-webkit-mask:radial-gradient(circle at calc(100% - var(--t)) 0,#0000 8px,#000 8.5px);mask:radial-gradient(circle at calc(100% - var(--t)) 0,#0000 8px,#000 8.5px)}.kb{padding-top:7px}.kt.bare .kb{padding-top:0}
+.do{flex-wrap:wrap}.do .go{flex-basis:auto}.do .chip{flex-basis:auto}
+/* Tanpa kod: butang di sebelah ayat, supaya kad lebih pendek */
+.kb.one{display:flex;align-items:center;gap:12px}.kb.one p{flex:1;min-width:0}.kb.one .do{margin:0}.kb.one .go{height:40px;padding:0 14px}
