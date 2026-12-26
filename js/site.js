@@ -4,6 +4,7 @@
   let pv = false, draft = null; try { if (parent !== window && parent.IW_PV) { pv = true; draft = parent.IW_DRAFT ? JSON.parse(JSON.stringify(parent.IW_DRAFT)) : null; } } catch (e) {}
   const track = pv ? () => {} : IW.track;
   const way = IW.route(), page = document.body.dataset.app || ""; // halaman app sendiri, contohnya /luno/
+  const root = document.documentElement;
   const { apps, settings: s, social = {}, works = {}, hot = [], questions = [], stories = [], collections = [], failed } = await IW.loadPublic();
   const dk = draft && draft.kol; if (dk) draft = null;
   // Koleksi: senarai app mengikut fungsi, setiap satu ada halaman sendiri (/tabung/). Item merujuk app dalam laman, atau membawa maklumat sendiri.
@@ -25,6 +26,7 @@
     };
     fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; fit(); } });
   };
+  const tirai = $(".dive.kekal"); if (tirai && !kol) tirai.remove();
   if (kol) { document.body.classList.add("kol"); $("#headline").textContent = kol.title; if (!dk) document.title = kol.title + " | ImranWafi"; oneLine($("#headline"), 20); }
   else if (!page) { $("#headline").textContent = s.headline; oneLine($("#headline"), 21); }
   $("#disclosure").textContent = s.disclosure;
@@ -250,7 +252,17 @@
   /* Jalur koleksi di laman utama, dan halaman koleksi */
   const fan = l => `<span class="fan" aria-hidden="true">${l.slice(0, 3).map(a => `<i style="${vars(a)}" data-v="${esc(a.id)}">${IW.logo(a)}</i>`).join("")}</span>`;
   const NEXT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>`, kurl = k => IW.remote ? `/${esc(k.slug)}/` : `${location.pathname}?p=/${esc(k.slug)}`;
-  if (!kol && !page && kols.length) { $("#kols").hidden = false; $("#kols").className = kols.length > 1 ? "many" : ""; $("#kols").innerHTML = kols.map(k => `<a href="${kurl(k)}" data-a="detail" data-p="koleksi">${fan(k.list)}<span><b>${esc(k.title)}</b><small>${k.list.length} app</small></span>${NEXT}</a>`).join(""); document.querySelectorAll("#kols b").forEach(b => oneLine(b, 13.5)); }
+  if (!kol && !page && kols.length) { $("#kols").hidden = false; $("#kols").className = kols.length > 1 ? "many" : ""; $("#kols").innerHTML = kols.map(k => `<a href="${kurl(k)}" data-a="detail" data-p="koleksi">${fan(k.list)}<span><b>${esc(k.title)}</b><small>${k.list.length} app</small></span>${NEXT}</a>`).join(""); document.querySelectorAll("#kols b").forEach(b => oneLine(b, 13.5)); $("#kols").addEventListener("click", dive); }
+  // Tekan koleksi: logo berkembang, kad membesar jadi skrin penuh, kemudian halaman koleksi terbuka
+  function dive(e) {
+    const a = e.target.closest("a"); if (!a || calm || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || document.querySelector(".dive")) return; e.preventDefault();
+    const r = a.getBoundingClientRect(), k = kols[[...$("#kols").children].indexOf(a)], d = document.createElement("div"); d.className = "dive"; d.setAttribute("aria-hidden", "true");
+    d.style.cssText = `--t:${r.top}px;--r:${innerWidth - r.right}px;--b:${innerHeight - r.bottom}px;--l:${r.left}px`; const n = Math.min(5, k.list.length);
+    d.innerHTML = `<div>${k.list.slice(0, 5).map((x, i) => `<i style="${vars(x)};--x:${(i - (n - 1) / 2).toFixed(1)};--d:${i * 28}ms">${IW.logo(x)}</i>`).join("")}</div><b>${esc(k.title)}</b>`; document.body.append(d);
+    try { sessionStorage.setItem("iw_masuk", d.innerHTML); } catch (x) {}
+    setTimeout(() => location.assign(a.href), 520);
+  }
+  addEventListener("pageshow", e => { if (e.persisted) document.querySelectorAll(".dive").forEach(x => x.remove()); });
   if (kol) {
     // Hujung tiket: angka dibesarkan, contohnya "hingga 20 pot"
     const end = a => { const m = /^(.*?)\s*(\d+(?:\.\d+)?\s?%?)\s*(.*)$/.exec((a.stat || "").trim()); return `<span class="amt">${m ? `${m[1] ? `<small>${esc(m[1])}</small>` : ""}<b${m[2].length > 3 ? ' class="s"' : ""}>${m[2]}</b>${m[3] ? `<small>${esc(m[3])}</small>` : ""}` : `<small class="only">${esc(a.stat || "")}</small>`}</span>`; };
@@ -262,6 +274,7 @@
     $("#headline").insertAdjacentHTML("beforebegin", `<a class="bk" href="${home}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>Semua app</a>`);
     if (kol.intro) $("#headline").insertAdjacentHTML("afterend", `<p class="intro">${esc(kol.intro)}</p>`);
     $("#kol").hidden = false; $("#kol").innerHTML = `<div class="tickets">${kol.list.map(item).join("")}</div>${kol.foot ? `<p class="kf">${esc(kol.foot)}</p>` : ""}<a class="allb" href="${home}">Tengok semua kod app</a>`;
+    if (tirai) { $("#kol").querySelectorAll(".kt").forEach((t, i) => t.style.setProperty("--n", Math.min(i, 6))); requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.add("buka"); tirai.classList.add("naik"); setTimeout(() => { tirai.remove(); root.classList.remove("buka"); }, 1500); })); }
   }
 
   /* Cadangan app daripada penonton. Cadangan baru keluar selepas disemak di Admin. */
