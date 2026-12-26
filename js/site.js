@@ -11,6 +11,7 @@
   // Kadar yang sudah tamat turun ke bawah dan angkanya tidak lagi ditunjukkan
   const lapse = a => IW.expired({ expires: a.until }), extra = new Map(), full = k => (k.items || []).map(i => { const { app, ...x } = i; if (app) { const a = apps.find(y => y.id === app); return a ? { ...a, tag: x.tag, stat: x.stat, note: x.note, until: x.until, pick: x.pick, own: false } : null; } extra.set(x.id, x); return { ...x, own: true }; }).filter(Boolean).sort((a, b) => lapse(a) - lapse(b));
   const kols = collections.map(k => ({ ...k, list: full(k) })).filter(k => k.list.length); let kol = dk ? { ...dk, list: full(dk) } : !page && way.app ? kols.find(k => k.slug === way.app) : null;
+  if (!kol) document.body.classList.remove("kol"); // halaman lama bagi koleksi yang sudah disorok
   const find = id => apps.find(a => a.id === id) || extra.get(id);
   // Link pendek app jadi laman utama dengan tiket terbuka
   if (!page && !kol && (way.app || way.via)) try { history.replaceState(null, "", (IW.remote ? "/" : location.pathname) + (way.app ? "#" + way.app : "")); } catch (e) {}
@@ -267,7 +268,7 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
   const home = IW.remote ? "/" : location.pathname, homeTitle = document.title; let homeY = 0, inPage = false, depth = 0; const landed = !!kol; // landed: orang masuk terus ke halaman koleksi, jadi tiada laman utama di belakangnya
   function paintKol(k) {
     const vids = (k.videos || []).filter(v => /^[\w-]{11}$/.test(v.id)), lain = kols.filter(x => x.slug !== k.slug && x.id !== k.id);
-    kol = k; $("#hero").style.setProperty("--k", IW.hex(k.color || "#007A86")); document.querySelectorAll(".bar1,.intro").forEach(x => x.remove()); document.body.classList.add("kol"); if (!dk) document.title = k.title + " | ImranWafi";
+    kol = k; $("#hero").style.setProperty("--k", IW.hex(k.color || "#007A86")); document.querySelectorAll(".bar1,.intro,.tentang").forEach(x => x.remove()); document.body.classList.add("kol"); if (!dk) document.title = k.title + " | ImranWafi";
     const h = $("#headline"); h.textContent = k.title;
     h.insertAdjacentHTML("beforebegin", `<div class="bar1"><a class="bk" href="${home}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>Semua app</a>${vids.length ? `<button class="tv" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg>${vids.length} video</button>` : ""}</div>`);
     if (k.intro) h.insertAdjacentHTML("afterend", `<p class="intro">${esc(k.intro)}</p>`);
