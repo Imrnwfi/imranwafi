@@ -11,20 +11,21 @@
 <meta name="apple-mobile-web-app-title" content="IW Admin">
 <!--pasang--><link rel="manifest" href="admin.webmanifest">
 <script>addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.IW_BIP = e; if (window.IW_PASANG) window.IW_PASANG(); });</script><!--/pasang-->
-<link rel="stylesheet" href="css/admin.css?v=43">
+<link rel="stylesheet" href="css/admin.css?v=44">
 </head>
 <body>
 <header class="wrap">
   <a class="brand" href="admin.html"><img id="ava" src="img/app-192.png" alt="" width="46" height="46"><span>ImranWafi<small>Admin</small></span></a>
   <a class="btn teal" href="index.html" id="view" hidden></a>
+  <span id="web" role="group" aria-label="Link laman" hidden><button class="ico biru" type="button" data-w="copy" aria-label="Salin link laman"></button><button class="ico ungu" type="button" data-w="share" aria-label="Kongsi link laman"></button></span>
 </header>
 <nav id="tabs" role="tablist" aria-label="Bahagian admin" hidden></nav>
 <main class="wrap" id="main"></main>
 <dialog id="ask"><p></p><div class="row"><button class="btn red" value="y"></button><button class="btn kelabu" value="n">Batal</button></div></dialog>
 <div id="toast" role="status"></div>
-<script src="js/config.js?v=43"></script>
-<script src="js/seed.js?v=43"></script>
-<script src="js/store.js?v=43"></script>
-<script src="js/admin.js?v=43"></script>
+<script src="js/config.js?v=44"></script>
+<script src="js/seed.js?v=44"></script>
+<script src="js/store.js?v=44"></script>
+<script src="js/admin.js?v=44"></script>
 </body>
 </html>

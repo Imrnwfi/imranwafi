@@ -21,14 +21,22 @@
   const num = n => n.toLocaleString("ms-MY");
   const ask = (m, yes) => new Promise(r => { const d = $("#ask"); d.querySelector("p").textContent = m; d.querySelector("[value=y]").innerHTML = ic(yes === "Pulihkan" ? "check" : yes === "Keluar" ? "exit" : "trash") + esc(yes); d.returnValue = ""; d.showModal(); d.onclick = e => { const b = e.target.closest("button"); if (b) d.close(b.value); }; d.onclose = () => r(d.returnValue === "y"); });
   const fail = (e, retry) => { if (!IW.loggedIn()) return login(e.message); main.innerHTML = `<div class="panel empty">${ic("info")}<p>${esc(e.message)}</p><button class="btn">Cuba lagi</button></div>`; main.querySelector("button").onclick = retry; };
-  $("#view").innerHTML = ic("eye") + "Preview";
+  $("#view").innerHTML = ic("eye") + "<span>Preview</span>"; $("#view").setAttribute("aria-label", "Preview laman");
+  // Link laman: salin, atau buka menu kongsi telefon. Jika menu itu tiada, link disalin.
+  P.share = "M18 3a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM18 16a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8.200 10.800l7.600-4.100M8.200 13.200l7.600 4.100";
+  $("#web").querySelectorAll("button").forEach(b => (b.innerHTML = ic(b.dataset.w)));
+  $("#web").onclick = e => {
+    const b = e.target.closest("button"), u = IW.home + "/"; if (!b) return; const copy = () => copyTo(u, "Link laman disalin");
+    if (b.dataset.w === "copy" || !navigator.share) return copy();
+    navigator.share({ title: "ImranWafi", text: "Kod referral dan link app dari video Imran Wafi", url: u }).catch(x => { if (x.name !== "AbortError") copy(); });
+  };
   $("#tabs").innerHTML = [["stats", "chart", "Statistik"], ["apps", "grid", "App"], ["story", "ring", "Story"], ["asks", "chat", "Penonton"], ["settings", "gear", "Tetapan"]].map(([t, i, n]) => `<button role="tab" data-t="${t}">${ic(i)}${n}<i hidden></i></button>`).join("");
   const count = () => { const n = D.requests.filter(r => r.status === "menunggu").length + D.questions.filter(q => q.status === "menunggu").length, i = $("#tabs [data-t=asks] i"); i.textContent = n; i.hidden = !n; };
   // Link rosak, kecuali yang admin sudah sahkan okay
   const broken = a => { const k = D.links[a.id]; return k && k.state === "rosak" && k.url === a.link && a.link_ok !== a.link ? k : null; };
 
   function login(msg) {
-    $("#tabs").hidden = $("#view").hidden = true;
+    $("#tabs").hidden = $("#view").hidden = $("#web").hidden = true;
     main.innerHTML = `<form id="f" class="panel" style="max-width:420px;padding:22px"><h1 style="margin-bottom:18px">Log masuk</h1><label>E-mel<span class="with">${ic("users")}<input name="e" type="email" autocomplete="username" required></span></label><label>Kata laluan<span class="with">${ic("lock")}<input name="p" type="password" autocomplete="current-password" required></span></label><p class="err" role="alert" style="margin:14px 0">${esc(msg || "")}</p><button class="btn" style="width:100%">${ic("exit")}Log masuk</button></form>`;
     $("#f").onsubmit = async e => {
       e.preventDefault(); const f = e.target, b = f.querySelector("button"); b.disabled = true;
@@ -37,7 +45,7 @@
   }
   async function start() {
     if (!IW.loggedIn()) return login();
-    $("#tabs").hidden = false; main.innerHTML = `<p class="soft" style="padding:20px 0">Memuatkan…</p>`;
+    $("#tabs").hidden = $("#web").hidden = false; main.innerHTML = `<p class="soft" style="padding:20px 0">Memuatkan…</p>`;
     try { D = await IW.load(true); D.links = D.links || {}; D.requests = D.requests || []; D.works = D.works || {}; D.vlinks = D.vlinks || []; D.questions = D.questions || []; D.stories = D.stories || []; D.collections = D.collections || []; count(); const pic = IW.img((D.social || {}).logo); if (pic) $("#ava").src = pic; go(tab); } catch (e) { fail(e, start); }
   }
   /* Halaman dalaman (edit app, link video) ada tempat sendiri dalam sejarah pelayar, supaya butang back telefon kembali ke senarai */
