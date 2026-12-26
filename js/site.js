@@ -7,7 +7,8 @@
   const { apps, settings: s, social = {}, works = {}, hot = [], questions = [], stories = [], collections = [], failed } = await IW.loadPublic();
   const dk = draft && draft.kol; if (dk) draft = null;
   // Koleksi: senarai app mengikut fungsi, setiap satu ada halaman sendiri (/tabung/). Item merujuk app dalam laman, atau membawa maklumat sendiri.
-  const extra = new Map(), full = k => (k.items || []).map(i => { const { app, ...x } = i; if (app) { const a = apps.find(y => y.id === app); return a ? { ...a, tag: x.tag, stat: x.stat, note: x.note, pick: x.pick, own: false } : null; } extra.set(x.id, x); return { ...x, own: true }; }).filter(Boolean);
+  // Kadar yang sudah tamat turun ke bawah dan angkanya tidak lagi ditunjukkan
+  const lapse = a => IW.expired({ expires: a.until }), extra = new Map(), full = k => (k.items || []).map(i => { const { app, ...x } = i; if (app) { const a = apps.find(y => y.id === app); return a ? { ...a, tag: x.tag, stat: x.stat, note: x.note, until: x.until, pick: x.pick, own: false } : null; } extra.set(x.id, x); return { ...x, own: true }; }).filter(Boolean).sort((a, b) => lapse(a) - lapse(b));
   const kols = collections.map(k => ({ ...k, list: full(k) })).filter(k => k.list.length); let kol = dk ? { ...dk, list: full(dk) } : !page && way.app ? kols.find(k => k.slug === way.app) : null;
   const find = id => apps.find(a => a.id === id) || extra.get(id);
   // Link pendek app jadi laman utama dengan tiket terbuka
@@ -249,40 +250,48 @@
   /* Jalur koleksi di laman utama, dan halaman koleksi */
   const fan = l => `<span class="fan" aria-hidden="true">${l.slice(0, 3).map(a => `<i style="${vars(a)}" data-v="${esc(a.id)}">${IW.logo(a)}</i>`).join("")}</span>`;
   const NEXT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>`, kurl = k => IW.remote ? `/${esc(k.slug)}/` : `${location.pathname}?p=/${esc(k.slug)}`;
-  if (!kol && !page && kols.length) { $("#kols").hidden = false; $("#kols").className = kols.length > 1 ? "many" : ""; $("#kols").innerHTML = kols.map(k => `<a href="${kurl(k)}" data-a="detail" data-p="koleksi">${fan(k.list)}<span><b>${esc(k.title)}</b><small>${k.list.length} app</small></span>${NEXT}</a>`).join(""); document.querySelectorAll("#kols b").forEach(b => oneLine(b, 13.5)); $("#kols").addEventListener("click", dive); }
+const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--ki:${IW.ink(c)}`; };
+  function strip(box, l) {
+    box.className = l.length > 1 ? "many" : ""; box.innerHTML = l.map(k => `<a href="${kurl(k)}" data-a="detail" data-p="koleksi" data-k="${esc(k.slug)}" style="${kcol(k)}">${fan(k.list)}<span><b>${esc(k.title)}</b><small>${k.list.length} app</small></span>${NEXT}</a>`).join("");
+    box.querySelectorAll("b").forEach(b => oneLine(b, 13.5)); box.addEventListener("click", dive);
+  }
+  if (!kol && !page && kols.length) { $("#kols").hidden = false; strip($("#kols"), kols); }
+  const tarikh = d => IW.date(d).replace(/\s*\d{4}$/, "");
   // Hujung tiket: angka dibesarkan, contohnya "hingga 5.00% setahun"
-  const end = a => { const m = /^(.*?)\s*((?:RM\s?)?\d[\d,]*(?:\.\d+)?\s?%?)\s*(.*)$/i.exec((a.stat || "").trim()); return `<span class="amt">${m ? `${m[1] ? `<small>${esc(m[1])}</small>` : ""}<b${m[2].length > 4 ? ' class="s"' : ""}>${m[2]}</b>${m[3] ? `<small>${esc(m[3])}</small>` : ""}` : `<small class="only">${esc(a.stat || "")}</small>`}</span>`; };
+  const end = a => { if (a.stat && lapse(a)) return `<span class="amt"><small class="only">Semak kadar terkini</small></span>`; const u = a.stat && a.until ? `<small class="hb${IW.soon({ expires: a.until }) ? " dekat" : ""}">tamat ${esc(tarikh(a.until))}</small>` : ""; const m = /^(.*?)\s*((?:RM\s?)?\d[\d,]*(?:\.\d+)?\s?%?)\s*(.*)$/i.exec((a.stat || "").trim()); return `<span class="amt">${m ? `${m[1] ? `<small>${esc(m[1])}</small>` : ""}<b${m[2].length > 4 ? ' class="s"' : ""}>${m[2]}</b>${m[3] ? `<small>${esc(m[3])}</small>` : ""}` : `<small class="only">${esc(a.stat || "")}</small>`}${u}</span>`; };
   const web = l => (/(play\.google|apps\.apple|appgallery)\./.test(l) || !/^https:\/\/(www\.)?[\w-]+(\.com|\.net|\.org)?\.my\/?$/.test(l) ? "Buka app" : "Buka web");
-  const item = a => { const l = IW.link(a), old = IW.expired(a), k = "k-" + esc(a.id); return `<article class="ticket kt${a.stat ? "" : " bare"}" data-id="${esc(a.id)}" data-v="${esc(a.id)}" style="${vars(a)}">
-      <h2 class="row"><button class="hit" data-buka aria-expanded="false" aria-controls="${k}" aria-label="${esc([a.name, a.tag, a.stat].filter(Boolean).join(", "))}"></button><span class="lg">${IW.logo(a)}</span><span class="who"><b>${esc(a.name)}</b>${a.tag ? `<span class="sub">${esc(a.tag)}</span>` : ""}<span class="slot">${a.code ? `<button class="chip" data-a="copy" data-p="koleksi" aria-label="Salin kod ${esc(a.code)}"><b${a.code.length > 9 ? ' class="l"' : ""}>${esc(a.code)}</b>${COPY}</button>` : l ? `<a class="chip" href="${esc(l)}" target="_blank" rel="noopener" data-a="link" data-p="koleksi" aria-label="${web(l)} ${esc(a.name)}"><b>${web(l)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9"/></svg></a>` : ""}${a.pick ? `<span class="badge pil">Pilihan Imran</span>` : ""}</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg>${end(a)}</h2>
-      <div class="fold" id="${k}" inert><div><div class="kb">${a.note ? `<p>${esc(a.note)}</p>` : ""}${!a.own && a.code && a.reward && !old ? `<button class="rw" data-a="detail" data-p="koleksi">${esc(a.reward)} dengan kod ini</button>` : ""}${l && a.code ? `<div class="do"><a class="go" href="${esc(l)}" target="_blank" rel="noopener sponsored" data-a="both" data-p="koleksi">Salin &amp; buka app</a></div>` : ""}</div></div></div></article>`; };
-  const home = IW.remote ? "/" : location.pathname, homeTitle = document.title; let homeY = 0, inPage = false;
+  const item = a => { const l = IW.link(a), old = IW.expired(a), k = "k-" + esc(a.id); return `<article class="ticket kt${a.stat ? "" : " bare"}${a.stat && lapse(a) ? " luput" : ""}" data-id="${esc(a.id)}" data-v="${esc(a.id)}" style="${vars(a)}">
+      <h2 class="row"><button class="hit" data-buka aria-expanded="false" aria-controls="${k}" aria-label="${esc([a.name, a.tag, a.stat && lapse(a) ? "kadar sudah tamat" : a.stat, a.until && !lapse(a) && "tamat " + IW.date(a.until)].filter(Boolean).join(", "))}"></button><span class="lg">${IW.logo(a)}</span><span class="who"><b>${esc(a.name)}</b>${a.tag ? `<span class="sub">${esc(a.tag)}</span>` : ""}<span class="slot">${a.code ? `<button class="chip" data-a="copy" data-p="koleksi" aria-label="Salin kod ${esc(a.code)}"><b${a.code.length > 9 ? ' class="l"' : ""}>${esc(a.code)}</b>${COPY}</button>` : l ? `<a class="chip" href="${esc(l)}" target="_blank" rel="noopener" data-a="link" data-p="koleksi" aria-label="${web(l)} ${esc(a.name)}"><b>${web(l)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9"/></svg></a>` : ""}${a.pick ? `<span class="badge pil">Pilihan Imran</span>` : ""}</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg>${end(a)}</h2>
+      <div class="fold" id="${k}" inert><div><div class="kb">${a.note ? `<p>${esc(a.note)}</p>` : ""}${a.until ? `<p class="th">${lapse(a) ? `Kadar kempen tamat pada ${esc(IW.date(a.until))}.` : `Kadar ini hingga ${esc(IW.date(a.until))}.`}</p>` : ""}${!a.own && a.code && a.reward && !old ? `<button class="rw" data-a="detail" data-p="koleksi">${esc(a.reward)} dengan kod ini</button>` : ""}${l && a.code ? `<div class="do"><a class="go" href="${esc(l)}" target="_blank" rel="noopener sponsored" data-a="both" data-p="koleksi">Salin &amp; buka app</a></div>` : ""}</div></div></div></article>`; };
+  const home = IW.remote ? "/" : location.pathname, homeTitle = document.title; let homeY = 0, inPage = false, depth = 0; const landed = !!kol; // landed: orang masuk terus ke halaman koleksi, jadi tiada laman utama di belakangnya
   function paintKol(k) {
-    kol = k; document.querySelectorAll(".bk,.intro").forEach(x => x.remove()); document.body.classList.add("kol"); if (!dk) document.title = k.title + " | ImranWafi";
+    const vids = (k.videos || []).filter(v => /^[\w-]{11}$/.test(v.id)), lain = kols.filter(x => x.slug !== k.slug && x.id !== k.id);
+    kol = k; $("#hero").style.setProperty("--k", IW.hex(k.color || "#007A86")); document.querySelectorAll(".bar1,.intro").forEach(x => x.remove()); document.body.classList.add("kol"); if (!dk) document.title = k.title + " | ImranWafi";
     const h = $("#headline"); h.textContent = k.title;
-    h.insertAdjacentHTML("beforebegin", `<a class="bk" href="${home}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>Semua app</a>`);
+    h.insertAdjacentHTML("beforebegin", `<div class="bar1"><a class="bk" href="${home}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>Semua app</a>${vids.length ? `<button class="tv" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg>${vids.length} video</button>` : ""}</div>`);
     if (k.intro) h.insertAdjacentHTML("afterend", `<p class="intro">${esc(k.intro)}</p>`);
-    $("#kol").hidden = false; $("#kol").innerHTML = `<div class="tickets">${k.list.map(item).join("")}</div>${k.foot ? `<p class="kf">${esc(k.foot)}</p>` : ""}<a class="allb" href="${home}">Tengok semua kod app</a>`;
+    $("#kol").hidden = false; $("#kol").innerHTML = `<div class="tickets">${k.list.map(item).join("")}</div>${k.foot ? `<p class="kf">${esc(k.foot)}</p>` : ""}${vids.length ? `<section class="kv" tabindex="-1"><h2>Video berkaitan</h2><div class="reel">${vids.map(v => `<a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener" data-a="video_youtube" data-p="koleksi"><span class="pic"><img src="${esc(IW.img(v.x) || `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`)}" alt="" width="320" height="180" loading="lazy"><i>${esc(v.d || "")}</i></span><b>${esc(v.t)}</b></a>`).join("")}</div></section>` : ""}${lain.length ? `<section class="kl"><h2>Koleksi lain</h2><nav id="kols2" aria-label="Koleksi lain"></nav></section>` : ""}<a class="allb" href="${home}">Tengok semua kod app</a>`;
+    if (lain.length) strip($("#kols2"), lain); if (vids.length) $(".tv").onclick = () => { const v = $(".kv"); v.focus({ preventScroll: true }); v.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" }); };
     $("#kol").querySelectorAll(".kt").forEach((t, i) => t.style.setProperty("--n", Math.min(i, 6))); oneLine(h, 20);
   }
   if (kol) paintKol(kol);
   $("#kol").addEventListener("click", e => { const b = e.target.closest("[data-buka]"); if (!b) return; const t = b.closest(".kt"), o = !t.classList.contains("on"); t.classList.toggle("on", o); b.setAttribute("aria-expanded", o); t.querySelector(".fold").inert = !o; });
   // Koleksi dibuka di dalam laman yang sama, tanpa memuat semula. Butang back menutupnya.
   function openKol(k) {
-    homeY = scrollY; inPage = true; if (IW.remote && !$("base")) { const b = document.createElement("base"); b.href = "/"; document.head.prepend(b); }
-    history.scrollRestoration = "manual"; history.pushState({ kol: k.slug }, "", kurl(k)); history.scrollRestoration = "manual"; paintKol(k); scrollTo(0, 0);
+    if (!kol) homeY = scrollY; inPage = true; if (IW.remote && !$("base")) { const b = document.createElement("base"); b.href = "/"; document.head.prepend(b); }
+    history.scrollRestoration = "manual"; history.pushState({ kol: k.slug, n: ++depth }, "", kurl(k)); history.scrollRestoration = "manual"; paintKol(k); scrollTo(0, 0);
   }
   function closeKol() {
-    kol = null; document.body.classList.remove("kol", "buka"); document.querySelectorAll(".bk,.intro,.dive").forEach(x => x.remove()); $("#kol").hidden = true; $("#kol").innerHTML = "";
+    kol = null; document.body.classList.remove("kol", "buka"); document.querySelectorAll(".bar1,.intro,.dive").forEach(x => x.remove()); $("#kol").hidden = true; $("#kol").innerHTML = "";
     document.title = homeTitle; $("#headline").textContent = s.headline; oneLine($("#headline"), 21); document.querySelectorAll("#kols b").forEach(fit); scrollTo(0, homeY); history.scrollRestoration = "auto"; requestAnimationFrame(() => scrollTo(0, homeY));
   }
-  addEventListener("popstate", () => { if (!inPage) return; const k = kols.find(x => x.slug === IW.route().app); if (k && kol !== k) { homeY = scrollY; paintKol(k); scrollTo(0, 0); } else if (!k && kol) closeKol(); });
-  document.addEventListener("click", e => { if (kol && inPage && e.target.closest(".bk,.allb") && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); history.back(); } });
+  addEventListener("popstate", () => { if (dk || (!inPage && !landed)) return; depth = (history.state && history.state.n) || 0; const k = kols.find(x => x.slug === IW.route().app); if (k && (!kol || kol.slug !== k.slug)) { if (!kol) homeY = scrollY; paintKol(k); scrollTo(0, 0); } else if (!k && kol) landed ? location.reload() : closeKol(); });
+  document.addEventListener("click", e => { if (kol && inPage && !landed && e.target.closest(".bk,.allb") && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); history.go(-(depth || 1)); } });
   // Tekan koleksi: kad membesar jadi skrin penuh, logo berkembang, kemudian tirai naik dan tiket masuk
   function dive(e) {
-    const a = e.target.closest("a"); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if ($(".dive")) return; const k = kols[[...$("#kols").children].indexOf(a)]; if (calm) return openKol(k);
+    const a = e.target.closest("a"); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if ($(".dive")) return; const k = kols.find(x => x.slug === a.dataset.k); if (calm) return openKol(k);
     const r = a.getBoundingClientRect(), d = document.createElement("div"), n = Math.min(5, k.list.length); d.className = "dive"; d.setAttribute("aria-hidden", "true");
-    d.style.cssText = `--t:${r.top}px;--r:${innerWidth - r.right}px;--b:${innerHeight - r.bottom}px;--l:${r.left}px`;
+    d.style.cssText = `${kcol(k)};--t:${r.top}px;--r:${innerWidth - r.right}px;--b:${innerHeight - r.bottom}px;--l:${r.left}px`;
     d.innerHTML = `<div>${k.list.slice(0, 5).map((x, i) => `<i style="${vars(x)};--x:${(i - (n - 1) / 2).toFixed(1)};--d:${i * 18}ms">${IW.logo(x)}</i>`).join("")}</div><b>${esc(k.title)}</b>`; document.body.append(d);
     setTimeout(() => { openKol(k); document.body.classList.add("buka"); d.classList.add("naik"); setTimeout(() => d.remove(), 320); setTimeout(() => document.body.classList.remove("buka"), 1200); }, 380);
   }

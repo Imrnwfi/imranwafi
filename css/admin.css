@@ -159,3 +159,10 @@ datalist+label,.info+label{margin-top:15px!important}
 #kd{border:0;padding:0;width:min(100%,520px);max-width:none;max-height:92dvh;margin:auto auto 0;border-radius:20px 20px 0 0;color:var(--ink);background:#fff;overscroll-behavior:contain}#kd::backdrop{background:#020f26c7}@media(min-width:640px){#kd{margin:auto;border-radius:20px}}
 #kd form{padding:14px 16px calc(16px + env(safe-area-inset-bottom))}#kd .title{justify-content:space-between}#kd h2{margin:0;font-size:21px}#kd label{display:block;font-weight:600;margin-top:13px}#kd :is(input:not([type=checkbox],[type=file]),textarea){margin-top:5px}#kd textarea{min-height:74px}#kd .err:not(:empty){margin-top:10px}#kd form>.row{margin-top:14px}
 .lg2{display:flex;align-items:center;gap:12px;margin-top:14px}.pvw .logo{width:52px;height:52px}
+
+/* Koleksi: warna, video dan amaran kadar */
+.parts .titik{display:inline-block;width:9px;height:9px;border-radius:50%;background:#E5484D;margin-left:7px;vertical-align:2px}
+.vh{justify-content:space-between;margin-top:22px}.vh h2{display:flex;align-items:center;gap:8px;margin:0}.kvl li{padding-left:14px}.kvl:empty{display:none}
+.vpick{height:46dvh;overflow:auto;margin-top:8px;overscroll-behavior:contain}.vpick p{padding:14px 0;color:var(--soft)}#kd .vpick .sw{margin:0;font-weight:500;display:flex;align-items:center;gap:12px;min-height:56px;border-bottom:1px solid #DCE6EB;line-height:1.25}.vpick .sw span{flex:1;min-width:0}.vpick small{display:block;color:var(--soft);font-weight:400}#kd .vpick input{appearance:auto;flex:none;width:22px;height:22px;accent-color:#0B6B3A}
+.vpick input::after{display:none}
+#shade div{flex-wrap:wrap}@media(max-width:380px){#f #shade button{width:40px;height:40px}}
