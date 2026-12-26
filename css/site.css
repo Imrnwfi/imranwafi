@@ -343,7 +343,7 @@ h1.one{white-space:nowrap;max-width:none;overflow:hidden;line-height:1.2}
 .fan{display:flex;padding-right:11px}.fan i{display:block;margin-right:-11px;border-radius:12px;box-shadow:0 0 0 2px #007A86}[data-theme=gelap] .fan i{box-shadow:0 0 0 2px #0A5A6B}.fan .logo{width:38px;height:38px;border-radius:11px;font-size:19px}
 #kols.many{overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin-inline:-18px;padding-inline:18px;scroll-padding-left:18px}#kols.many::-webkit-scrollbar{display:none}#kols.many a{flex:none;width:min(82%,340px);scroll-snap-align:start}
 /* Halaman koleksi */
-.kol :is(#pick,#me,#semua,#ask,#pasang){display:none!important}.kol #hero{padding-bottom:20px;background-size:100% 100%}
+.kol :is(#pick,#me,#semua,#ask,#pasang,#kols){display:none!important}.kol #hero{padding-bottom:20px;background-size:100% 100%}
 .bk{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin-left:-6px;font-weight:600;font-size:16px;text-decoration:none;color:#fff}.bk svg{width:20px;height:20px}
 .kol h1{padding:2px 0 0;max-width:none}.intro{font-size:17px;line-height:1.35;color:#CFE3EE;max-width:36em;margin-top:8px}
 .kol main.wrap{padding-top:18px}.kt .row{--t:92px;min-height:74px;border-radius:16px 16px 0 0}.kt.bare .row{--t:0px;-webkit-mask:none;mask:none}.kt.bare .amt{display:none}
@@ -368,12 +368,11 @@ h1.one{white-space:nowrap;max-width:none;overflow:hidden;line-height:1.2}
 #kols.many a{position:relative}#kols.many small{position:absolute;right:33px;top:18px}
 
 /* Buka koleksi: kad membesar jadi skrin penuh, kemudian tiket dilempar masuk satu persatu */
-.dive{position:fixed;z-index:20;inset:0;display:grid;place-content:center;justify-items:center;gap:22px;background:#04204A;color:#fff;animation:dive .42s cubic-bezier(.55,0,.2,1) both}
+.dive{position:fixed;z-index:20;inset:0;display:grid;place-content:center;justify-items:center;gap:22px;background:#04204A;color:#fff;animation:dive .3s cubic-bezier(.5,0,.2,1) both}
 @keyframes dive{from{clip-path:inset(var(--t) var(--r) var(--b) var(--l) round 16px);background:#007A86;opacity:0}22%{opacity:1}to{clip-path:inset(0 0 0 0 round 0);background:#04204A}}
-.dive div{display:flex;height:66px}.dive i{width:0;display:grid;place-items:center;animation:fan .5s cubic-bezier(.2,1.4,.4,1) var(--d) both}.dive .logo{width:58px;height:58px;border-radius:16px;box-shadow:0 0 0 3px #04204A;margin:0 -29px}
+.dive div{display:flex;height:66px}.dive i{width:0;display:grid;place-items:center;animation:fan .36s cubic-bezier(.2,1.4,.4,1) var(--d) both}.dive .logo{width:58px;height:58px;border-radius:16px;box-shadow:0 0 0 3px #04204A;margin:0 -29px}
 @keyframes fan{from{transform:scale(.4);opacity:0}to{transform:translate(calc(var(--x)*46px),calc(var(--x)*var(--x)*5px)) rotate(calc(var(--x)*9deg))}}
-.dive b{font:800 30px/1.1 Gabarito,system-ui,sans-serif;letter-spacing:-.03em;color:#fff;text-align:center}.dive b{animation:rise .34s ease-out .12s both}@keyframes rise{from{opacity:0;transform:translateY(12px)}}
-.dive.kekal,.dive.kekal *{animation:none}.dive.kekal i{transform:translate(calc(var(--x)*46px),calc(var(--x)*var(--x)*5px)) rotate(calc(var(--x)*9deg))}
-.dive.naik{animation:tirai .46s cubic-bezier(.6,0,.15,1) forwards;pointer-events:none}.dive.naik>*{animation:terbang .3s ease-in forwards}@keyframes tirai{to{clip-path:inset(0 0 100% 0)}}@keyframes terbang{to{transform:translateY(-90px);opacity:0}}
-.buka #kol .kt{animation:deal .52s cubic-bezier(.2,1.15,.35,1) calc(.14s + var(--n)*.07s) both}@keyframes deal{from{opacity:0;transform:translateY(70px) rotate(3deg)}}
-.buka #kol .amt b{animation:pop .45s ease-out calc(.42s + var(--n)*.07s) both}
+.dive b{font:800 30px/1.1 Gabarito,system-ui,sans-serif;letter-spacing:-.03em;color:#fff;text-align:center}.dive b{animation:rise .22s ease-out .08s both}@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.dive.naik{animation:tirai .3s cubic-bezier(.6,0,.15,1) forwards;pointer-events:none}.dive.naik>*{animation:terbang .2s ease-in forwards}@keyframes tirai{to{clip-path:inset(0 0 100% 0)}}@keyframes terbang{to{transform:translateY(-90px);opacity:0}}
+.buka #kol .kt{animation:deal .42s cubic-bezier(.2,1.15,.35,1) calc(.06s + var(--n)*.05s) both}@keyframes deal{from{opacity:0;transform:translateY(70px) rotate(3deg)}}
+.buka #kol .amt b{animation:pop .45s ease-out calc(.26s + var(--n)*.05s) both}

@@ -4,12 +4,11 @@
   let pv = false, draft = null; try { if (parent !== window && parent.IW_PV) { pv = true; draft = parent.IW_DRAFT ? JSON.parse(JSON.stringify(parent.IW_DRAFT)) : null; } } catch (e) {}
   const track = pv ? () => {} : IW.track;
   const way = IW.route(), page = document.body.dataset.app || ""; // halaman app sendiri, contohnya /luno/
-  const root = document.documentElement;
   const { apps, settings: s, social = {}, works = {}, hot = [], questions = [], stories = [], collections = [], failed } = await IW.loadPublic();
   const dk = draft && draft.kol; if (dk) draft = null;
   // Koleksi: senarai app mengikut fungsi, setiap satu ada halaman sendiri (/tabung/). Item merujuk app dalam laman, atau membawa maklumat sendiri.
   const extra = new Map(), full = k => (k.items || []).map(i => { const { app, ...x } = i; if (app) { const a = apps.find(y => y.id === app); return a ? { ...a, tag: x.tag, stat: x.stat, note: x.note, pick: x.pick, own: false } : null; } extra.set(x.id, x); return { ...x, own: true }; }).filter(Boolean);
-  const kols = collections.map(k => ({ ...k, list: full(k) })).filter(k => k.list.length), kol = dk ? { ...dk, list: full(dk) } : !page && way.app ? kols.find(k => k.slug === way.app) : null;
+  const kols = collections.map(k => ({ ...k, list: full(k) })).filter(k => k.list.length); let kol = dk ? { ...dk, list: full(dk) } : !page && way.app ? kols.find(k => k.slug === way.app) : null;
   const find = id => apps.find(a => a.id === id) || extra.get(id);
   // Link pendek app jadi laman utama dengan tiket terbuka
   if (!page && !kol && (way.app || way.via)) try { history.replaceState(null, "", (IW.remote ? "/" : location.pathname) + (way.app ? "#" + way.app : "")); } catch (e) {}
@@ -18,17 +17,15 @@
 
   // Tajuk utama dimuatkan dalam satu baris; jika terlalu panjang untuk dibaca, ia kembali kepada dua baris
   // Kecilkan huruf sehingga muat sebaris. Di bawah saiz minimum, tajuk kembali kepada dua baris.
-  const oneLine = (h, min) => {
-    const fit = () => {
-      h.classList.add("one"); h.style.fontSize = ""; const w = h.clientWidth, base = parseFloat(getComputedStyle(h).fontSize), need = h.scrollWidth;
-      if (need <= w) return; const z = Math.floor(base * w / need * 10) / 10 - .1;
-      if (z >= min) h.style.fontSize = z + "px"; else h.classList.remove("one");
-    };
-    fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; fit(); } });
+  const fit = h => {
+    h.classList.add("one"); h.style.fontSize = ""; const w = h.clientWidth, base = parseFloat(getComputedStyle(h).fontSize), need = h.scrollWidth;
+    if (need <= w) return; const z = Math.floor(base * w / need * 10) / 10 - .1;
+    if (z >= h.min) h.style.fontSize = z + "px"; else h.classList.remove("one");
   };
-  const tirai = $(".dive.kekal"); if (tirai && !kol) tirai.remove();
-  if (kol) { document.body.classList.add("kol"); $("#headline").textContent = kol.title; if (!dk) document.title = kol.title + " | ImranWafi"; oneLine($("#headline"), 20); }
-  else if (!page) { $("#headline").textContent = s.headline; oneLine($("#headline"), 21); }
+  const lines = new Set(), oneLine = (h, min) => { h.min = min; lines.add(h); fit(h); };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => lines.forEach(fit));
+  let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; lines.forEach(fit); } });
+  if (!page && !kol) { $("#headline").textContent = s.headline; oneLine($("#headline"), 21); }
   $("#disclosure").textContent = s.disclosure;
   /* Logo channel dan kiraan langsung. Digit bergolek bila angka berubah. */
   const short = n => { const [d, u] = n >= 1e6 ? [1e6, "M"] : n >= 1e3 ? [1e3, "K"] : [1, ""]; return (Math.floor(n / d * 10 + 1e-6) / 10) + u; };
@@ -253,28 +250,40 @@
   const fan = l => `<span class="fan" aria-hidden="true">${l.slice(0, 3).map(a => `<i style="${vars(a)}" data-v="${esc(a.id)}">${IW.logo(a)}</i>`).join("")}</span>`;
   const NEXT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>`, kurl = k => IW.remote ? `/${esc(k.slug)}/` : `${location.pathname}?p=/${esc(k.slug)}`;
   if (!kol && !page && kols.length) { $("#kols").hidden = false; $("#kols").className = kols.length > 1 ? "many" : ""; $("#kols").innerHTML = kols.map(k => `<a href="${kurl(k)}" data-a="detail" data-p="koleksi">${fan(k.list)}<span><b>${esc(k.title)}</b><small>${k.list.length} app</small></span>${NEXT}</a>`).join(""); document.querySelectorAll("#kols b").forEach(b => oneLine(b, 13.5)); $("#kols").addEventListener("click", dive); }
-  // Tekan koleksi: logo berkembang, kad membesar jadi skrin penuh, kemudian halaman koleksi terbuka
-  function dive(e) {
-    const a = e.target.closest("a"); if (!a || calm || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || document.querySelector(".dive")) return; e.preventDefault();
-    const r = a.getBoundingClientRect(), k = kols[[...$("#kols").children].indexOf(a)], d = document.createElement("div"); d.className = "dive"; d.setAttribute("aria-hidden", "true");
-    d.style.cssText = `--t:${r.top}px;--r:${innerWidth - r.right}px;--b:${innerHeight - r.bottom}px;--l:${r.left}px`; const n = Math.min(5, k.list.length);
-    d.innerHTML = `<div>${k.list.slice(0, 5).map((x, i) => `<i style="${vars(x)};--x:${(i - (n - 1) / 2).toFixed(1)};--d:${i * 28}ms">${IW.logo(x)}</i>`).join("")}</div><b>${esc(k.title)}</b>`; document.body.append(d);
-    try { sessionStorage.setItem("iw_masuk", d.innerHTML); } catch (x) {}
-    setTimeout(() => location.assign(a.href), 520);
-  }
-  addEventListener("pageshow", e => { if (e.persisted) document.querySelectorAll(".dive").forEach(x => x.remove()); });
-  if (kol) {
-    // Hujung tiket: angka dibesarkan, contohnya "hingga 20 pot"
-    const end = a => { const m = /^(.*?)\s*(\d+(?:\.\d+)?\s?%?)\s*(.*)$/.exec((a.stat || "").trim()); return `<span class="amt">${m ? `${m[1] ? `<small>${esc(m[1])}</small>` : ""}<b${m[2].length > 3 ? ' class="s"' : ""}>${m[2]}</b>${m[3] ? `<small>${esc(m[3])}</small>` : ""}` : `<small class="only">${esc(a.stat || "")}</small>`}</span>`; };
-    const item = a => { const l = IW.link(a), old = IW.expired(a); return `<article class="ticket kt${a.stat ? "" : " bare"}" data-id="${esc(a.id)}" data-v="${esc(a.id)}" style="${vars(a)}">
+  // Hujung tiket: angka dibesarkan, contohnya "hingga 5.00% setahun"
+  const end = a => { const m = /^(.*?)\s*(\d+(?:\.\d+)?\s?%?)\s*(.*)$/.exec((a.stat || "").trim()); return `<span class="amt">${m ? `${m[1] ? `<small>${esc(m[1])}</small>` : ""}<b${m[2].length > 3 ? ' class="s"' : ""}>${m[2]}</b>${m[3] ? `<small>${esc(m[3])}</small>` : ""}` : `<small class="only">${esc(a.stat || "")}</small>`}</span>`; };
+  const item = a => { const l = IW.link(a), old = IW.expired(a); return `<article class="ticket kt${a.stat ? "" : " bare"}" data-id="${esc(a.id)}" data-v="${esc(a.id)}" style="${vars(a)}">
       <div class="row"><span class="lg">${IW.logo(a)}</span><h2 class="who"><b>${esc(a.name)}</b>${a.tag ? `<span class="sub">${esc(a.tag)}</span>` : ""}${a.pick ? `<span class="badge pil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.500 5.200 5.700.7-4.200 3.900 1.100 5.700-5.100-2.800-5.100 2.800L8 13.800 3.800 9.900l5.700-.7z"/></svg>Pilihan Imran</span>` : ""}</h2>${end(a)}</div>
       <div class="kb${a.code ? "" : " one"}">${a.note ? `<p>${esc(a.note)}</p>` : ""}${!a.own && a.code && a.reward && !old ? `<button class="rw" data-a="detail" data-p="koleksi">${esc(a.reward)} dengan kod ini</button>` : ""}
       <div class="do">${a.code ? `<button class="chip" data-a="copy" data-p="koleksi" aria-label="Salin kod ${esc(a.code)}"><b${a.code.length > 9 ? ' class="l"' : ""}>${esc(a.code)}</b>${COPY}</button>` : ""}${l ? `<a class="go" href="${esc(l)}" target="_blank" rel="noopener${a.code ? " sponsored" : ""}" data-a="${a.code ? "both" : "link"}" data-p="koleksi">${a.code ? "Salin &amp; buka app" : "Buka app"}</a>` : ""}</div></div></article>`; };
-    const home = IW.remote ? "/" : location.pathname;
-    $("#headline").insertAdjacentHTML("beforebegin", `<a class="bk" href="${home}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>Semua app</a>`);
-    if (kol.intro) $("#headline").insertAdjacentHTML("afterend", `<p class="intro">${esc(kol.intro)}</p>`);
-    $("#kol").hidden = false; $("#kol").innerHTML = `<div class="tickets">${kol.list.map(item).join("")}</div>${kol.foot ? `<p class="kf">${esc(kol.foot)}</p>` : ""}<a class="allb" href="${home}">Tengok semua kod app</a>`;
-    if (tirai) { $("#kol").querySelectorAll(".kt").forEach((t, i) => t.style.setProperty("--n", Math.min(i, 6))); requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.add("buka"); tirai.classList.add("naik"); setTimeout(() => { tirai.remove(); root.classList.remove("buka"); }, 1500); })); }
+  const home = IW.remote ? "/" : location.pathname, homeTitle = document.title; let homeY = 0, inPage = false;
+  function paintKol(k) {
+    kol = k; document.querySelectorAll(".bk,.intro").forEach(x => x.remove()); document.body.classList.add("kol"); if (!dk) document.title = k.title + " | ImranWafi";
+    const h = $("#headline"); h.textContent = k.title;
+    h.insertAdjacentHTML("beforebegin", `<a class="bk" href="${home}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>Semua app</a>`);
+    if (k.intro) h.insertAdjacentHTML("afterend", `<p class="intro">${esc(k.intro)}</p>`);
+    $("#kol").hidden = false; $("#kol").innerHTML = `<div class="tickets">${k.list.map(item).join("")}</div>${k.foot ? `<p class="kf">${esc(k.foot)}</p>` : ""}<a class="allb" href="${home}">Tengok semua kod app</a>`;
+    $("#kol").querySelectorAll(".kt").forEach((t, i) => t.style.setProperty("--n", Math.min(i, 6))); oneLine(h, 20);
+  }
+  if (kol) paintKol(kol);
+  // Koleksi dibuka di dalam laman yang sama, tanpa memuat semula. Butang back menutupnya.
+  function openKol(k) {
+    homeY = scrollY; inPage = true; if (IW.remote && !$("base")) { const b = document.createElement("base"); b.href = "/"; document.head.prepend(b); }
+    history.scrollRestoration = "manual"; history.pushState({ kol: k.slug }, "", kurl(k)); history.scrollRestoration = "manual"; paintKol(k); scrollTo(0, 0);
+  }
+  function closeKol() {
+    kol = null; document.body.classList.remove("kol", "buka"); document.querySelectorAll(".bk,.intro,.dive").forEach(x => x.remove()); $("#kol").hidden = true; $("#kol").innerHTML = "";
+    document.title = homeTitle; $("#headline").textContent = s.headline; oneLine($("#headline"), 21); document.querySelectorAll("#kols b").forEach(fit); scrollTo(0, homeY); history.scrollRestoration = "auto"; requestAnimationFrame(() => scrollTo(0, homeY));
+  }
+  addEventListener("popstate", () => { if (!inPage) return; const k = kols.find(x => x.slug === IW.route().app); if (k && kol !== k) { homeY = scrollY; paintKol(k); scrollTo(0, 0); } else if (!k && kol) closeKol(); });
+  document.addEventListener("click", e => { if (kol && inPage && e.target.closest(".bk,.allb") && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); history.back(); } });
+  // Tekan koleksi: kad membesar jadi skrin penuh, logo berkembang, kemudian tirai naik dan tiket masuk
+  function dive(e) {
+    const a = e.target.closest("a"); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if ($(".dive")) return; const k = kols[[...$("#kols").children].indexOf(a)]; if (calm) return openKol(k);
+    const r = a.getBoundingClientRect(), d = document.createElement("div"), n = Math.min(5, k.list.length); d.className = "dive"; d.setAttribute("aria-hidden", "true");
+    d.style.cssText = `--t:${r.top}px;--r:${innerWidth - r.right}px;--b:${innerHeight - r.bottom}px;--l:${r.left}px`;
+    d.innerHTML = `<div>${k.list.slice(0, 5).map((x, i) => `<i style="${vars(x)};--x:${(i - (n - 1) / 2).toFixed(1)};--d:${i * 18}ms">${IW.logo(x)}</i>`).join("")}</div><b>${esc(k.title)}</b>`; document.body.append(d);
+    setTimeout(() => { openKol(k); document.body.classList.add("buka"); d.classList.add("naik"); setTimeout(() => d.remove(), 320); setTimeout(() => document.body.classList.remove("buka"), 1200); }, 380);
   }
 
   /* Cadangan app daripada penonton. Cadangan baru keluar selepas disemak di Admin. */
@@ -313,11 +322,11 @@
       <div class="head">${IW.logo(a)}<div><h2 id="sheet-name">${esc(a.name)}</h2>${meta(a)}</div></div>
       ${a.reward ? `<p class="reward">${esc(a.reward)}</p>` : ""}${more(a, "detail")}${stub(a, "detail")}</div>`;
     if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0;
-    if (push) try { history.replaceState(null, "", "#" + a.id); } catch (e) {}
+    if (push) try { history.replaceState(history.state, "", location.pathname + location.search + "#" + a.id); } catch (e) {}
     return true;
   }
   sheet.addEventListener("click", e => { if (e.target === sheet || e.target.closest(".close")) sheet.close(); });
-  sheet.addEventListener("close", () => { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} });
+  sheet.addEventListener("close", () => { try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {} });
   const fromHash = () => { let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {} if (h) show(h); };
   addEventListener("hashchange", fromHash);
 
