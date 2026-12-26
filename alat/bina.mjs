@@ -66,14 +66,14 @@ for (const a of apps) {
     .replace(/<title>.*<\/title>/, () => `<title>${esc(`${kind(a)} ${a.name}${a.code ? " " + a.code : ""}${r ? ": " + r : ""}`)} | ImranWafi</title>`).replace(/(<meta name="description" content=")[^"]*/, (_, m) => m + esc(ds))
     .replace("<body>", `<body data-app="${esc(a.id)}">`).replace('<h1 id="headline"></h1>', () => `<h1 id="headline">${esc(h1)}</h1>`).replace("<!--app-->", () => about(a)).replace('href="#senarai"', `href="/${s}/#senarai"`));
 }
-// Halaman setiap koleksi: senarai app sebagai teks biasa. Skrip menggantikannya dengan tiket.
+// Halaman setiap koleksi: senarai app sebagai teks biasa. Skrip menggantikannya dengan tiket, jadi teks hanya nampak jika skrip tidak berjalan dalam 4 saat.
 const today = new Date(Date.now() + 288e5).toISOString().slice(0, 10), rate = a => (a.stat && !(a.until && a.until < today) ? a.stat : "");
 for (const k of kols) {
   const u = `${HOME}/${k.slug}/`, n = k.list.map(a => a.name), ds = `${k.intro || k.title + "."} ${n.join(", ")}.`, vid = (k.videos || []).filter(x => /^[\w-]{11}$/.test(x.id));
   shot(k.slug, `<div class="kol" style="--c:${hex(k.color || "#007A86")}">${me}<h1>${esc(k.title)}</h1><div class="f">${k.list.slice(0, 6).map(icon).join("")}</div><i class="b"></i></div>`); mkdirSync(at(k.slug), { recursive: true });
   const text = `<article class="tentang">${k.intro ? `<p>${esc(k.intro)}</p>` : ""}${k.list.map(a => `<h2>${esc(a.name)}${a.tag ? ` (${esc(a.tag)})` : ""}${rate(a) ? ": " + esc(rate(a)) : ""}</h2><p>${esc(a.note || "")}${a.code ? ` Kod referral: <strong>${esc(a.code)}</strong>.` : ""}</p>`).join("")}${k.foot ? `<p>${esc(k.foot)}</p>` : ""}${vid.length ? `<h2>Video berkaitan</h2><ul class="vid">${vid.map(x => `<li><a href="https://www.youtube.com/watch?v=${x.id}" rel="noopener">${esc(x.t)}</a></li>`).join("")}</ul>` : ""}${kols.length > 1 ? `<h2>Koleksi lain</h2><ul class="vid">${kols.filter(x => x !== k).map(x => `<li><a href="/${x.slug}/">${esc(x.title)}</a></li>`).join("")}</ul>` : ""}</article>`;
   const crumb = `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "ImranWafi", item: HOME + "/" }, { "@type": "ListItem", position: 2, name: k.title, item: u }] }).replace(/</g, "\\u003c")}</script>`;
-  W(at(k.slug + "/index.html"), page.replace(/<!--og-->[\s\S]*<!--\/og-->/, () => og(k.title, k.intro || "Senarai app di ImranWafi.", u, `${HOME}/img/kongsi/${k.slug}.jpg?${now[k.slug]}`) + "\n" + crumb)
+  W(at(k.slug + "/index.html"), page.replace(/<!--og-->[\s\S]*<!--\/og-->/, () => og(k.title, k.intro || "Senarai app di ImranWafi.", u, `${HOME}/img/kongsi/${k.slug}.jpg?${now[k.slug]}`) + "\n" + crumb + "\n<style>.tentang{animation:t 0s 4s both}@keyframes t{from{visibility:hidden}}</style>")
     .replace(/<title>.*<\/title>/, () => `<title>${esc(k.title)}: ${esc(n.slice(0, 3).join(", "))} | ImranWafi</title>`).replace(/(<meta name="description" content=")[^"]*/, (_, m) => m + esc(ds))
     .replace("<body>", '<body class="kol">').replace('<h1 id="headline"></h1>', () => `<h1 id="headline">${esc(k.title)}</h1>`).replace("<!--app-->", () => text));
 }
