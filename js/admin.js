@@ -77,6 +77,7 @@
   /* ---------- Statistik ---------- */
   const ACT = { both: "Salin & buka app", copy: "Salin kod", link: "Buka link app", detail: "Buka butiran app", video_youtube: "Tonton di YouTube", video_tiktok: "Tonton di TikTok", share: "Kongsi app", youtube: "Profil YouTube", tiktok: "Profil TikTok", telegram: "Telegram", whatsapp: "WhatsApp", collab: "E-mel iklan" };
   const PLACE = { featured: "Pemilih app (atas)", list: "Senarai app", chip: "Butang pada tiket", detail: "Dalam butiran app", header: "Menu atas", collab: "Jalur iklan", story: "Story", search: "Carian video", koleksi: "Koleksi" };
+  const kolOf = p => (/^k:/.test(p || "") ? D.collections.find(k => k.id === p.slice(2)) : null), placeOf = p => (/^k:/.test(p || "") ? "Koleksi" : PLACE[p]);
   const SRC = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", threads: "Threads", telegram: "Telegram", whatsapp: "WhatsApp", carian: "Carian Google dan lain-lain", "laman lain": "Laman web lain", terus: "Terus atau tidak diketahui" };
   const ICON = { "Salin & buka app": "link", "Salin kod": "copy", "Buka link app": "link", "Buka butiran app": "eye", "Tonton di YouTube": "play", "Tonton di TikTok": "play", "Kongsi app": "share", "Kongsi laman": "share", "Profil YouTube": "@youtube", "Profil TikTok": "@tiktok", "YouTube": "@youtube", "TikTok": "@tiktok", "Telegram": "chat", "WhatsApp": "chat", "Pemilih app (atas)": "star", "Senarai app": "list", "Butang pada tiket": "copy", "Dalam butiran app": "eye", "Menu atas": "grid", "Carian Google dan lain-lain": "search", "Terus atau tidak diketahui": "link", "Android": "phone", "iPhone / iPad": "phone" };
   const mark = (k, d) => { const i = ICON[k] || d; return i[0] === "@" ? brand(i.slice(1)) : ic(i); };
@@ -103,15 +104,16 @@
       ${!raw.rows.length ? `${vidPanel([])}<div class="panel empty">${ic("chart")}<p>Belum ada klik dalam tempoh ini. Letak link laman anda dalam penerangan video dan bio TikTok, kemudian semak semula di sini.</p></div>` : `
       ${days > 1 ? `<section class="panel"><h2>${ic("chart")}Klik setiap ${days > 90 ? "minggu" : "hari"}</h2><div class="chart" id="ch"></div></section>` : ""}
       <section class="panel"><h2>${ic("grid")}Klik mengikut app</h2>${ids.length ? `<ol class="rank">${ids.map(x => { const a = byId(x.id) || { name: x.id, color: "#B9CDD6" }; return `<li style="${vars(a)}">${IW.logo(a)}<div class="g"><b><span>${esc(appName(x.id))}</span><span>${num(x.t)}</span></b><div class="m"><span>${ic("eye")}${num(x.d)} lihat</span><span>${ic("copy")}${num(x.c)} salin</span><span>${ic("link")}${num(x.l)} link</span>${x.v ? `<span>${ic("play")}${num(x.v)} video</span>` : ""}</div></div></li>`; }).join("")}</ol>` : `<p class="soft">Belum ada klik pada app.</p>`}</section>
+      ${kolPanel(rows)}
       ${vidPanel(rows)}
-      <div class="split">${bars("Butang yang diklik", "hand", sum(clicks, r => r.action === "share" && !r.app ? "Kongsi laman" : r.action === "detail" && !r.app ? "Buka koleksi" : ACT[r.action] || r.action), "link")}${bars("Kedudukan klik di laman", "pin", sum(clicks, r => PLACE[r.place] || "Lain-lain"), "grid")}
+      <div class="split">${bars("Butang yang diklik", "hand", sum(clicks, r => r.action === "share" && !r.app ? "Kongsi laman" : r.action === "detail" && !r.app ? "Buka koleksi" : ACT[r.action] || r.action), "link")}${bars("Kedudukan klik di laman", "pin", sum(clicks, r => placeOf(r.place) || "Lain-lain"), "grid")}
       ${bars("Datang dari mana", "globe", sum(clicks, r => SRC[r.source] || r.source || "Tidak diketahui"), "globe")}${bars("Peranti", "phone", sum(clicks, r => r.device || "Tidak diketahui"), "phone")}${IW.remote ? bars("Negara", "globe", sum(clicks, r => land(r.country)), "pin") : ""}</div>
       <p style="margin-top:16px"><button class="btn hijau" id="csv">${ic("save")}Muat turun CSV</button></p>`}`;
     main.querySelector(".seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; days = +b.dataset.d; main.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); stats(); };
     $("#s").onchange = e => { src = e.target.value; drawStats(); };
     if ($("#csv")) $("#csv").onclick = () => {
       const cell = v => { v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-      const t = [["Tarikh", "Tindakan", "App", "Kedudukan", "Sumber", "Peranti", "Negara", "Bilangan"], ...rows.map(r => [r.d, r.action === "view" ? "Lawatan" : ACT[r.action], r.app ? appName(r.app) : "", PLACE[r.place] || "", SRC[r.source] || r.source, r.device, r.country, r.n])].map(r => r.map(cell).join(",")).join("\n");
+      const t = [["Tarikh", "Tindakan", "App", "Kedudukan", "Sumber", "Peranti", "Negara", "Bilangan"], ...rows.map(r => [r.d, r.action === "view" ? "Lawatan" : ACT[r.action], r.app ? appName(r.app) : "", kolOf(r.place) ? "Koleksi: " + kolOf(r.place).title : placeOf(r.place) || "", SRC[r.source] || r.source, r.device, r.country, r.n])].map(r => r.map(cell).join(",")).join("\n");
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + t], { type: "text/csv" })); a.download = `statistik-imranwafi-${days}-hari.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
     };
     if ($("#vl")) $("#vl").onclick = () => vlinks();
@@ -122,6 +124,12 @@
   const linkOf = l => IW.short(l.app_id && byId(l.app_id), l.code);
   const per = (rows, l) => { const r = rows.filter(x => x.via === l.code), t = f => r.filter(f).reduce((s, x) => s + x.n, 0); return { l, v: t(x => x.action === "view"), c: t(x => x.action === "copy" || x.action === "both"), k: t(x => x.action === "link" || x.action === "both"), n: t(x => x.action !== "view") }; };
   const vrow = (x, act) => `<li><span class="pl">${plat(x.l.platform)}</span><div class="g"><b><span>${esc(x.l.title)}</span>${act ? "" : `<span>${num(x.n)}</span>`}</b><div class="m">${act ? `<span class="u">${esc(bare(linkOf(x.l))).replaceAll("/", "/<wbr>")}</span>` : `<span>${ic("users")}${num(x.v)} lawatan</span><span>${ic("copy")}${num(x.c)} salin</span><span>${ic("link")}${num(x.k)} link</span>`}</div></div>${act || ""}</li>`;
+  // Dibuka = kad koleksi ditekan, atau orang masuk terus ke halaman koleksi. Selebihnya klik di dalam halaman itu.
+  function kolPanel(rows) {
+    if (!D.collections.length) return "";
+    const l = D.collections.map(k => { const r = rows.filter(x => x.place === "k:" + k.id), t = f => r.filter(f).reduce((s, x) => s + x.n, 0); return { k, o: t(x => x.action === "view" || (x.action === "detail" && !x.app)), c: t(x => x.action === "copy" || x.action === "both"), u: t(x => x.action === "link" || x.action === "both"), v: t(x => /^video_/.test(x.action)) }; }).filter(x => x.k.published || x.o).sort((a, b) => b.o - a.o);
+    return `<section class="panel"><h2>${ic("list")}Klik mengikut koleksi</h2><ol class="rank">${l.map(x => `<li style="${vars({ color: x.k.color || "#007A86" })}"><span class="logo" aria-hidden="true">${esc(x.k.title[0])}</span><div class="g"><b><span>${esc(x.k.title)}</span><span>${num(x.o)} dibuka</span></b><div class="m"><span>${ic("copy")}${num(x.c)} salin</span><span>${ic("link")}${num(x.u)} link</span><span>${ic("play")}${num(x.v)} video</span></div></div></li>`).join("")}</ol></section>`;
+  }
   function vidPanel(rows) {
     const l = D.vlinks.map(x => per(rows, x)).sort((a, b) => b.n - a.n);
     return `<section class="panel"><h2>${ic("play")}Klik mengikut video</h2>${l.length ? `<ol class="rank">${l.slice(0, 6).map(x => vrow(x)).join("")}</ol>` : `<p class="soft">Beri setiap video link sendiri untuk tahu video mana yang bawa paling banyak klik.</p>`}<p style="margin-top:14px"><button class="btn ungu" id="vl">${ic("link")}${l.length ? "Urus link video" : "Buat link video"}</button></p></section>`;

@@ -2,7 +2,8 @@
   const $ = s => document.querySelector(s), { esc, url } = IW;
   // Dibuka dalam preview Admin: klik tidak dikira, dan app yang sedang diedit dipaparkan walaupun belum disimpan
   let pv = false, draft = null; try { if (parent !== window && parent.IW_PV) { pv = true; draft = parent.IW_DRAFT ? JSON.parse(JSON.stringify(parent.IW_DRAFT)) : null; } } catch (e) {}
-  const track = pv ? () => {} : IW.track;
+  // Klik dalam halaman koleksi disimpan dengan ID koleksi itu ("k:<id>"), supaya statistik boleh dipecahkan
+  const track = pv ? () => {} : (a, id, p) => IW.track(a, id, kol && !/^(k:|story|collab)/.test(p || "") ? "k:" + kol.id : p);
   const way = IW.route(), page = document.body.dataset.app || ""; // halaman app sendiri, contohnya /luno/
   const { apps, settings: s, social = {}, works = {}, hot = [], questions = [], stories = [], collections = [], failed } = await IW.loadPublic();
   const dk = draft && draft.kol; if (dk) draft = null;
@@ -252,7 +253,7 @@
   const NEXT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>`, kurl = k => IW.remote ? `/${esc(k.slug)}/` : `${location.pathname}?p=/${esc(k.slug)}`;
 const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--ki:${IW.ink(c)}`; };
   function strip(box, l) {
-    box.className = l.length > 1 ? "many" : ""; box.innerHTML = l.map((k, i) => `<a href="${kurl(k)}" data-a="detail" data-p="koleksi" data-k="${esc(k.slug)}" style="${kcol(k)}">${fan(k.list, l.length > 1 && l.length % 2 && i === l.length - 1 && k.title.length < 13 ? 5 : 3)}<span><b>${esc(k.title)}</b><small>${k.list.length} app</small></span>${NEXT}</a>`).join("");
+    box.className = l.length > 1 ? "many" : ""; box.innerHTML = l.map((k, i) => `<a href="${kurl(k)}" data-a="detail" data-p="k:${esc(k.id)}" data-k="${esc(k.slug)}" style="${kcol(k)}">${fan(k.list, l.length > 1 && l.length % 2 && i === l.length - 1 && k.title.length < 13 ? 5 : 3)}<span><b>${esc(k.title)}</b><small>${k.list.length} app</small></span>${NEXT}</a>`).join("");
     box.querySelectorAll("b").forEach(b => oneLine(b, 13.5)); box.addEventListener("click", dive);
   }
   if (!kol && !page && kols.length) { $("#kols").hidden = false; strip($("#kols"), kols); }
@@ -462,7 +463,8 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
   }
 
   let seen; try { seen = sessionStorage.getItem("iw_seen"); sessionStorage.setItem("iw_seen", "1"); } catch (e) {}
-  if (!seen || way.via) track("view", null, null);
+  const kseen = landed && !dk && "iw_k_" + kol.id; let fresh = !!kseen; if (kseen) try { fresh = !sessionStorage.getItem(kseen); sessionStorage.setItem(kseen, "1"); } catch (e) {}
+  if (!seen || way.via || fresh) track("view", null, null);
   // Pelawat daripada enjin carian terus membaca halaman, tanpa helaian yang menutup kandungan
   if (page && /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|yandex)\./.test((() => { try { return new URL(document.referrer).hostname; } catch (e) { return ""; } })())) return;
   if (kol) fromHash(); else if (way.app && !show(way.app) && !failed) { $("#lost").hidden = false; try { history.replaceState(null, "", location.pathname); } catch (e) {} } else fromHash();
