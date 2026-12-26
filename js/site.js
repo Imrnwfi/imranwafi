@@ -248,11 +248,11 @@
   draw();
 
   /* Jalur koleksi di laman utama, dan halaman koleksi */
-  const fan = l => `<span class="fan" aria-hidden="true">${l.slice(0, 3).map(a => `<i style="${vars(a)}" data-v="${esc(a.id)}">${IW.logo(a)}</i>`).join("")}</span>`;
+  const fan = (l, n = 3) => `<span class="fan" aria-hidden="true">${l.slice(0, n).map(a => `<i style="${vars(a)}" data-v="${esc(a.id)}">${IW.logo(a)}</i>`).join("")}</span>`;
   const NEXT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>`, kurl = k => IW.remote ? `/${esc(k.slug)}/` : `${location.pathname}?p=/${esc(k.slug)}`;
 const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--ki:${IW.ink(c)}`; };
   function strip(box, l) {
-    box.className = l.length > 1 ? "many" : ""; box.innerHTML = l.map(k => `<a href="${kurl(k)}" data-a="detail" data-p="koleksi" data-k="${esc(k.slug)}" style="${kcol(k)}">${fan(k.list)}<span><b>${esc(k.title)}</b><small>${k.list.length} app</small></span>${NEXT}</a>`).join("");
+    box.className = l.length > 1 ? "many" : ""; box.innerHTML = l.map((k, i) => `<a href="${kurl(k)}" data-a="detail" data-p="koleksi" data-k="${esc(k.slug)}" style="${kcol(k)}">${fan(k.list, l.length > 1 && l.length % 2 && i === l.length - 1 && k.title.length < 13 ? 5 : 3)}<span><b>${esc(k.title)}</b><small>${k.list.length} app</small></span>${NEXT}</a>`).join("");
     box.querySelectorAll("b").forEach(b => oneLine(b, 13.5)); box.addEventListener("click", dive);
   }
   if (!kol && !page && kols.length) { $("#kols").hidden = false; strip($("#kols"), kols); }

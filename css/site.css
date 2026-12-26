@@ -361,9 +361,9 @@ h1.one{white-space:nowrap;max-width:none;overflow:hidden;line-height:1.2}
 :is(#kols,#kols2).many{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:640px}:is(#kols,#kols2).many a{min-width:0;display:grid;grid-template-columns:auto 1fr;gap:8px 0;align-content:center;padding:11px 12px 11px 13px}:is(#kols,#kols2).many a:last-child:nth-child(odd){grid-column:1/-1}:is(#kols,#kols2).many a>svg{justify-self:end;align-self:center}
 :is(#kols,#kols2).many a>span:not(.fan){grid-row:2;grid-column:1/-1}
 :is(#kols,#kols2).many a{position:relative}:is(#kols,#kols2).many small{position:absolute;right:33px;top:18px}
-/* Kad ganjil yang melebar penuh: ikon dan tajuk di tengah, bilangan kekal di kanan */
-:is(#kols,#kols2).many a:last-child:nth-child(odd){grid-template-columns:1fr;justify-items:center;text-align:center}:is(#kols,#kols2).many a:last-child:nth-child(odd)>svg{position:absolute;right:12px;top:18px}:is(#kols,#kols2).many a:last-child:nth-child(odd)>span:not(.fan){justify-self:stretch}
-@media(max-width:350px){:is(#kols,#kols2).many .fan>:nth-child(3){display:none}}
+/* Kad ganjil yang melebar penuh: logo, tajuk dan bilangan dalam satu baris nipis */
+:is(#kols,#kols2).many a:last-child:nth-child(odd){display:flex;gap:10px;min-height:58px;padding:9px 12px 9px 13px}:is(#kols,#kols2).many a:last-child:nth-child(odd)>span:not(.fan){display:flex;align-items:center;gap:10px}:is(#kols,#kols2).many a:last-child:nth-child(odd) b{flex:1;min-width:0}:is(#kols,#kols2).many a:last-child:nth-child(odd) small{position:static;flex:none}
+@media(max-width:350px){:is(#kols,#kols2).many a:not(:last-child:nth-child(odd)) .fan>:nth-child(3){display:none}}
 
 /* Buka koleksi: kad membesar jadi skrin penuh, kemudian tiket dilempar masuk satu persatu */
 .dive{position:fixed;z-index:20;inset:0;display:grid;place-content:center;justify-items:center;gap:22px;background:#04204A;color:#fff;animation:dive .3s cubic-bezier(.5,0,.2,1) both}
