@@ -15,7 +15,7 @@
   };
   const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
   const brand = n => `<img src="img/${n}.jpg" alt="">`;
-  P.ring = "M12 3a9 9 0 0 1 8.500 6M21 12a9 9 0 0 1-9 9M9 20.500A9 9 0 0 1 6.500 5M12 8.500v7M8.500 12h7"; P.warn = "M12 4L2.800 20h18.400zM12 10v4.500M12 17.300h.01"; P.bulb = "M9 18h6M10 21h4M8.500 15a6 6 0 1 1 7 0c-.7.600-1 1.200-1 2h-5c0-.8-.3-1.400-1-2z"; P.vote = "M6 14l6-6 6 6"; P.clock = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.500 2";
+  P.ring = "M12 3a9 9 0 0 1 8.500 6M21 12a9 9 0 0 1-9 9M9 20.500A9 9 0 0 1 6.500 5M12 8.500v7M8.500 12h7"; P.bell = "M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"; P.warn = "M12 4L2.800 20h18.400zM12 10v4.500M12 17.300h.01"; P.bulb = "M9 18h6M10 21h4M8.500 15a6 6 0 1 1 7 0c-.7.600-1 1.200-1 2h-5c0-.8-.3-1.400-1-2z"; P.vote = "M6 14l6-6 6 6"; P.clock = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.500 2";
   const demo = IW.remote ? "" : `<div class="info">${ic("info")}<span><b>Mod cubaan.</b> Perubahan hanya disimpan dalam pelayar ini.</span></div>`;
   const toast = (m, bad) => { const t = $("#toast"); t.className = bad ? "bad" : ""; t.innerHTML = ic(bad ? "info" : "check") + esc(m); clearTimeout(t.t); t.t = setTimeout(() => (t.textContent = ""), 3000); };
   const num = n => n.toLocaleString("ms-MY");
@@ -78,7 +78,7 @@
   function go(t) {
     window.IW_PASANG = null;
     if (sub) { sub = null; if (history.state && history.state.sub) history.back(); }
-    tab = t; $("#view").hidden = t !== "apps"; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
+    tab = t; $("#view").hidden = false; document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
     ({ stats, apps, story, asks, settings })[t](); scrollTo(0, 0);
   }
 
@@ -96,8 +96,28 @@
   const sum = (rows, key) => { const m = new Map(); rows.forEach(r => { const k = key(r); m.set(k, (m.get(k) || 0) + r.n); }); return [...m].sort((a, b) => b[1] - a[1]); };
   const bars = (title, icon, list, d) => { const mx = Math.max(1, ...list.map(x => x[1])); return `<section class="panel"><h2>${ic(icon)}${title}</h2>${list.slice(0, 8).map(([k, n]) => `<div class="hbar"><div>${mark(k, d)}<span>${esc(k)}</span><b>${num(n)}</b></div><i style="width:${n / mx * 100}%"></i></div>`).join("") || `<p class="soft">Belum ada data.</p>`}</section>`; };
 
+  // Tajuk halaman: nama, jumlah, dan satu butang utama. Sama di semua bahagian.
+  const top = (t, n, btn) => demo + `<div class="top"><h1>${t}${n ? `<small>${n}</small>` : ""}</h1>${btn || ""}</div>`;
+  // Senarai panjang: 5 teratas dahulu
+  const five = l => `<ol class="rank${l.length > 6 ? " pendek" : ""}">${l.join("")}</ol>${l.length > 6 ? `<button type="button" class="btn putih lagi" data-lagi>${ic("chev")}Tunjuk semua (${num(l.length)})</button>` : ""}`;
+  main.addEventListener("click", e => { const b = e.target.closest("[data-lagi]"); if (b) { b.previousElementSibling.classList.remove("pendek"); b.remove(); } });
+  /* Perlu tindakan: semua perkara yang menunggu admin, yang paling penting di atas */
+  function todo() {
+    const on = D.apps.filter(a => a.published), t = [], q = wait(D.questions), c = wait(D.requests), app = a => () => { go("apps"); edit(a); }, col = k => () => { part = "kol"; go("apps"); editKol(k); }, sv = a => a.name;
+    on.filter(broken).forEach(a => t.push(["warn", `Link ${sv(a)} mungkin rosak`, app(a), 1]));
+    on.filter(a => IW.failing(D.works[a.id])).forEach(a => t.push(["warn", `Kod ${sv(a)} mungkin gagal`, app(a), 1]));
+    on.filter(a => IW.expired(a)).forEach(a => t.push(["warn", `Promosi ${sv(a)} sudah tamat`, app(a), 1]));
+    const kad = (f, m, w) => D.collections.filter(k => k.published).forEach(k => k.items.filter(i => i.stat && f({ expires: i.until })).forEach(i => t.push([w ? "warn" : "clock", `Kadar ${look(i).name} ${m(i)}`, col(k), w])));
+    kad(IW.expired, () => "sudah tamat", 1);
+    if (q) t.push(["chat", `${num(q)} soalan belum dijawab`, () => { box = "soal"; go("asks"); }]);
+    if (c) t.push(["bulb", `${num(c)} cadangan app menunggu semakan`, () => { box = "app"; go("asks"); }]);
+    on.filter(a => IW.soon(a)).forEach(a => t.push(["clock", `Promosi ${sv(a)} ${IW.soon(a).toLowerCase()}`, app(a)])); kad(IW.soon, i => IW.soon({ expires: i.until }).toLowerCase());
+    return t;
+  }
+  const todoBox = t => `<section class="panel todo"><h2>${ic(t.length ? "bell" : "check")}${t.length ? "Perlu tindakan" : "Semua beres"}${t.length ? `<i>${t.length}</i>` : ""}</h2>${t.length ? five(t.map(([i, m, , w], n) => `<li><button type="button" data-todo="${n}"${w ? ` class="w"` : ""}>${ic(i)}<span>${esc(m)}</span>${ic("chev")}</button></li>`)) : `<p class="soft small">Tiada promosi hampir tamat, link rosak atau soalan yang menunggu.</p>`}</section>`;
+  let sview = "sum";
   async function stats() {
-    if (!raw) main.innerHTML = demo + `<p class="soft">Mengira statistik…</p>`;
+    if (!raw) main.innerHTML = demo + `<h1>Statistik</h1><p class="soft" style="margin-top:12px">Mengira statistik…</p>`;
     try { raw = await IW.stats(days); if (tab === "stats" && !$("#have")) drawStats(); } catch (e) { fail(e, stats); }
   }
   function drawStats() {
@@ -105,20 +125,23 @@
     const total = T(clicks), only = a => T(clicks.filter(r => r.action === a || r.action === "both")), diff = raw.prev_clicks ? Math.round((total - raw.prev_clicks) / raw.prev_clicks * 100) : null;
     const per = days === 1 ? "hari ini" : days === 365 ? "setahun lepas" : days + " hari lepas";
     const ids = [...new Set(clicks.filter(r => r.app).map(r => r.app))].map(id => { const r = clicks.filter(x => x.app === id), g = a => T(r.filter(x => x.action === a)); return { id, d: g("detail"), c: g("copy") + g("both"), l: g("link") + g("both"), v: g("video_youtube") + g("video_tiktok"), t: T(r) }; }).sort((a, b) => b.t - a.t);
-    main.innerHTML = demo + `<div class="seg" role="group" aria-label="Tempoh">${[[1, "Hari ini"], [7, "7 hari"], [30, "30 hari"], [90, "90 hari"], [365, "Setahun"]].map(([v, n]) => `<button data-d="${v}" aria-pressed="${v === days}">${n}</button>`).join("")}</div>
-      <label class="pick">${ic("pin")}<select id="s" aria-label="Sumber pengunjung"><option value="">Semua sumber pengunjung</option>${Object.entries(SRC).map(([k, n]) => `<option value="${k}"${k === src ? " selected" : ""}>${n}</option>`).join("")}</select>${ic("chev")}</label>
+    const todos = todo(), none = `<div class="panel empty">${ic("chart")}<p>Belum ada klik dalam tempoh ini. Letak link laman anda dalam penerangan video dan bio TikTok, kemudian semak semula di sini.</p></div>`, any = raw.rows.length;
+    const V = {
+      sum: () => `${todoBox(todos)}
       <div class="total"><b>${num(total)}</b>jumlah klik ${per}${!src && diff !== null ? `<br><span class="diff">${diff ? ic(diff > 0 ? "up" : "down") : ""}${diff === 0 ? "Sama dengan tempoh lepas" : (diff > 0 ? "Naik " : "Turun ") + num(Math.abs(diff)) + "% dari tempoh lepas"}</span>` : ""}</div>
       <dl class="facts"><div>${ic("users")}<dd>${num(src ? T(rows.filter(r => r.action === "view")) : raw.visitors)}</dd><dt>${src ? "Lawatan" : "Pengunjung"}</dt></div><div>${ic("copy")}<dd>${num(only("copy"))}</dd><dt>Kod disalin</dt></div><div>${ic("link")}<dd>${num(only("link"))}</dd><dt>Link app dibuka</dt></div></dl>
-      ${!raw.rows.length ? `${vidPanel([])}<div class="panel empty">${ic("chart")}<p>Belum ada klik dalam tempoh ini. Letak link laman anda dalam penerangan video dan bio TikTok, kemudian semak semula di sini.</p></div>` : `
-      ${days > 1 ? `<section class="panel"><h2>${ic("chart")}Klik setiap ${days > 90 ? "minggu" : "hari"}</h2><div class="chart" id="ch"></div></section>` : ""}
-      <section class="panel"><h2>${ic("grid")}Klik mengikut app</h2>${ids.length ? `<ol class="rank">${ids.map(x => { const a = byId(x.id) || { name: x.id, color: "#B9CDD6" }; return `<li style="${vars(a)}">${IW.logo(a)}<div class="g"><b><span>${esc(appName(x.id))}</span><span>${num(x.t)}</span></b><div class="m"><span>${ic("eye")}${num(x.d)} lihat</span><span>${ic("copy")}${num(x.c)} salin</span><span>${ic("link")}${num(x.l)} link</span>${x.v ? `<span>${ic("play")}${num(x.v)} video</span>` : ""}</div></div></li>`; }).join("")}</ol>` : `<p class="soft">Belum ada klik pada app.</p>`}</section>
-      ${kolPanel(rows)}
-      ${vidPanel(rows)}
-      <div class="split">${bars("Butang yang diklik", "hand", sum(clicks, r => r.action === "share" && !r.app ? "Kongsi laman" : r.action === "detail" && !r.app ? "Buka koleksi" : ACT[r.action] || r.action), "link")}${bars("Kedudukan klik di laman", "pin", sum(clicks, r => placeOf(r.place) || "Lain-lain"), "grid")}
-      ${bars("Datang dari mana", "globe", sum(clicks, r => SRC[r.source] || r.source || "Tidak diketahui"), "globe")}${bars("Peranti", "phone", sum(clicks, r => r.device || "Tidak diketahui"), "phone")}${IW.remote ? bars("Negara", "globe", sum(clicks, r => land(r.country)), "pin") : ""}</div>
-      <p style="margin-top:16px"><button class="btn hijau" id="csv">${ic("save")}Muat turun CSV</button></p>`}`;
-    main.querySelector(".seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; days = +b.dataset.d; main.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); stats(); };
-    $("#s").onchange = e => { src = e.target.value; drawStats(); };
+      ${!any ? none : `${days > 1 ? `<section class="panel"><h2>${ic("chart")}Klik setiap ${days > 90 ? "minggu" : "hari"}</h2><div class="chart" id="ch"></div></section>` : ""}<p style="margin-top:14px"><button class="btn putih" id="csv">${ic("save")}Muat turun CSV</button></p>`}`,
+      app: () => !any ? none : `<section class="panel"><h2>${ic("grid")}Klik mengikut app</h2>${ids.length ? five(ids.map(x => { const a = byId(x.id) || { name: x.id, color: "#B9CDD6" }; return `<li style="${vars(a)}">${IW.logo(a)}<div class="g"><b><span>${esc(appName(x.id))}</span><span>${num(x.t)}</span></b><div class="m"><span>${ic("eye")}${num(x.d)} lihat</span><span>${ic("copy")}${num(x.c)} salin</span><span>${ic("link")}${num(x.l)} link</span>${x.v ? `<span>${ic("play")}${num(x.v)} video</span>` : ""}</div></div></li>`; })) : `<p class="soft">Belum ada klik pada app.</p>`}</section>${kolPanel(rows)}`,
+      vid: () => vidPanel(rows),
+      who: () => !any ? none : `<div class="split">${bars("Datang dari mana", "globe", sum(clicks, r => SRC[r.source] || r.source || "Tidak diketahui"), "globe")}${bars("Peranti", "phone", sum(clicks, r => r.device || "Tidak diketahui"), "phone")}${IW.remote ? bars("Negara", "globe", sum(clicks, r => land(r.country)), "pin") : ""}
+      ${bars("Butang yang diklik", "hand", sum(clicks, r => r.action === "share" && !r.app ? "Kongsi laman" : r.action === "detail" && !r.app ? "Buka koleksi" : ACT[r.action] || r.action), "link")}${bars("Kedudukan klik di laman", "pin", sum(clicks, r => placeOf(r.place) || "Lain-lain"), "grid")}</div>`
+    };
+    main.innerHTML = top("Statistik") + `<div class="seg four" role="group" aria-label="Jenis statistik">${[["sum", "Ringkasan"], ["app", "App"], ["vid", "Video"], ["who", "Pengunjung"]].map(([k, n]) => `<button data-v="${k}" aria-pressed="${k === sview}">${n}</button>`).join("")}</div>
+      <div class="picks"><label class="pick">${ic("clock")}<select id="d" aria-label="Tempoh">${[[1, "Hari ini"], [7, "7 hari"], [30, "30 hari"], [90, "90 hari"], [365, "Setahun"]].map(([v, n]) => `<option value="${v}"${v === days ? " selected" : ""}>${n}</option>`).join("")}</select>${ic("chev")}</label>
+      <label class="pick">${ic("pin")}<select id="s" aria-label="Sumber pengunjung"><option value="">Semua sumber</option>${Object.entries(SRC).map(([k, n]) => `<option value="${k}"${k === src ? " selected" : ""}>${n}</option>`).join("")}</select>${ic("chev")}</label></div>${V[sview]()}`;
+    main.querySelector(".seg").onclick = e => { const b = e.target.closest("button"); if (b) { sview = b.dataset.v; drawStats(); } };
+    $("#d").onchange = e => { days = +e.target.value; stats(); }; $("#s").onchange = e => { src = e.target.value; drawStats(); };
+    main.querySelectorAll("[data-todo]").forEach(b => (b.onclick = () => todos[b.dataset.todo][2]()));
     if ($("#csv")) $("#csv").onclick = () => {
       const cell = v => { v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
       const t = [["Tarikh", "Tindakan", "App", "Kedudukan", "Sumber", "Peranti", "Negara", "Bilangan"], ...rows.map(r => [r.d, r.action === "view" ? "Lawatan" : ACT[r.action], r.app ? appName(r.app) : "", kolOf(r.place) ? "Koleksi: " + kolOf(r.place).title : placeOf(r.place) || "", SRC[r.source] || r.source, r.device, r.country, r.n])].map(r => r.map(cell).join(",")).join("\n");
@@ -136,11 +159,11 @@
   function kolPanel(rows) {
     if (!D.collections.length) return "";
     const l = D.collections.map(k => { const r = rows.filter(x => x.place === "k:" + k.id), t = f => r.filter(f).reduce((s, x) => s + x.n, 0); return { k, o: t(x => x.action === "view" || (x.action === "detail" && !x.app)), c: t(x => x.action === "copy" || x.action === "both"), u: t(x => x.action === "link" || x.action === "both"), v: t(x => /^video_/.test(x.action)) }; }).filter(x => x.k.published || x.o).sort((a, b) => b.o - a.o);
-    return `<section class="panel"><h2>${ic("list")}Klik mengikut koleksi</h2><ol class="rank">${l.map(x => `<li style="${vars({ color: x.k.color || "#007A86" })}"><span class="logo" aria-hidden="true">${esc(x.k.title[0])}</span><div class="g"><b><span>${esc(x.k.title)}</span><span>${num(x.o)} dibuka</span></b><div class="m"><span>${ic("copy")}${num(x.c)} salin</span><span>${ic("link")}${num(x.u)} link</span><span>${ic("play")}${num(x.v)} video</span></div></div></li>`).join("")}</ol></section>`;
+    return `<section class="panel"><h2>${ic("list")}Klik mengikut koleksi</h2>${five(l.map(x => `<li style="${vars({ color: x.k.color || "#007A86" })}"><span class="logo" aria-hidden="true">${esc(x.k.title[0])}</span><div class="g"><b><span>${esc(x.k.title)}</span><span>${num(x.o)} dibuka</span></b><div class="m"><span>${ic("copy")}${num(x.c)} salin</span><span>${ic("link")}${num(x.u)} link</span><span>${ic("play")}${num(x.v)} video</span></div></div></li>`))}</section>`;
   }
   function vidPanel(rows) {
     const l = D.vlinks.map(x => per(rows, x)).sort((a, b) => b.n - a.n);
-    return `<section class="panel"><h2>${ic("play")}Klik mengikut video</h2>${l.length ? `<ol class="rank">${l.slice(0, 6).map(x => vrow(x)).join("")}</ol>` : `<p class="soft">Beri setiap video link sendiri untuk tahu video mana yang bawa paling banyak klik.</p>`}<p style="margin-top:14px"><button class="btn ungu" id="vl">${ic("link")}${l.length ? "Urus link video" : "Buat link video"}</button></p></section>`;
+    return `<section class="panel"><h2>${ic("play")}Klik mengikut video</h2>${l.length ? `${five(l.map(x => vrow(x)))}` : `<p class="soft">Beri setiap video link sendiri untuk tahu video mana yang bawa paling banyak klik.</p>`}<p style="margin-top:14px"><button class="btn" id="vl">${ic("link")}${l.length ? "Urus link video" : "Buat link video"}</button></p></section>`;
   }
   const copyTo = (t, m) => navigator.clipboard.writeText(t).then(() => toast(m || "Link disalin"), () => toast("Tekan lama link untuk salin", true));
   function vlinks(preset) {
@@ -199,15 +222,16 @@
   function apps() {
     holding = false; settle(); if (part === "kol") return kols();
     const bad = D.apps.filter(broken), done = Object.values(D.links).map(k => Date.parse(k.checked_at)).filter(Boolean), when = done.length ? new Date(Math.max(...done)).toLocaleString("ms-MY", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
-    main.innerHTML = demo + (sorting ? "" : parts()) + (sorting ? "" : `<div class="health${bad.length ? " bad" : ""}">${ic(bad.length ? "warn" : "check")}<span><b>${bad.length ? bad.length + " link mungkin rosak" : done.length ? "Tiada link rosak dijumpai" : "Link belum disemak"}</b><small>${when ? "Disemak " + when : ""}</small></span><button class="btn oren" id="chk">${ic("link")}Semak</button></div>`) + `<div class="row" style="justify-content:space-between"><h1>${D.apps.length} app</h1><button class="btn" id="new">${ic("plus")}Tambah app</button></div>
-      <div class="tools"><label class="find">${ic("search")}<input id="q" type="search" placeholder="Cari app" aria-label="Cari app" value="${esc(find)}"${sorting ? " disabled" : ""}></label><button class="btn ${sorting ? "hijau" : "ungu"}" id="sort">${ic(sorting ? "check" : "sort")}${sorting ? "Siap" : "Susun"}</button></div>${sorting ? "" : `<p class="hint">${ic("hand")}<span>Tekan lama app untuk seret atau buang.</span></p>`}<ul class="list"></ul>`;
+    const tidy = `<div class="health${bad.length ? " bad" : done.length ? "" : " belum"}">${ic(bad.length ? "warn" : done.length ? "check" : "info")}<span><b>${bad.length ? bad.length + " link mungkin rosak" : done.length ? "Tiada link rosak dijumpai" : "Link belum disemak"}</b><small>${when ? "Disemak " + when : ""}</small></span><button class="btn putih" id="chk">${ic("link")}Semak</button></div>`;
+    main.innerHTML = top("App", D.apps.length + " app", `<button class="btn" id="new">${ic("plus")}Tambah app</button>`) + (sorting ? "" : parts() + tidy) + `
+      <div class="tools"><label class="find">${ic("search")}<input id="q" type="search" placeholder="Cari app" aria-label="Cari app" value="${esc(find)}"${sorting ? " disabled" : ""}></label><button class="btn ${sorting ? "hijau" : "putih"}" id="sort">${ic(sorting ? "check" : "sort")}${sorting ? "Siap" : "Susun"}</button></div>${sorting ? "" : `<p class="hint">${ic("hand")}<span>Tekan app untuk edit. Tekan lama untuk seret atau buang.</span></p>`}<ul class="list"></ul>`;
     const rows = () => {
       let cut = false; const off = D.apps.filter(a => !a.published).length;
       main.querySelector(".list").innerHTML = D.apps.map((a, i) => { if (!sorting && find && !(a.name + " " + a.category + " " + a.code).toLowerCase().includes(find.toLowerCase())) return ""; const n = esc(a.name), first = !a.published && !cut; if (first) cut = true;
-        const k = broken(a), w = D.works[a.id], tags = [k && ["warn", k.note, 1], IW.failing(w) && ["warn", "Kod mungkin gagal: " + w.no14 + " Tidak", 1], IW.soon(a) && ["clock", IW.soon(a), 1], a.featured && ["star", "Kad utama"], IW.expired(a) && ["info", "Promosi tamat"], w && +w.yes > 0 && !IW.failing(w) && ["check", w.yes + " berjaya"], a.vids ? ["play", a.vids.total + " video"] : a.playlist && ["play", "Playlist sedang dibaca"]].filter(Boolean);
+        const k = broken(a), w = D.works[a.id], tags = [k && ["warn", k.note, 1], IW.failing(w) && ["warn", "Kod mungkin gagal (" + w.no14 + " tidak berjaya)", 1], IW.soon(a) && ["clock", IW.soon(a), 1], a.featured && ["star", "Kad utama"], IW.expired(a) && ["info", "Promosi tamat"], w && +w.yes > 0 && !IW.failing(w) && ["check", w.yes + " berjaya"], a.vids ? ["play", a.vids.total + " video"] : a.playlist && ["play", "Playlist sedang dibaca"]].filter(Boolean);
         return `<li data-i="${i}" class="${a.published ? "" : "off"}${first ? " first" : ""}"${first ? ` data-h="Disembunyikan (${off})"` : ""} style="${vars(a)}">${IW.logo(a)}<button class="t" data-e="${i}"><b>${n}</b><span>${esc(a.code || a.reward || "Tiada kod")}</span>${tags.length ? `<span class="tags">${tags.map(([k, t, w]) => `<em${w ? ` class="w"` : ""}>${ic(k)}${esc(t)}</em>`).join("")}</span>` : ""}</button><span class="act">${sorting
           ? `<button class="ico ungu" data-u="${i}" aria-label="Naikkan ${n}"${i && D.apps[i - 1].published === a.published ? "" : " disabled"}>${ic("up")}</button><button class="ico ungu" data-n="${i}" aria-label="Turunkan ${n}"${i < D.apps.length - 1 && D.apps[i + 1].published === a.published ? "" : " disabled"}>${ic("down")}</button>`
-          : `<button class="ico ${a.published ? "teal" : "kelabu"}" data-p="${i}" aria-label="${a.published ? "Sembunyikan" : "Tunjukkan"} ${n}">${ic(a.published ? "eye" : "eyeoff")}</button><button class="ico biru" data-e="${i}" aria-label="Edit ${n}">${ic("edit")}</button><button class="kill" data-x="${i}" aria-label="Buang ${n}">${ic("x")}</button>`}</span></li>`; }).join("")
+          : `<button class="suis" role="switch" aria-checked="${!!a.published}" data-p="${i}" aria-label="Tunjuk ${n} di laman"></button><button class="kill" data-x="${i}" aria-label="Buang ${n}">${ic("x")}</button>`}</span></li>`; }).join("")
         || `<li style="--c:#fff;border:0" class="empty">${ic("search")}<span>${D.apps.length ? "Tiada app yang sepadan." : "Belum ada app. Tekan “Tambah app” untuk mula."}</span></li>`;
     };
     rows();
@@ -217,7 +241,7 @@
       try { D.links = await IW.checkLinks(); if (tab === "apps") apps(); toast("Semakan link siap"); } catch (x) { toast(x.message, true); if (tab === "apps") apps(); }
     };
     // Tekan lama: setiap app tunjuk pangkah. Hanya kelas yang bertukar, supaya app di bawah jari tidak hilang.
-    const hold = on => { holding = on; main.querySelector(".list").classList.toggle("holding", on); const b = $("#sort"); b.className = "btn " + (on ? "hijau" : "ungu"); b.innerHTML = ic(on ? "check" : "sort") + (on ? "Siap" : "Susun"); main.querySelector(".hint span").textContent = on ? "Seret untuk susun, atau tekan pangkah." : "Tekan lama app untuk seret atau buang."; };
+    const hold = on => { holding = on; main.querySelector(".list").classList.toggle("holding", on); const b = $("#sort"); b.className = "btn " + (on ? "hijau" : "putih"); b.innerHTML = ic(on ? "check" : "sort") + (on ? "Siap" : "Susun"); main.querySelector(".hint span").textContent = on ? "Seret untuk susun, atau tekan pangkah." : "Tekan app untuk edit. Tekan lama untuk seret atau buang."; };
     $("#sort").onclick = () => { if (holding) return hold(false); sorting = !sorting; find = ""; apps(); };
     drag(main.querySelector(".list"), () => !sorting, () => { if (!holding) hold(true); return !find; }, async (from, to) => {
       const old = D.apps, n = [...old]; const m = n.splice(from, 1)[0]; n.splice(to, 0, m); n.sort((a, b) => !!b.published - !!a.published); n.forEach((a, k) => (a.sort = k)); D.apps = n; rows();
@@ -228,7 +252,7 @@
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
       if (d.x) {
         const a = D.apps[d.x]; if (!await ask(`Buang ${a.name}? App ini akan hilang dari laman dan tidak boleh dikembalikan.`, "Buang app")) return;
-        try { await IW.removeApp(a.id); D.apps = D.apps.filter(x => x !== a); if (tab !== "apps" || !main.querySelector(".list")) return; rows(); main.querySelector("h1").textContent = D.apps.length + " app"; toast(a.name + " dibuang"); } catch (x) { toast(x.message, true); } return;
+        try { await IW.removeApp(a.id); D.apps = D.apps.filter(x => x !== a); if (tab !== "apps" || !main.querySelector(".list")) return; rows(); main.querySelector("h1 small").textContent = D.apps.length + " app"; toast(a.name + " dibuang"); } catch (x) { toast(x.message, true); } return;
       }
       if (holding) return hold(false);
       if (d.e) { if (!sorting) edit(D.apps[d.e]); return; }
@@ -303,8 +327,8 @@
   /* ---------- Koleksi: senarai app mengikut fungsi ---------- */
   const look = i => (i.app ? D.apps.find(a => a.id === i.app) || { name: "App dibuang", color: "#B9CDD6", gone: true } : i);
   function kols() {
-    main.innerHTML = demo + parts() + `<div class="row" style="justify-content:space-between"><h1>Koleksi</h1><button class="btn" id="new">${ic("plus")}Koleksi baru</button></div><p class="hint">${ic("info")}<span>Setiap koleksi ada halaman sendiri, contohnya ${esc(bare(IW.home))}/tabung.</span></p><ul class="list klist"></ul>`;
-    const rows = () => { main.querySelector(".klist").innerHTML = D.collections.map((k, i) => { const l = k.items.map(look), [x, y] = due(k); return `<li class="${k.published ? "" : "off"}" style="--c:${IW.hex(k.color || TEMA[0])}"><button class="t" data-e="${i}"><b>${esc(k.title)}</b><span>/${esc(k.slug)}, ${l.length} app${k.published ? "" : ", disembunyikan"}</span><span class="logos">${l.slice(0, 7).map(a => `<i style="${vars(a)}">${IW.logo(a)}</i>`).join("")}</span>${x || y ? `<span class="tags">${x ? `<em class="w">${ic("warn")}${x} kadar sudah tamat</em>` : ""}${y ? `<em>${ic("clock")}${y} kadar hampir tamat</em>` : ""}</span>` : ""}</button><span class="act"><button class="ico ${k.published ? "teal" : "kelabu"}" data-p="${i}" aria-label="${k.published ? "Sembunyikan" : "Tunjukkan"} ${esc(k.title)}">${ic(k.published ? "eye" : "eyeoff")}</button><button class="ico biru" data-e="${i}" aria-label="Edit ${esc(k.title)}">${ic("edit")}</button></span></li>`; }).join("") || `<li class="empty">${ic("list")}<span>Belum ada koleksi. Tekan “Koleksi baru” untuk mula.</span></li>`; };
+    main.innerHTML = top("App", D.collections.length + " koleksi", `<button class="btn" id="new">${ic("plus")}Koleksi baru</button>`) + parts() + `<p class="hint">${ic("info")}<span>Tekan koleksi untuk edit. Setiap satu ada halaman sendiri, contohnya ${esc(bare(IW.home))}/tabung.</span></p><ul class="list klist"></ul>`;
+    const rows = () => { main.querySelector(".klist").innerHTML = D.collections.map((k, i) => { const l = k.items.map(look), [x, y] = due(k); return `<li class="${k.published ? "" : "off"}" style="--c:${IW.hex(k.color || TEMA[0])}"><button class="t" data-e="${i}"><b>${esc(k.title)}</b><span>/${esc(k.slug)}, ${l.length} app${k.published ? "" : ", disembunyikan"}</span><span class="logos">${l.slice(0, 7).map(a => `<i style="${vars(a)}">${IW.logo(a)}</i>`).join("")}</span>${x || y ? `<span class="tags">${x ? `<em class="w">${ic("warn")}${x} kadar sudah tamat</em>` : ""}${y ? `<em>${ic("clock")}${y} kadar hampir tamat</em>` : ""}</span>` : ""}</button><span class="act"><button class="suis" role="switch" aria-checked="${!!k.published}" data-p="${i}" aria-label="Tunjuk ${esc(k.title)} di laman"></button></span></li>`; }).join("") || `<li class="empty">${ic("list")}<span>Belum ada koleksi. Tekan “Koleksi baru” untuk mula.</span></li>`; };
     rows(); $("#new").onclick = () => editKol(null);
     main.querySelector(".klist").onclick = async e => {
       const b = e.target.closest("button"); if (!b) return; const k = D.collections[b.dataset.e ?? b.dataset.p]; if (b.dataset.e) return editKol(k);
@@ -316,12 +340,12 @@
   function editKol(kol) {
     enter("apps"); const k = JSON.parse(JSON.stringify(kol || { title: "", slug: "", intro: "", foot: "", color: TEMA.find(c => !D.collections.some(x => (x.color || TEMA[0]) === c)) || TEMA[0], published: true, items: [] })), v = n => esc(k[n] || ""); let own = !!kol;
     main.innerHTML = `<form id="f" novalidate><div class="title"><button type="button" class="key biru" id="back" aria-label="Kembali ke koleksi">${ic("back")}</button><h1>${kol ? "Edit koleksi" : "Koleksi baru"}</h1></div>
-      <section class="panel"><label>Tajuk<small>Contohnya Bank yang ada fungsi tabung</small><input name="title" value="${v("title")}" maxlength="50"></label>
+      <section class="panel"><h2>${ic("tag")}Maklumat koleksi</h2><label>Tajuk<small>Contohnya Bank yang ada fungsi tabung</small><input name="title" value="${v("title")}" maxlength="50"></label>
         <label>Alamat halaman<span class="addr"><i>${esc(bare(IW.home))}/</i><input name="slug" value="${v("slug")}" maxlength="40" placeholder="tabung" autocapitalize="off" autocorrect="off" spellcheck="false">${kol ? `<button type="button" class="key biru" id="cs" aria-label="Salin alamat halaman">${ic("copy")}</button>` : ""}</span></label>
         <label>Ayat pembuka<small>Satu ayat di bawah tajuk</small><input name="intro" value="${v("intro")}" maxlength="120"></label>
-        <label>Nota di bawah senarai<small>Contohnya tarikh anda semak fungsi app</small><input name="foot" value="${v("foot")}" maxlength="140"></label>
-        <label>Warna kad<input name="color" type="color" value="${IW.hex(k.color || TEMA[0])}"></label><div id="shade"><div>${TEMA.map(c => `<button type="button" data-c="${c}" style="--c:${c}" aria-label="Guna warna ${c}">${ic("check")}</button>`).join("")}</div></div>
-        <label class="sw" style="margin-top:8px!important">${ic("eye")}<span>Tunjuk di laman</span><input type="checkbox" role="switch" name="published"${k.published ? " checked" : ""}></label></section>
+        <label>Nota di bawah senarai<small>Contohnya tarikh anda semak fungsi app</small><input name="foot" value="${v("foot")}" maxlength="140"></label></section>
+      ${fold("eye", "Warna dan paparan", k.published ? "Ditunjuk di laman" : "Disembunyikan", `<label>Warna kad<input name="color" type="color" value="${IW.hex(k.color || TEMA[0])}"></label><div id="shade"><div>${TEMA.map(c => `<button type="button" data-c="${c}" style="--c:${c}" aria-label="Guna warna ${c}">${ic("check")}</button>`).join("")}</div></div>
+        <label class="sw" style="margin-top:8px!important">${ic("eye")}<span>Tunjuk di laman</span><input type="checkbox" role="switch" name="published"${k.published ? " checked" : ""}></label>`)}
       <div class="row kh"><h2>${ic("grid")}<span></span></h2><button type="button" class="btn" id="add">${ic("plus")}Tambah app</button></div><p class="hint">${ic("hand")}<span>Tekan lama app untuk seret.</span></p><ul class="list ilist"></ul>
       <div class="row vh"><h2>${ic("play")}<span></span></h2><button type="button" class="btn" id="addv">${ic("plus")}Pilih video</button></div><ul class="list kvl"></ul>
       ${kol ? `<p style="margin-top:16px"><button type="button" class="btn red" id="del">${ic("trash")}Buang koleksi</button></p>` : ""}<p class="err" role="alert" style="margin-top:12px"></p>
@@ -407,6 +431,8 @@
   }
   const TAKEN = ["admin", "css", "js", "img", "fonts", "supabase", "alat", "index", "sw", "404"];
   const slug = n => { const b = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\+/g, "-plus").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "app"; let s = b, i = 2; while (D.apps.some(a => a.id === s)) s = b + "-" + i++; return s; };
+  // Bahagian borang yang boleh dilipat, dengan ringkasan isi di sebelah tajuk
+  const fold = (i, t, sum, inner, open) => `<details class="panel"${open ? " open" : ""}><summary><h2>${ic(i)}<span>${t}<small>${esc(sum)}</small></span></h2>${ic("chev")}</summary><div class="isi">${inner}</div></details>`;
   function edit(app) {
     enter("apps");
     const a = app || { published: true, color: "#FFC93C", cta: "Buka app", terms: [], steps: [] }, v = k => esc(a[k] || ""); let icon = a.icon || "";
@@ -416,27 +442,23 @@
       <section class="panel"><h2>${ic("tag")}Maklumat app</h2>
         <label>Nama app<input name="name" value="${v("name")}" maxlength="60" required></label>
         <label>Ganjaran<small>Keluar di bawah nama app, contohnya RM10 percuma</small><input name="reward" value="${v("reward")}" maxlength="90"></label>
+        <label>Tarikh tamat promosi<small>Kosongkan jika tiada tarikh</small><input name="expires" type="date" value="${v("expires")}"></label>
         <div class="two"><label>Kod referral<small>Kosongkan jika tiada kod</small>${pre(ic("copy"), `<input name="code" value="${v("code")}" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false">`)}</label>
         <label>Kategori<small>Contohnya Bank, Crypto, Travel</small><input name="category" value="${v("category")}" maxlength="24" list="cl"></label></div><datalist id="cl">${[...new Set(D.apps.map(x => x.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
-        <label>Link app${pre(ic("link"), `<input name="link" type="url" inputmode="url" value="${v("link")}" placeholder="https://">`)}</label>${app && broken(app) ? `<div class="info" style="margin:12px 0 0">${ic("warn")}<span><b>${esc(broken(app).note)}.</b> Cuba buka link ini di telefon anda. Jika ia berfungsi, sahkan supaya amaran hilang.<br><span class="row" style="margin-top:10px"><a class="btn" href="${esc(IW.url(app.link))}" target="_blank" rel="noopener">${ic("open")}Buka link</a><button type="button" class="btn hijau" id="okay">${ic("check")}Link ini okay</button></span></span></div>` : ""}
+        <label>Link app${pre(ic("link"), `<input name="link" type="url" inputmode="url" value="${v("link")}" placeholder="https://">`)}</label>${app && broken(app) ? `<div class="info" style="margin:12px 0 0">${ic("warn")}<span><b>${esc(broken(app).note)}.</b> Cuba buka link ini di telefon anda. Jika ia berfungsi, sahkan supaya amaran hilang.<br><span class="row" style="margin-top:10px"><a class="btn" href="${esc(IW.url(app.link))}" target="_blank" rel="noopener">${ic("open")}Buka link</a><button type="button" class="btn hijau" id="okay">${ic("check")}Link ini okay</button></span></span></div>` : ""}</section>
+      ${fold("link", "Link lain", app ? bare(IW.home) + "/" + IW.slug(app) : "Link pendek dan App Store", `<label>Link pendek<small>Untuk disebut dalam video atau diletak dalam caption</small><span class="addr"><i>${esc(bare(IW.home))}/</i><input name="slug" value="${app ? esc(IW.slug(app)) : ""}" maxlength="40" placeholder="nama-app" autocapitalize="off" autocorrect="off" spellcheck="false">${app ? `<button type="button" class="key biru" id="cs" aria-label="Salin link pendek">${ic("copy")}</button>` : ""}</span></label>
         <label>Link App Store<small>Untuk pengguna iPhone. Isi hanya jika link di atas membuka Google Play.</small>${pre(ic("phone"), `<input name="link_ios" type="url" inputmode="url" value="${v("link_ios")}" placeholder="https://apps.apple.com/my/app/">`)}</label>
-        <label>Link pendek<small>Untuk disebut dalam video atau diletak dalam caption</small><span class="addr"><i>${esc(bare(IW.home))}/</i><input name="slug" value="${app ? esc(IW.slug(app)) : ""}" maxlength="40" placeholder="nama-app" autocapitalize="off" autocorrect="off" spellcheck="false">${app ? `<button type="button" class="key biru" id="cs" aria-label="Salin link pendek">${ic("copy")}</button>` : ""}</span></label>
-        <label>Teks butang link<small>Untuk app tanpa kod. App yang ada kod guna butang “Salin & buka app”.</small><input name="cta" value="${v("cta")}" maxlength="18"></label></section>
-      <section class="panel"><h2>${ic("img")}Rupa tiket</h2>
-        <div class="lab">Logo<small>PNG atau JPG segi empat sama</small><div class="row" style="margin-top:9px"><button type="button" class="btn ungu" id="pick">${ic("img")}Pilih gambar</button><button type="button" class="ico merah" id="nopic" aria-label="Buang logo">${ic("trash")}</button><input type="file" id="file" accept="image/*" hidden></div></div>
+        <label>Teks butang link<small>Untuk app tanpa kod. App yang ada kod guna butang “Salin & buka app”.</small><input name="cta" value="${v("cta")}" maxlength="18"></label>`)}
+      ${fold("img", "Rupa tiket", "Logo, warna dan label", `<div class="lab">Logo<small>PNG atau JPG segi empat sama</small><div class="row" style="margin-top:9px"><button type="button" class="btn ungu" id="pick">${ic("img")}Pilih gambar</button><button type="button" class="ico merah" id="nopic" aria-label="Buang logo">${ic("trash")}</button><input type="file" id="file" accept="image/*" hidden></div></div>
         <div class="two" style="margin-top:15px"><div><label>Warna tiket<input name="color" type="color" value="${IW.hex(a.color)}"></label><div id="shade" hidden><span>Cadangan ikut logo</span><div></div></div></div>
-        <label>Label<small>Contohnya Baru atau Terhad</small><input name="badge" value="${v("badge")}" maxlength="16"></label></div>
-        <label>Tarikh tamat promosi<small>Kosongkan jika tiada tarikh</small><input name="expires" type="date" value="${v("expires")}"></label></section>
-      <section class="panel"><h2>${ic("list")}Syarat dan cara</h2>
-        <label>Syarat<small>Satu syarat setiap baris</small><textarea name="terms">${esc((a.terms || []).join("\n"))}</textarea></label>
-        <label>Cara dapatkan ganjaran<small>Satu langkah setiap baris</small><textarea name="steps">${esc((a.steps || []).join("\n"))}</textarea></label></section>
-      <section class="panel"><h2>${ic("play")}Video</h2>
-        <label>Playlist YouTube<small>Video terbaru dalam playlist ini keluar sendiri pada tiket</small>${pre(brand("youtube"), `<input name="playlist" type="url" inputmode="url" value="${v("playlist")}" placeholder="https://www.youtube.com/playlist?list=">`)}</label>
+        <label>Label<small>Contohnya Baru atau Terhad</small><input name="badge" value="${v("badge")}" maxlength="16"></label></div>`, !app)}
+      ${fold("list", "Syarat dan cara", `${(a.terms || []).length} syarat, ${(a.steps || []).length} langkah`, `<label>Syarat<small>Satu syarat setiap baris</small><textarea name="terms">${esc((a.terms || []).join("\n"))}</textarea></label>
+        <label>Cara dapatkan ganjaran<small>Satu langkah setiap baris</small><textarea name="steps">${esc((a.steps || []).join("\n"))}</textarea></label>`)}
+      ${fold("play", "Video", a.playlist ? "Playlist YouTube" : a.youtube || a.tiktok ? "Satu video" : "Belum ada video", `<label>Playlist YouTube<small>Video terbaru dalam playlist ini keluar sendiri pada tiket</small>${pre(brand("youtube"), `<input name="playlist" type="url" inputmode="url" value="${v("playlist")}" placeholder="https://www.youtube.com/playlist?list=">`)}</label>
         <label>Satu video YouTube<small>Jika tiada playlist</small>${pre(brand("youtube"), `<input name="youtube" type="url" inputmode="url" value="${v("youtube")}" placeholder="https://">`)}</label>
-        <label>Video TikTok${pre(brand("tiktok"), `<input name="tiktok" type="url" inputmode="url" value="${v("tiktok")}" placeholder="https://">`)}</label></section>
-      <section class="panel"><h2>${ic("eye")}Paparan</h2>
-        <label class="sw">${ic("eye")}<span>Tunjuk di laman</span><input type="checkbox" role="switch" name="published"${a.published ? " checked" : ""}></label>
-        <label class="sw">${ic("star")}<span>Jadikan kad utama di atas laman</span><input type="checkbox" role="switch" name="featured"${a.featured ? " checked" : ""}></label></section>
+        <label>Video TikTok${pre(brand("tiktok"), `<input name="tiktok" type="url" inputmode="url" value="${v("tiktok")}" placeholder="https://">`)}</label>`)}
+      ${fold("eye", "Paparan", (a.published ? "Ditunjuk di laman" : "Disembunyikan") + (a.featured ? ", kad utama" : ""), `<label class="sw">${ic("eye")}<span>Tunjuk di laman</span><input type="checkbox" role="switch" name="published"${a.published ? " checked" : ""}></label>
+        <label class="sw">${ic("star")}<span>Jadikan kad utama di atas laman</span><input type="checkbox" role="switch" name="featured"${a.featured ? " checked" : ""}></label>`)}
       ${app && D.works[app.id] ? `<section class="panel" id="wk"><h2>${ic("chat")}Maklum balas penonton</h2><div class="yn"><p><b>${num(+D.works[app.id].yes)}</b>berjaya</p><p class="${IW.failing(D.works[app.id]) ? "bad" : ""}"><b>${num(+D.works[app.id].no14)}</b>tidak berjaya, 14 hari lepas</p></div><p class="soft small">Bila anda tukar kod, kiraan bermula semula.</p></section>` : ""}
       ${app ? `<p style="margin-top:16px"><button type="button" class="btn red" id="del">${ic("trash")}Buang app</button></p>` : ""}
       <p class="err" role="alert" style="margin-top:12px"></p>
@@ -475,7 +497,7 @@
     };
     f.onsubmit = async e => {
       e.preventDefault(); const g = k => f.elements[k].value.trim(), lines = k => g(k).split("\n").map(x => x.trim()).filter(Boolean);
-      const bad = (k, m) => { err.textContent = m; f.elements[k].focus(); toast(m, true); };
+      const bad = (k, m) => { err.textContent = m; const w = f.elements[k].closest("details"); if (w) w.open = true; f.elements[k].focus(); toast(m, true); };
       if (!g("name")) return bad("name", "Isi nama app.");
       for (const [k, n] of [["link", "Link app"], ["link_ios", "Link App Store"], ["youtube", "Link YouTube"], ["tiktok", "Link TikTok"]]) {
         if (g(k) && !/^[a-z][a-z0-9+.-]*:/i.test(g(k))) f.elements[k].value = "https://" + g(k);
@@ -498,15 +520,15 @@
   /* ---------- Soalan penonton ---------- */
   let box = "soal", shut = null;
   const wait = l => l.filter(x => x.status === "menunggu").length;
-  const head = () => demo + `<h1>Penonton</h1><div class="seg two2" role="group" aria-label="Jenis" style="margin-top:12px">${[["soal", "Soalan", D.questions], ["app", "Cadangan app", D.requests]].map(([k, n, l]) => `<button data-box="${k}" aria-pressed="${box === k}">${n}${wait(l) ? `<i>${wait(l)}</i>` : ""}</button>`).join("")}</div>`;
+  const head = () => top("Penonton") + `<div class="seg two2" role="group" aria-label="Jenis">${[["soal", "Soalan", D.questions], ["app", "Cadangan app", D.requests]].map(([k, n, l]) => `<button data-box="${k}" aria-pressed="${box === k}">${n}${wait(l) ? `<i>${wait(l)}</i>` : ""}</button>`).join("")}</div>`;
   const flip = e => { const b = e.target.closest("[data-box]"); if (!b) return false; box = b.dataset.box; shut = null; asks(); return true; };
   function soal() {
     const Q = D.questions, A = Q.filter(q => q.status === "menunggu"), B = Q.filter(q => q.status === "tunjuk"), on = d => new Date(d).toLocaleDateString("ms-MY", { day: "numeric", month: "short" });
-    const top = q => { const a = byId(q.app_id) || { name: q.app_id, color: "#B9CDD6" }; return `<div class="qh" style="${vars(a)}">${IW.logo(a)}<span>${esc(a.name)}<small>${esc(on(q.created_at))}</small></span></div>`; };
+    const qtop = q => { const a = byId(q.app_id) || { name: q.app_id, color: "#B9CDD6" }; return `<div class="qh" style="${vars(a)}">${IW.logo(a)}<span>${esc(a.name)}<small>${esc(on(q.created_at))}</small></span></div>`; };
     const form = q => `<form data-q="${+q.id}"><label><span class="sr2">Jawapan</span><textarea name="answer" maxlength="800" placeholder="Tulis jawapan">${esc(q.answer)}</textarea></label><p class="err" role="alert"></p><div class="row"><button class="btn hijau">${ic("check")}${q.status === "tunjuk" ? "Simpan" : "Jawab dan tunjuk"}</button><button type="button" class="ico merah" data-qdel="${+q.id}" aria-label="Buang soalan">${ic("trash")}</button></div></form>`;
-    main.innerHTML = head() + `${A.map(q => `<section class="panel qp">${top(q)}<p class="qt">${esc(q.body)}</p>${form(q)}</section>`).join("") || `<div class="panel empty">${ic("chat")}<p>${B.length ? "Semua soalan sudah dijawab." : "Belum ada soalan. Soalan dari bahagian “Soal jawab” setiap app akan masuk di sini."}</p></div>`}
-      <section class="panel"><h2>${ic("check")}Sudah dijawab</h2>${B.length ? `<ul class="done">${B.map(q => `<li>${shut === q.id ? `${top(q)}<p class="qt">${esc(q.body)}</p>${form(q)}` : `<button data-open="${+q.id}"><small>${esc((byId(q.app_id) || {}).name || q.app_id)}</small><b>${esc(q.body)}</b><span>${esc(q.answer)}</span></button>`}</li>`).join("")}</ul>` : `<p class="soft">Belum ada jawapan.</p>`}</section>
-      <form class="panel" id="own"><h2>${ic("plus")}Tambah soal jawab sendiri</h2><label>App<span class="pick wide"><select name="app">${D.apps.filter(a => a.published).map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select>${ic("chev")}</span></label><label>Soalan<input name="body" maxlength="200"></label><label>Jawapan<textarea name="answer" maxlength="800"></textarea></label><p class="err" role="alert" style="margin-top:8px"></p><button class="btn" style="margin-top:8px">${ic("plus")}Tambah</button></form>`;
+    main.innerHTML = head() + `${A.map(q => `<section class="panel qp">${qtop(q)}<p class="qt">${esc(q.body)}</p>${form(q)}</section>`).join("") || `<div class="panel empty">${ic("chat")}<p>${B.length ? "Semua soalan sudah dijawab." : "Belum ada soalan. Soalan dari bahagian “Soal jawab” setiap app akan masuk di sini."}</p></div>`}
+      <section class="panel"><h2>${ic("check")}Sudah dijawab</h2>${B.length ? `<ul class="done">${B.map(q => `<li>${shut === q.id ? `${qtop(q)}<p class="qt">${esc(q.body)}</p>${form(q)}` : `<button data-open="${+q.id}"><small>${esc((byId(q.app_id) || {}).name || q.app_id)}</small><b>${esc(q.body)}</b><span>${esc(q.answer)}</span></button>`}</li>`).join("")}</ul>` : `<p class="soft">Belum ada jawapan.</p>`}</section>
+      ${fold("plus", "Tambah soal jawab sendiri", "Untuk soalan yang selalu ditanya", `<form id="own"><label>App<span class="pick wide"><select name="app">${D.apps.filter(a => a.published).map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select>${ic("chev")}</span></label><label>Soalan<input name="body" maxlength="200"></label><label>Jawapan<textarea name="answer" maxlength="800"></textarea></label><p class="err" role="alert" style="margin-top:8px"></p><button class="btn" style="margin-top:8px">${ic("plus")}Tambah</button></form>`)}`;
     main.onclick = async e => {
       if (tab !== "asks" || flip(e)) return; const o = e.target.closest("[data-open]"), d = e.target.closest("[data-qdel]");
       if (o) { shut = +o.dataset.open; soal(); const t = main.querySelector(`[data-q="${shut}"] textarea`); t.focus({ preventScroll: true }); t.closest("li").scrollIntoView({ block: "center" }); }
@@ -542,7 +564,7 @@
   function story() {
     const now = Date.now(), L = D.stories.filter(x => Date.parse(x.expires_at) > now).sort((a, b) => b.id - a.id);
     const left = x => { const m = Math.max(1, Math.round((Date.parse(x.expires_at) - now) / 6e4)); return m < 60 ? `Tinggal ${m} minit` : `Tinggal ${Math.floor(m / 60)} jam`; };
-    main.innerHTML = demo + `<div class="row" style="justify-content:space-between"><h1>Story</h1><button class="btn" id="add"${L.length >= 10 ? " disabled" : ""}>${ic("plus")}Tambah story</button></div><input type="file" id="sfile" accept="image/*" hidden>
+    main.innerHTML = top("Story", L.length ? L.length + " aktif" : "", `<button class="btn" id="add"${L.length >= 10 ? " disabled" : ""}>${ic("plus")}Tambah story</button>`) + `<input type="file" id="sfile" accept="image/*" hidden>
       <p class="soft small" style="margin-top:8px">Keluar pada gambar profil di laman, dan hilang sendiri selepas 24 jam.</p>${L.length
         ? `<ul class="slist">${L.map(x => { const a = byId(x.app_id); return `<li><img src="${esc(IW.img(x.thumb || x.img))}" alt=""><div><b>${esc(x.caption || (a ? a.name : "Tanpa ayat"))}</b><span>${ic("clock")}${left(x)}</span><span>${ic("eye")}<i data-n="${+x.id}">0</i> orang tengok</span>${a ? `<span>${ic("tag")}${esc(a.name)}</span>` : ""}</div><button class="ico merah" data-del="${+x.id}" aria-label="Buang story">${ic("trash")}</button></li>`; }).join("")}</ul>`
         : `<div class="panel empty">${ic("ring")}<p>Tiada story sekarang. Muat naik gambar promosi atau video baru anda.</p></div>`}`;
@@ -586,24 +608,27 @@
   }
 
   /* ---------- Tetapan ---------- */
+  let spart = "laman";
   function settings() {
     const s = D.settings, base = IW.home + "/", i = (k, n, h, m) => `<label>${n}<small>${h}</small><span class="with">${m}<input name="${k}" type="url" inputmode="url" value="${esc(s[k])}"></span></label>`;
-    main.innerHTML = demo + `<form id="f" novalidate><h1>Tetapan laman</h1>
+    main.innerHTML = top("Tetapan") + `<div class="seg three3" role="group" aria-label="Bahagian tetapan">${[["laman", "Laman"], ["link", "Link"], ["sistem", "Sistem"]].map(([k, n]) => `<button type="button" data-sp="${k}">${n}</button>`).join("")}</div><form id="f" novalidate data-in="laman">
       <section class="panel"><h2>${ic("type")}Teks laman</h2><label>Tajuk utama<input name="headline" value="${esc(s.headline)}" maxlength="90"></label>
-        <label>Notis di bawah laman<small>Maklumkan penonton yang link anda link referral</small><textarea name="disclosure">${esc(s.disclosure)}</textarea></label>${s.disclosure ? "" : `<p style="margin-top:10px"><button type="button" class="btn" id="notis">${ic("plus")}Guna notis asal</button></p>`}</section>
+        <label>Notis di bawah laman<small>Maklumkan penonton yang link anda link referral</small><textarea name="disclosure">${esc(s.disclosure)}</textarea></label>${s.disclosure ? "" : `<p style="margin-top:10px"><button type="button" class="btn putih" id="notis">${ic("plus")}Guna notis asal</button></p>`}</section>
       <section class="panel"><h2>${ic("link")}Akaun anda</h2>${i("youtube", "Channel YouTube", "https://www.youtube.com/@nama", brand("youtube"))}${i("tiktok", "Profil TikTok", "https://www.tiktok.com/@nama", brand("tiktok"))}${i("telegram", "Telegram", "Kosongkan jika tiada", ic("chat"))}${i("whatsapp", "WhatsApp", "Contohnya https://wa.me/60…", ic("chat"))}</section>
       <section class="panel"><h2>${ic("users")}Iklan</h2><label>E-mel untuk pengiklan<small>Keluar di bawah laman. Kosongkan untuk sembunyikan.</small><span class="with">${ic("chat")}<input name="email" type="email" autocapitalize="off" value="${esc(s.email || "")}"></span></label></section>
-      <p class="err" role="alert" style="margin-top:12px"></p><div class="save" style="position:static"><button class="btn hijau">${ic("check")}Simpan tetapan</button></div>
-      <section class="panel"><h2>${ic("share")}Link untuk video dan bio</h2><p class="soft small" style="margin:-6px 0 6px">Guna link ini supaya statistik tahu pengunjung datang dari mana.</p>
-      ${[["YouTube", "yt", brand("youtube")], ["TikTok", "tt", brand("tiktok")], ["Instagram", "ig", ic("img")], ["Facebook", "fb", ic("users")], ["Threads", "threads", ic("chat")]].map(([n, q, m]) => `<div class="copy">${m}<span><b>${n}</b><small>${esc(base)}?dari=${q}</small></span><button type="button" class="key biru" data-l="${esc(base)}?dari=${q}" aria-label="Salin link ${n}">${ic("copy")}</button></div>`).join("")}<p style="margin-top:12px"><button type="button" class="btn ungu" id="vl">${ic("play")}Link khas untuk setiap video</button></p></section></form>
-      <section class="panel" id="bak" style="max-width:640px;margin-inline:auto"><h2>${ic("save")}Sandaran</h2><p class="soft small" style="margin:-6px 0 6px">App, tetapan dan link video disimpan sendiri setiap pagi. Tersalah buang atau ubah? Pulihkan dari sini.</p><div id="bl"><p class="soft">Memuatkan…</p></div><p style="margin-top:12px"><button type="button" class="btn" id="bn">${ic("plus")}Sandarkan sekarang</button></p></section>`;
+      <p class="err" role="alert" style="margin-top:12px"></p><div class="save"><button class="btn hijau">${ic("check")}Simpan tetapan</button></div></form>
+      <div data-in="link"><section class="panel"><h2>${ic("share")}Link untuk video dan bio</h2><p class="soft small" style="margin:-6px 0 6px">Guna link ini supaya statistik tahu pengunjung datang dari mana.</p>
+      ${[["YouTube", "yt", brand("youtube")], ["TikTok", "tt", brand("tiktok")], ["Instagram", "ig", ic("img")], ["Facebook", "fb", ic("users")], ["Threads", "threads", ic("chat")]].map(([n, q, m]) => `<div class="copy">${m}<span><b>${n}</b><small>${esc(base)}?dari=${q}</small></span><button type="button" class="key biru" data-l="${esc(base)}?dari=${q}" aria-label="Salin link ${n}">${ic("copy")}</button></div>`).join("")}<p style="margin-top:12px"><button type="button" class="btn putih" id="vl">${ic("play")}Link khas untuk setiap video</button></p></section></div>
+      <div data-in="sistem" id="sis"><section class="panel" id="bak"><h2>${ic("save")}Sandaran</h2><p class="soft small" style="margin:-6px 0 6px">App, tetapan dan link video disimpan sendiri setiap pagi. Tersalah buang atau ubah? Pulihkan dari sini.</p><div id="bl"><p class="soft">Memuatkan…</p></div><p style="margin-top:12px"><button type="button" class="btn putih" id="bn">${ic("plus")}Sandarkan sekarang</button></p></section></div>`;
+    const pick = () => { main.querySelectorAll("[data-sp]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sp === spart)); main.querySelectorAll("[data-in]").forEach(x => (x.hidden = x.dataset.in !== spart)); };
+    pick(); main.querySelector(".three3").onclick = e => { const b = e.target.closest("[data-sp]"); if (b) { spart = b.dataset.sp; pick(); } };
     if (!matchMedia("(display-mode:standalone)").matches && !navigator.standalone) {
-      main.insertAdjacentHTML("beforeend", `<section class="panel inst" style="max-width:640px;margin-inline:auto"><img src="img/admin-192.png" alt="" width="60" height="60"><div><b>Pasang Admin di telefon</b><p class="soft small"></p></div><button type="button" class="btn oren" id="pasang">${ic("save")}Pasang</button></section>`);
+      $("#sis").insertAdjacentHTML("beforeend", `<section class="panel inst"><img src="img/admin-192.png" alt="" width="60" height="60"><div><b>Pasang Admin di telefon</b><p class="soft small"></p></div><button type="button" class="btn oren" id="pasang">${ic("save")}Pasang</button></section>`);
       const say = main.querySelector(".inst p"), how = IW.ios ? "Buka halaman ini di Safari, tekan Share, kemudian Add to Home Screen." : "Tekan menu tiga titik di Chrome, kemudian Add to Home screen.";
       const show = window.IW_PASANG = () => { say.textContent = window.IW_BIP ? "Ikon jingga, berbeza daripada ikon laman biasa." : how; $("#pasang").hidden = !window.IW_BIP; }; show();
       $("#pasang").onclick = async () => { const p = window.IW_BIP; if (!p) return; p.prompt(); const c = await p.userChoice; window.IW_BIP = null; if (c.outcome === "accepted") { main.querySelector(".inst").remove(); window.IW_PASANG = null; toast("Admin sedang dipasang"); } else show(); };
     }
-    main.insertAdjacentHTML("beforeend", `<p style="max-width:640px;margin:16px auto 0"><button type="button" class="btn red" id="out">${ic("exit")}Log keluar</button></p>`);
+    $("#sis").insertAdjacentHTML("beforeend", `<p style="margin-top:16px"><button type="button" class="btn putih" id="out">${ic("exit")}Log keluar</button></p>`);
     $("#out").onclick = () => { IW.logout(); start(); };
     baks();
     const DEF = "Sesetengah link di sini ialah link referral. Saya mungkin dapat komisen bila anda mendaftar, tanpa kos tambahan kepada anda. Ganjaran dan syarat ditentukan oleh setiap app. Ini bukan nasihat kewangan.";

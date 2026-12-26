@@ -170,3 +170,20 @@ datalist+label,.info+label{margin-top:15px!important}
 /* Link laman di kepala Admin. Skrin sempit: Preview jadi ikon sahaja */
 #web{display:flex}#web .ico{width:44px;height:44px;border-radius:13px}#web .ico svg{width:21px;height:21px}
 @media(max-width:430px){header{gap:7px}#view{width:44px;min-height:44px;padding:0;margin:0;box-shadow:none;border-radius:13px}#view span{display:none}}
+
+/* Admin kemas: empat peranan warna sahaja. Biru tindakan utama, hijau simpan, merah buang, selebihnya putih */
+.btn:is(.putih,.ungu,.oren,.teal,.kelabu),.key:is(.teal,.ungu),.addr .key,.copy .key,.rank .key.biru,.title .key.biru{--k:#C5D5DD;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px #C5D5DD,0 3px 0 var(--k)}
+.btn:is(.putih,.ungu,.oren,.teal,.kelabu):active,.key:is(.teal,.ungu):active,.addr .key:active,.copy .key:active,.rank .key.biru:active,.title .key.biru:active{box-shadow:inset 0 0 0 1.5px #C5D5DD}
+.btn.putih svg,.addr .key svg,.copy .key svg,.rank .key.biru svg{color:var(--blue)}.health .btn.putih{background:#fff}
+.ico:not(.merah){background:var(--wash);color:var(--blue)}header .ico:not(.merah){background:#fff}
+header #view{--k:#fff;background:#fff;color:var(--blue);box-shadow:none;min-height:44px;margin:0;border-radius:13px}header #view svg{width:21px;height:21px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;margin-bottom:11px}.top h1{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 9px}.top small{font-size:16px;font-weight:400;letter-spacing:0;color:var(--soft)}.top .btn{flex:none}
+.seg.four{grid-template-columns:repeat(4,auto)}.seg.three3{grid-template-columns:repeat(3,1fr)}.seg button{min-height:38px}
+.picks{display:grid;grid-template-columns:1fr 1.45fr;gap:8px;margin-top:8px}.picks .pick{margin:0;min-width:0}.picks select{height:42px;padding:0 26px 0 37px;text-overflow:ellipsis}.picks .pick>svg:first-child{left:11px;top:10px}.picks .pick>svg:last-child{right:8px;top:11px;width:20px}
+.pendek li:nth-child(n+6){display:none}.lagi{margin-top:12px;width:100%}
+.todo h2 i{font-style:normal;font-size:14px;line-height:22px;min-width:22px;text-align:center;border-radius:11px;padding:0 6px;background:var(--red);color:#fff}.todo h2{margin-bottom:6px}.todo .rank li{padding:0}.todo button[data-todo]{display:flex;align-items:center;gap:11px;width:100%;min-height:46px;text-align:left;line-height:1.25}.todo button span{flex:1;min-width:0}.todo li svg:first-child{color:var(--soft)}.todo .w svg:first-child{color:#B44C07}.todo li svg:last-child{width:18px;color:var(--soft);transform:rotate(-90deg)}
+.suis{flex:none;align-self:center;position:relative;width:46px;height:28px;border-radius:14px;background:#A3BAC6;transition:background .15s;margin-right:7px}.suis::before{content:"";position:absolute;inset:-9px -4px}.suis::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}.suis[aria-checked=true]{background:var(--blue)}.suis[aria-checked=true]::after{transform:translateX(18px)}.holding .suis{display:none}.list .act{align-items:center}
+.list .t>.tags{white-space:normal}.tags em{line-height:1.2}
+summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-16px;padding:14px 16px;cursor:pointer;list-style:none;border-radius:18px}summary::-webkit-details-marker{display:none}summary h2{margin:0;line-height:1.2;min-width:0}summary h2 span{min-width:0}summary small{display:block;font-size:15px;font-weight:400;letter-spacing:0;color:var(--soft);overflow-wrap:anywhere}summary>svg{color:var(--soft);transition:transform .15s}details[open]>summary>svg{transform:rotate(180deg)}.isi{padding-top:18px}.isi>#own{margin:0}
+#sis,[data-in=link]{max-width:640px;margin:auto}
+.health.belum>svg{color:var(--soft)}
