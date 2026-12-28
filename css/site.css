@@ -388,3 +388,10 @@ h1.one{white-space:nowrap;max-width:none;overflow:hidden;line-height:1.2}
 .kv{outline:0;scroll-margin-top:14px}#kol h2:not(.row){font-size:20px;font-weight:700;letter-spacing:-.01em;margin-top:26px}#kol .reel{margin-top:10px}#kol .reel a{color:var(--fg)}
 #kols2{display:flex;margin:11px 0 0}#kols2.many{display:grid}
 .who2{gap:0}.who2 span{margin-left:10px}.who2 [hidden]{display:none}.who2 button:disabled{opacity:.5}
+
+/* Suka story */
+.rrow{display:flex;align-items:center;gap:4px;margin-top:11px;min-height:48px}.rrow .rep{flex:1;min-width:0;margin:0}.rrow .rsay{flex:1;margin:0!important}.typing .suka{display:none}
+.suka{flex:none;position:relative;width:48px;height:48px;margin-right:-8px;display:grid;place-items:center;color:#fff}.suka>svg{width:31px;height:31px;stroke-width:2;filter:drop-shadow(0 1px 3px #0008);transition:transform .12s}.suka:active>svg{transform:scale(.82)}.suka[aria-pressed=true]>svg{color:#FF4D6A;fill:#FF4D6A}
+.suka i{position:absolute;left:50%;top:50%;pointer-events:none}.suka .ring{width:44px;height:44px;margin:-22px;border-radius:50%;border:3px solid #FF4D6A;animation:gelang .55s ease-out both}.suka .h{width:42px;height:42px;margin:-21px;opacity:0;animation:naik2 1.05s cubic-bezier(.2,.7,.4,1) var(--d) both}.suka .h svg{width:100%;height:100%;fill:var(--c);stroke:none}
+.suka:has(.ring)>svg{animation:denyut .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes denyut{0%{transform:scale(.5)}45%{transform:scale(1.45)}100%{transform:none}}@keyframes gelang{from{transform:scale(.3);opacity:1}to{transform:scale(1.7);opacity:0}}@keyframes naik2{0%{opacity:0;transform:scale(.2)}18%{opacity:1}65%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(var(--s))}}

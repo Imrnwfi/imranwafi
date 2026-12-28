@@ -424,7 +424,7 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
   /* Story: gambar 24 jam. Cincin pada gambar profil berkelip sehingga semua story ditengok. */
   const live = stories.filter(x => Date.parse(x.expires_at) > Date.now());
   if (live.length) {
-    const dlg = $("#story"), pics = new Map(), read = new Set(IW.ls.get("tengok") || []), HOLD = 6000, btn = document.createElement("button");
+    const dlg = $("#story"), pics = new Map(), read = new Set(IW.ls.get("tengok") || []), liked = new Set(IW.ls.get("suka") || []), HATI = `<path d="M12 20.500S3.500 15.600 3.500 9.400A4.700 4.700 0 0 1 12 6.700a4.700 4.700 0 0 1 8.500 2.700C20.500 15.600 12 20.500 12 20.500z"/>`, HOLD = 6000, btn = document.createElement("button");
     const fetchPic = x => { if (!pics.has(x.id)) pics.set(x.id, IW.storyImg(x.id).then(u => IW.img(u) || Promise.reject()).catch(() => { pics.delete(x.id); return ""; })); return pics.get(x.id); };
     btn.className = "brand"; btn.id = "ring"; $("#ava").closest("a").replaceWith(btn);
     btn.innerHTML = `<span id="ava"><i>${logo ? `<img class="ava" src="${esc(logo)}" alt="" width="54" height="54">` : `<img class="ava" src="img/app-192.png" alt="" width="54" height="54">`}</i><em>Story</em></span>`;
@@ -441,7 +441,7 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
         <div class="who2"><img src="${esc(logo || "img/app-192.png")}" alt="" width="40" height="40"><span><b>ImranWafi</b><small>${ago(x.created_at)}</small></span><button data-kongsi aria-label="Kongsi story" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM18 16a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8.200 10.800l7.600-4.100M8.200 13.200l7.600 4.100"/></svg></button><button data-close aria-label="Tutup story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <button class="zone" data-prev aria-label="Story sebelum"></button><button class="zone" data-next aria-label="Story seterusnya"></button>
         <div class="foot">${x.caption ? `<p>${esc(x.caption)}</p>` : ""}${a ? (a.code ? `<div class="stub two">${stub(a, "story").replace(/^<div class="stub">|<\/div>$/g, "")}</div>` : l ? stub(a, "story") : "") : ""}
-          <form class="rep" novalidate><input name="r" maxlength="200" placeholder="Balas story ini" aria-label="Balas story ini" autocomplete="off" enterkeyhint="send"><button aria-label="Hantar balasan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form><small class="rsay" role="status"></small></div></div>`;
+          <div class="rrow"><form class="rep" novalidate><input name="r" maxlength="200" placeholder="Balas story ini" aria-label="Balas story ini" autocomplete="off" enterkeyhint="send"><button aria-label="Hantar balasan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form><button class="suka" data-suka aria-pressed="${liked.has(x.id)}" aria-label="Suka story ini"><svg viewBox="0 0 24 24" aria-hidden="true">${HATI}</svg></button></div><small class="rsay" role="status"></small></div></div>`;
       const st = dlg.querySelector(".stub"); if (st) st.style.cssText = vars(a);
       dlg.querySelector("[data-close]").focus({ preventScroll: true });
       const u = await fetchPic(x); if (me !== turn || !dlg.open) return; const box = dlg.querySelector(".spic");
@@ -451,6 +451,16 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
       const bar = dlg.querySelectorAll(".bars i")[at]; bar.className = "o"; left = HOLD; if (document.hidden) { left = HOLD; dlg.classList.add("hold"); } else play();
       if (!read.has(x.id)) { read.add(x.id); IW.ls.set("tengok", [...read].slice(-60)); paint(); if (!pv && !(IW.remote && IW.loggedIn())) Promise.resolve(IW.storySeen(x.id, IW.visitor())).catch(() => {}); }
       if (live[at + 1]) fetchPic(live[at + 1]);
+    }
+    /* Suka: hati membesar, gelang mengembang dan hati kecil naik ke atas */
+    function suka(b) {
+      const x = live[at], on = !liked.has(x.id); on ? liked.add(x.id) : liked.delete(x.id); IW.ls.set("suka", [...liked].slice(-60)); b.setAttribute("aria-pressed", on); b.querySelectorAll("i").forEach(i => i.remove());
+      if (on) {
+        try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+        if (!calm) { const W = ["#FF4D6A", "#FF8FA3", "#FFC93C", "#FF4D6A", "#fff", "#FF8FA3", "#FF4D6A"]; b.insertAdjacentHTML("beforeend", `<i class="ring"></i>` + W.map((c, i) => `<i class="h" style="--c:${c};--x:${Math.round((i - 3) * 17 - 22 + Math.random() * 10)}px;--y:${-Math.round(100 + Math.random() * 130)}px;--r:${Math.round(Math.random() * 60 - 30)}deg;--s:${(.45 + Math.random() * .45).toFixed(2)};--d:${i * 45}ms"><svg viewBox="0 0 24 24">${HATI}</svg></i>`).join("")); setTimeout(() => b.querySelectorAll("i").forEach(i => i.remove()), 1500); }
+      }
+      if (!typing) { pause(); left = Math.max(left, 1800); play(); }
+      if (!pv) IW.likeStory(x.id, on, IW.visitor()).catch(() => { on ? liked.delete(x.id) : liked.add(x.id); IW.ls.set("suka", [...liked]); if (b.isConnected) b.setAttribute("aria-pressed", !on); });
     }
     /* Kongsi story: gambar 1080x1920 dengan ayat, logo dan link laman di dalamnya, kerana banyak app membuang teks yang dikongsi bersama gambar */
     const linkS = x => { const a = apps.find(y => y.id === x.app_id); return a ? IW.short(a) : IW.home + "/"; }, cards = new Map();
@@ -492,11 +502,11 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
     dlg.addEventListener("focusin", e => { if (!e.target.closest(".rep")) return; pause(); typing = true; dlg.classList.add("hold"); dlg.querySelector(".sf").classList.add("typing"); lift(); });
     dlg.addEventListener("focusout", e => { if (!e.target.closest(".rep") || (e.relatedTarget && e.relatedTarget.closest(".rep"))) return; typing = false; const f = dlg.querySelector(".sf"); if (f) f.classList.remove("typing"); lift(); if (!down) play(); });
     dlg.addEventListener("submit", async e => {
-      e.preventDefault(); const f = e.target, t = f.r.value.trim(), b = f.querySelector("button"), me = turn, say = m => { if (me === turn && f.isConnected) f.nextElementSibling.textContent = m; }; if (!t) return f.r.focus();
+      e.preventDefault(); const f = e.target, t = f.r.value.trim(), b = f.querySelector("button"), me = turn, say = m => { if (me === turn && f.isConnected) dlg.querySelector(".rsay").textContent = m; }; if (!t) return f.r.focus();
       b.disabled = true; say("");
       try {
         const x = pv ? { state: "pv" } : await IW.replyStory(live[at].id, t, IW.visitor());
-        if (x.state === "ok" || x.state === "pv") { if (me !== turn) return; const n = f.nextElementSibling; f.r.blur(); f.remove(); n.textContent = x.state === "ok" ? "Balasan dihantar kepada Imran." : "Ini preview, jadi balasan tidak dihantar."; n.classList.add("ok"); typing = false; dlg.querySelector(".sf").classList.remove("typing"); dlg.querySelector("[data-close]").focus({ preventScroll: true }); left = Math.max(left, 2500); return play(); }
+        if (x.state === "ok" || x.state === "pv") { if (me !== turn) return; const n = dlg.querySelector(".rsay"); f.r.blur(); f.replaceWith(n); n.textContent = x.state === "ok" ? "Balasan dihantar kepada Imran." : "Ini preview, jadi balasan tidak dihantar."; n.classList.add("ok"); typing = false; dlg.querySelector(".sf").classList.remove("typing"); dlg.querySelector("[data-close]").focus({ preventScroll: true }); left = Math.max(left, 2500); return play(); }
         say({ salah: "Tulis balasan dahulu.", link: "Balasan tidak boleh ada link atau e-mel.", nombor: "Buang nombor telefon atau nombor akaun.", had: "Had balasan sudah penuh. Cuba lagi esok.", tamat: "Story ini sudah tamat." }[x.state] || "Balasan tidak dapat dihantar.");
       } catch (x) { say("Tidak dapat dihantar. Semak internet dan cuba lagi."); }
       b.disabled = false;
@@ -509,7 +519,7 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
     dlg.addEventListener("pointerup", e => { if (!down) return; const d = down; down = null; if (e.clientY - d.y > 90) return dlg.close(); if (Date.now() - d.t > 300 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 24) { dlg.dataset.skip = 1; setTimeout(() => delete dlg.dataset.skip, 60); } play(); });
     dlg.addEventListener("pointercancel", () => { down = null; play(); });
     dlg.addEventListener("contextmenu", e => e.preventDefault());
-    dlg.addEventListener("click", e => { if (e.target.closest("[data-close]")) return dlg.close(); const q = e.target.closest("[data-kongsi]"); if (q) return kongsi(q); if (dlg.dataset.skip) return; if (e.target.closest("[data-prev]")) go(at - 1); else if (e.target.closest("[data-next]")) go(at + 1); });
+    dlg.addEventListener("click", e => { if (e.target.closest("[data-close]")) return dlg.close(); const q = e.target.closest("[data-kongsi]"); if (q) return kongsi(q); const h = e.target.closest("[data-suka]"); if (h) return suka(h); if (dlg.dataset.skip) return; if (e.target.closest("[data-prev]")) go(at - 1); else if (e.target.closest("[data-next]")) go(at + 1); });
     dlg.addEventListener("keydown", e => { if (typing) return; if (e.key === "ArrowRight") go(at + 1); if (e.key === "ArrowLeft") go(at - 1); });
     document.addEventListener("visibilitychange", () => { if (dlg.open) document.hidden ? pause() : play(); });
   }

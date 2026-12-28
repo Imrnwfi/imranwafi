@@ -15,7 +15,7 @@
   };
   const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
   const brand = n => `<img src="img/${n}.jpg" alt="">`;
-  P.ring = "M12 3a9 9 0 0 1 8.500 6M21 12a9 9 0 0 1-9 9M9 20.500A9 9 0 0 1 6.500 5M12 8.500v7M8.500 12h7"; P.bell = "M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"; P.warn = "M12 4L2.800 20h18.400zM12 10v4.500M12 17.300h.01"; P.bulb = "M9 18h6M10 21h4M8.500 15a6 6 0 1 1 7 0c-.7.600-1 1.200-1 2h-5c0-.8-.3-1.400-1-2z"; P.vote = "M6 14l6-6 6 6"; P.clock = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.500 2";
+  P.ring = "M12 3a9 9 0 0 1 8.500 6M21 12a9 9 0 0 1-9 9M9 20.500A9 9 0 0 1 6.500 5M12 8.500v7M8.500 12h7"; P.heart = "M12 20.500S3.500 15.600 3.500 9.400A4.700 4.700 0 0 1 12 6.700a4.700 4.700 0 0 1 8.500 2.700C20.500 15.600 12 20.500 12 20.500z"; P.bell = "M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"; P.warn = "M12 4L2.800 20h18.400zM12 10v4.500M12 17.300h.01"; P.bulb = "M9 18h6M10 21h4M8.500 15a6 6 0 1 1 7 0c-.7.600-1 1.200-1 2h-5c0-.8-.3-1.400-1-2z"; P.vote = "M6 14l6-6 6 6"; P.clock = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.500 2";
   const demo = IW.remote ? "" : `<div class="info">${ic("info")}<span><b>Mod cubaan.</b> Perubahan hanya disimpan dalam pelayar ini.</span></div>`;
   const toast = (m, bad) => { const t = $("#toast"); t.className = bad ? "bad" : ""; t.innerHTML = ic(bad ? "info" : "check") + esc(m); clearTimeout(t.t); t.t = setTimeout(() => (t.textContent = ""), 3000); };
   const num = n => n.toLocaleString("ms-MY");
@@ -581,8 +581,9 @@
     const left = x => { const m = Math.max(1, Math.round((Date.parse(x.expires_at) - now) / 6e4)); return m < 60 ? `Tinggal ${m} minit` : `Tinggal ${Math.floor(m / 60)} jam`; };
     main.innerHTML = shead(`<button class="btn" id="add"${L.length >= 10 ? " disabled" : ""}>${ic("plus")}Tambah story</button>`) + `<input type="file" id="sfile" accept="image/*" hidden>
       <p class="soft small" style="margin-top:8px">Keluar pada gambar profil di laman, dan hilang sendiri selepas 24 jam.</p>${L.length
-        ? `<ul class="slist">${L.map(x => { const a = byId(x.app_id); return `<li><img src="${esc(IW.img(x.thumb || x.img))}" alt=""><div><b>${esc(x.caption || (a ? a.name : "Tanpa ayat"))}</b><span>${ic("clock")}${left(x)}</span><span>${ic("eye")}<i data-n="${+x.id}">0</i> orang tengok</span>${(n => (n ? `<span>${ic("chat")}${num(n)} balasan</span>` : ""))(D.replies.filter(r => r.story_id === x.id).length)}${a ? `<span>${ic("tag")}${esc(a.name)}</span>` : ""}</div><button class="ico merah" data-del="${+x.id}" aria-label="Buang story">${ic("trash")}</button></li>`; }).join("")}</ul>`
+        ? `<ul class="slist">${L.map(x => { const a = byId(x.app_id); return `<li><img src="${esc(IW.img(x.thumb || x.img))}" alt=""><div><b>${esc(x.caption || (a ? a.name : "Tanpa ayat"))}</b><span>${ic("clock")}${left(x)}</span><span>${ic("eye")}<i data-n="${+x.id}">0</i> orang tengok</span><span>${ic("heart")}<i data-h="${+x.id}">0</i> suka</span>${(n => (n ? `<span>${ic("chat")}${num(n)} balasan</span>` : ""))(D.replies.filter(r => r.story_id === x.id).length)}${a ? `<span>${ic("tag")}${esc(a.name)}</span>` : ""}</div><button class="ico merah" data-del="${+x.id}" aria-label="Buang story">${ic("trash")}</button></li>`; }).join("")}</ul>`
         : `<div class="panel empty">${ic("ring")}<p>Tiada story sekarang. Muat naik gambar promosi atau video baru anda.</p></div>`}`;
+    if (L.length) IW.storyLikes().then(c => main.querySelectorAll("[data-h]").forEach(i => (i.textContent = num(c[i.dataset.h] || 0)))).catch(() => {});
     if (L.length) IW.storyCounts().then(c => main.querySelectorAll("[data-n]").forEach(i => (i.textContent = num(c[i.dataset.n] || 0)))).catch(() => {});
     $("#add").onclick = () => $("#sfile").click();
     $("#sfile").onchange = async e => {
