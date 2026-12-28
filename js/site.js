@@ -452,11 +452,19 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
       if (!read.has(x.id)) { read.add(x.id); IW.ls.set("tengok", [...read].slice(-60)); paint(); if (!pv && !(IW.remote && IW.loggedIn())) Promise.resolve(IW.storySeen(x.id, IW.visitor())).catch(() => {}); }
       if (live[at + 1]) fetchPic(live[at + 1]);
     }
+    /* Bunyi "pop" pendek, dijana pelayar. Jika bunyi tidak disokong, like tetap berjalan. */
+    let snd; const pop = async () => {
+      try {
+        snd = snd || new (window.AudioContext || window.webkitAudioContext)(); if (snd.state !== "running") await snd.resume();
+        const t = snd.currentTime + .01, o = snd.createOscillator(), g = snd.createGain(); o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(980, t + .09);
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + .13); o.connect(g).connect(snd.destination); o.start(t); o.stop(t + .15);
+      } catch (e) {}
+    };
     /* Suka: hati membesar, gelang mengembang dan hati kecil naik ke atas */
     function suka(b) {
       const x = live[at], on = !liked.has(x.id); on ? liked.add(x.id) : liked.delete(x.id); IW.ls.set("suka", [...liked].slice(-60)); b.setAttribute("aria-pressed", on); b.querySelectorAll("i").forEach(i => i.remove());
       if (on) {
-        try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+        pop(); try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
         if (!calm) { const W = ["#FF4D6A", "#FF8FA3", "#FFC93C", "#FF4D6A", "#fff", "#FF8FA3", "#FF4D6A"]; b.insertAdjacentHTML("beforeend", `<i class="ring"></i>` + W.map((c, i) => `<i class="h" style="--c:${c};--x:${Math.round((i - 3) * 17 - 22 + Math.random() * 10)}px;--y:${-Math.round(100 + Math.random() * 130)}px;--r:${Math.round(Math.random() * 60 - 30)}deg;--s:${(.45 + Math.random() * .45).toFixed(2)};--d:${i * 45}ms"><svg viewBox="0 0 24 24">${HATI}</svg></i>`).join("")); setTimeout(() => b.querySelectorAll("i").forEach(i => i.remove()), 1500); }
       }
       if (!typing) { pause(); left = Math.max(left, 1800); play(); }
