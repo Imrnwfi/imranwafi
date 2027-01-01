@@ -464,7 +464,7 @@
     paint(); E.name.addEventListener("input", paint);
     if (E.app) E.app.onchange = () => { const x = E.app.value; if (x[0] === "*") { const a = D.apps.find(y => y.id === x.slice(1)); icon = a.icon || ""; color = a.color; for (const n of ["name", "code", "link", "link_ios"]) E[n].value = a[n] || ""; } paint(); };
     f.querySelector("[data-pic]").onclick = () => file.click();
-    f.querySelector("[data-grab]").onclick = async e => { const b = e.currentTarget, was = icon; b.disabled = true; b.innerHTML = ic("clock") + "Mengambil…"; err.textContent = ""; try { const r = await logoFrom(E.link.value, E.link_ios.value); if (!d.isConnected || icon !== was) return; icon = r.icon; auto = true; color = (await hues(icon))[0] || color; paint(); } catch (x) { err.textContent = x.message; } finally { b.disabled = false; b.innerHTML = ic("save") + "Dari link"; } };
+    f.querySelector("[data-grab]").onclick = async e => { const b = e.currentTarget, was = icon; b.disabled = true; b.innerHTML = ic("clock") + "Mengambil…"; err.textContent = ""; try { const r = await logoFrom(i.icon_link || "", E.link.value, E.link_ios.value); if (!d.isConnected || icon !== was) return; icon = r.icon; auto = true; color = (await hues(icon))[0] || color; paint(); } catch (x) { err.textContent = x.message; } finally { b.disabled = false; b.innerHTML = ic("save") + "Dari link"; } };
     file.onchange = async () => { if (!file.files[0]) return; try { icon = await logoOf(file.files[0]); auto = false; color = (await hues(icon))[0] || color; err.textContent = ""; paint(); } catch (x) { err.textContent = "Gambar ini tidak dapat dibaca. Cuba fail PNG atau JPG."; } file.value = ""; };
     d.onclick = e => { if (e.target.closest("[data-close]")) d.close(); }; d.onclose = () => d.remove();
     f.onsubmit = e => {
@@ -473,7 +473,7 @@
         if (!t("name")) { err.textContent = "Isi nama app."; return E.name.focus(); }
         for (const q of ["link", "link_ios"]) { if (t(q) && !/^[a-z][a-z0-9+.-]*:/i.test(t(q))) E[q].value = "https://" + t(q); if (t(q) && !IW.url(t(q))) { err.textContent = "Link tidak sah. Salin link penuh yang bermula dengan https://"; return E[q].focus(); } }
         if (!t("link") && !t("link_ios")) { err.textContent = "Isi link app."; return E.link.focus(); }
-        Object.assign(n, { name: t("name"), code: t("code"), link: t("link"), link_ios: t("link_ios"), icon, icon_auto: auto, color });
+        Object.assign(n, { name: t("name"), code: t("code"), link: t("link"), link_ios: t("link_ios"), icon, icon_auto: auto, icon_link: i.icon_link || "", color });
         if (!n.id) { const b = "k-" + (t("name").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36) || "app"), all = new Set([...D.collections, k].flatMap(x => x.items).map(x => x.id)); let q = b, c = 2; while (all.has(q)) q = b + "-" + c++; n.id = q; }
       }
       Object.assign(n, { tag: t("tag"), stat: t("stat"), note: t("note"), until: t("until"), pick: E.pick.checked });
