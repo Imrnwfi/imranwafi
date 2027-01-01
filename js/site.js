@@ -446,7 +446,7 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
       dlg.querySelector("[data-close]").focus({ preventScroll: true });
       const u = await fetchPic(x); if (me !== turn || !dlg.open) return; const box = dlg.querySelector(".spic");
       if (!u) { box.innerHTML = `<p>Story ini tidak dapat dibuka.</p>`; left = 2500; return play(); }
-      box.innerHTML = `<img class="bg" src="${u}" alt=""><img src="${u}" alt="${esc(x.caption || "Story ImranWafi")}">`;
+      box.innerHTML = `<img class="bg" src="${u}" alt=""><img src="${u}" alt="${esc(x.teks || x.caption || "Story ImranWafi")}">`;
       dlg.querySelector("[data-kongsi]").hidden = false;
       const bar = dlg.querySelectorAll(".bars i")[at]; bar.className = "o"; left = HOLD; if (document.hidden) { left = HOLD; dlg.classList.add("hold"); } else play();
       if (!read.has(x.id)) { read.add(x.id); IW.ls.set("tengok", [...read].slice(-60)); paint(); if (!pv && !(IW.remote && IW.loggedIn())) Promise.resolve(IW.storySeen(x.id, IW.visitor())).catch(() => {}); }

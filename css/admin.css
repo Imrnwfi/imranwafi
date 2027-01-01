@@ -205,3 +205,8 @@ summary{display:flex;align-items:center;justify-content:space-between;gap:10px;m
 /* Logo dari link dan kategori */
 .logos{gap:8px;margin-top:9px}.lmsg{font-size:15px;color:var(--soft);font-weight:400}.lmsg:not(:empty){margin-top:8px}.lmsg.err{color:var(--red);font-weight:600}#katb{margin-top:8px}#kd .lg2{flex-wrap:wrap}
 .two>.lab.kat{margin-top:0!important}.logos{flex-wrap:nowrap}.logos .btn{padding:0 12px;white-space:nowrap}@media(max-width:350px){.logos .btn{padding:0 10px;font-size:15px}.logos .btn svg{display:none}}
+/* Story teks */
+.sadd{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.sadd .btn{justify-content:center}.sprev canvas{position:absolute;inset:0;width:100%;height:100%}.ltl{margin-top:15px}
+.lts{display:flex;gap:10px;overflow-x:auto;margin:5px -16px 0;padding:6px 16px;scrollbar-width:none}.lts::-webkit-scrollbar{display:none}.lts button{flex:none;width:72px;text-align:center}.lts button>:is(img,span){display:grid;place-items:center;width:72px;height:122px;object-fit:cover;border-radius:13px;background:var(--c,var(--wash));box-shadow:0 0 0 1px #06234a1f}.lts [aria-pressed=true]>:is(img,span){box-shadow:0 0 0 2px #fff,0 0 0 5px var(--blue)}.lts .logo{width:44px;height:44px;border-radius:12px;box-shadow:0 0 0 2px #fff}.lts small{margin-top:7px;font-size:13px;line-height:1.15;overflow-wrap:anywhere}.lts [aria-pressed=true] small{color:var(--ink);font-weight:600}
+.gy{margin-top:7px;background:var(--wash)}.lauto{margin-top:8px!important}.ikl{margin-top:8px!important}
+.sprev.tk{height:min(42vh,330px)}

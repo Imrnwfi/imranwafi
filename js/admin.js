@@ -360,6 +360,7 @@
     let err; for (const u of l) try { const r = await IW.appLogo(u); return { from: r.from, icon: await logoOf(r.image) }; } catch (x) { err = err || (x instanceof TypeError ? new Error("Tiada sambungan. Semak internet anda.") : x); }
     throw err;
   }
+  const logoNote = a => { const k = (D.icons || {})[a.id], at = k && new Date(k.checked_at).toLocaleString("ms-MY", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); return !k ? "Disemak dari kedai app setiap pagi" : k.state === "ok" ? "Disemak " + at : k.note + ", " + at; };
   /* Kategori: pilih dari senarai, atau taip yang baru. Ejaan yang sama tetapi berlainan huruf besar dikira satu. */
   const KAT = ["Bank", "Crypto", "E-wallet", "Insurans", "Jana duit", "Makan & beli", "Pelaburan", "Simpanan", "Travel"], low = x => x.trim().replace(/\s+/g, " ").toLowerCase();
   const kats = () => { const m = new Map(); for (const x of [...D.apps.filter(a => a.category).map(a => [a.category.trim(), a.published ? 2 : 1]), ...KAT.map(k => [k, 0])]) { const g = m.get(low(x[0])) || new Map(); g.set(x[0], (g.get(x[0]) || 0) + x[1]); m.set(low(x[0]), g); } return [...m.values()].map(g => [...g].sort((a, b) => b[1] - a[1])[0][0]).sort((a, b) => a.localeCompare(b, "ms")); };
@@ -445,7 +446,7 @@
   }
   /* Satu app dalam koleksi: pilih dari laman, atau isi sendiri untuk app luar */
   function itemForm(k, it, done) {
-    const i = it ? { ...it } : { id: "", app: "", tag: k.items[0] ? "" : "" }, used = new Set(k.items.filter(x => x !== it).map(x => x.app)), v = n => esc(i[n] || ""); let icon = i.icon || "", color = i.color || "#5B7083";
+    const i = it ? { ...it } : { id: "", app: "", tag: k.items[0] ? "" : "" }, used = new Set(k.items.filter(x => x !== it).map(x => x.app)), v = n => esc(i[n] || ""); let icon = i.icon || "", color = i.color || "#5B7083", auto = i.icon_auto !== false;
     const on = D.apps.filter(a => a.published && !used.has(a.id)), off = D.apps.filter(a => !a.published), d = document.createElement("dialog"); d.id = "kd";
     d.innerHTML = `<form novalidate><div class="title"><h2>${it ? esc(look(it).name) : "Tambah app"}</h2><button type="button" class="ico kelabu" data-close aria-label="Tutup">${ic("x")}</button></div>
       ${it ? "" : `<label>App<span class="pick wide"><select name="app"><option value="">App luar, isi sendiri</option><optgroup label="Dalam laman">${on.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</optgroup>${off.length ? `<optgroup label="Disembunyikan, maklumat disalin">${off.map(a => `<option value="*${esc(a.id)}">${esc(a.name)}</option>`).join("")}</optgroup>` : ""}</select>${ic("chev")}</span></label>`}
@@ -463,8 +464,8 @@
     paint(); E.name.addEventListener("input", paint);
     if (E.app) E.app.onchange = () => { const x = E.app.value; if (x[0] === "*") { const a = D.apps.find(y => y.id === x.slice(1)); icon = a.icon || ""; color = a.color; for (const n of ["name", "code", "link", "link_ios"]) E[n].value = a[n] || ""; } paint(); };
     f.querySelector("[data-pic]").onclick = () => file.click();
-    f.querySelector("[data-grab]").onclick = async e => { const b = e.currentTarget, was = icon; b.disabled = true; b.innerHTML = ic("clock") + "Mengambil…"; err.textContent = ""; try { const r = await logoFrom(E.link.value, E.link_ios.value); if (!d.isConnected || icon !== was) return; icon = r.icon; color = (await hues(icon))[0] || color; paint(); } catch (x) { err.textContent = x.message; } finally { b.disabled = false; b.innerHTML = ic("save") + "Dari link"; } };
-    file.onchange = async () => { if (!file.files[0]) return; try { icon = await logoOf(file.files[0]); color = (await hues(icon))[0] || color; err.textContent = ""; paint(); } catch (x) { err.textContent = "Gambar ini tidak dapat dibaca. Cuba fail PNG atau JPG."; } file.value = ""; };
+    f.querySelector("[data-grab]").onclick = async e => { const b = e.currentTarget, was = icon; b.disabled = true; b.innerHTML = ic("clock") + "Mengambil…"; err.textContent = ""; try { const r = await logoFrom(E.link.value, E.link_ios.value); if (!d.isConnected || icon !== was) return; icon = r.icon; auto = true; color = (await hues(icon))[0] || color; paint(); } catch (x) { err.textContent = x.message; } finally { b.disabled = false; b.innerHTML = ic("save") + "Dari link"; } };
+    file.onchange = async () => { if (!file.files[0]) return; try { icon = await logoOf(file.files[0]); auto = false; color = (await hues(icon))[0] || color; err.textContent = ""; paint(); } catch (x) { err.textContent = "Gambar ini tidak dapat dibaca. Cuba fail PNG atau JPG."; } file.value = ""; };
     d.onclick = e => { if (e.target.closest("[data-close]")) d.close(); }; d.onclose = () => d.remove();
     f.onsubmit = e => {
       e.preventDefault(); const t = n => E[n].value.trim(), linked = it ? it.app : E.app.value[0] === "*" ? "" : E.app.value, n = { id: i.id };
@@ -472,7 +473,7 @@
         if (!t("name")) { err.textContent = "Isi nama app."; return E.name.focus(); }
         for (const q of ["link", "link_ios"]) { if (t(q) && !/^[a-z][a-z0-9+.-]*:/i.test(t(q))) E[q].value = "https://" + t(q); if (t(q) && !IW.url(t(q))) { err.textContent = "Link tidak sah. Salin link penuh yang bermula dengan https://"; return E[q].focus(); } }
         if (!t("link") && !t("link_ios")) { err.textContent = "Isi link app."; return E.link.focus(); }
-        Object.assign(n, { name: t("name"), code: t("code"), link: t("link"), link_ios: t("link_ios"), icon, color });
+        Object.assign(n, { name: t("name"), code: t("code"), link: t("link"), link_ios: t("link_ios"), icon, icon_auto: auto, color });
         if (!n.id) { const b = "k-" + (t("name").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36) || "app"), all = new Set([...D.collections, k].flatMap(x => x.items).map(x => x.id)); let q = b, c = 2; while (all.has(q)) q = b + "-" + c++; n.id = q; }
       }
       Object.assign(n, { tag: t("tag"), stat: t("stat"), note: t("note"), until: t("until"), pick: E.pick.checked });
@@ -500,7 +501,7 @@
       ${fold("link", "Link lain", app ? bare(IW.home) + "/" + IW.slug(app) : "Link pendek dan App Store", `<label>Link pendek<small>Untuk disebut dalam video atau diletak dalam caption</small><span class="addr"><i>${esc(bare(IW.home))}/</i><input name="slug" value="${app ? esc(IW.slug(app)) : ""}" maxlength="40" placeholder="nama-app" autocapitalize="off" autocorrect="off" spellcheck="false">${app ? `<button type="button" class="key biru" id="cs" aria-label="Salin link pendek">${ic("copy")}</button>` : ""}</span></label>
         <label>Link App Store<small>Untuk pengguna iPhone. Isi hanya jika link di atas membuka Google Play.</small>${pre(ic("phone"), `<input name="link_ios" type="url" inputmode="url" value="${v("link_ios")}" placeholder="https://apps.apple.com/my/app/">`)}</label>
         <label>Teks butang link<small>Untuk app tanpa kod. App yang ada kod guna butang “Salin & buka app”.</small><input name="cta" value="${v("cta")}" maxlength="18"></label>`)}
-      ${fold("img", "Rupa tiket", "Logo, warna dan label", `<div class="lab">Logo<small>Ambil dari link App Store atau Google Play, atau dari galeri telefon</small><div class="row logos"><button type="button" class="btn ungu" id="grab">${ic("save")}Dari link</button><button type="button" class="btn ungu" id="pick">${ic("img")}Dari galeri</button><button type="button" class="ico merah" id="nopic" aria-label="Buang logo">${ic("trash")}</button><input type="file" id="file" accept="image/*" hidden></div><p class="lmsg" role="status"></p></div>
+      ${fold("img", "Rupa tiket", "Logo, warna dan label", `<div class="lab">Logo<small>Ambil dari link App Store atau Google Play, atau dari galeri telefon</small><div class="row logos"><button type="button" class="btn ungu" id="grab">${ic("save")}Dari link</button><button type="button" class="btn ungu" id="pick">${ic("img")}Dari galeri</button><button type="button" class="ico merah" id="nopic" aria-label="Buang logo">${ic("trash")}</button><input type="file" id="file" accept="image/*" hidden></div><p class="lmsg" role="status"></p><label class="sw lauto">${ic("clock")}<span>Ikut logo terkini<small>${esc(logoNote(a))}</small></span><input type="checkbox" role="switch" name="icon_auto"${a.icon_auto === false ? "" : " checked"}></label><label class="ikl" hidden>Link kedai app<small>Link app ini bukan App Store atau Google Play. Tampal link kedai di sini supaya logo boleh diambil.</small><input name="icon_link" type="url" inputmode="url" value="${v("icon_link")}" placeholder="https://play.google.com/store/apps/"></label></div>
         <div class="two" style="margin-top:15px"><div>${warna("Warna tiket", IW.hex(a.color))}<div id="shade" hidden><span>Cadangan ikut logo</span><div></div></div></div>
         <label>Label<small>Contohnya Baru atau Terhad</small><input name="badge" value="${v("badge")}" maxlength="16"></label></div>`, !app)}
       ${fold("list", "Syarat dan cara", `${(a.terms || []).length} syarat, ${(a.steps || []).length} langkah`, `<label>Syarat<small>Satu syarat setiap baris</small><textarea name="terms">${esc((a.terms || []).join("\n"))}</textarea></label>
@@ -523,13 +524,13 @@
       box.lastElementChild.innerHTML = list.map(c => `<button type="button" data-c="${c}" style="--c:${c}" aria-label="Guna warna ${c}">${ic("check")}</button>`).join("");
       if (list.length && !picked) f.color.value = list[0]; pic();
     };
-    $("#shade").onclick = e => { const b = e.target.closest("[data-c]"); if (!b) return; f.color.value = b.dataset.c; picked = true; sub.dirty = true; pic(); }; $("#pick").onclick = () => $("#file").click(); $("#nopic").onclick = () => { icon = ""; sub.dirty = true; shades(""); };
+    $("#shade").onclick = e => { const b = e.target.closest("[data-c]"); if (!b) return; f.color.value = b.dataset.c; picked = true; sub.dirty = true; pic(); }; $("#pick").onclick = () => $("#file").click(); $("#nopic").onclick = () => { icon = ""; f.elements.icon_auto.checked = false; f.querySelector(".ikl").hidden = true; sub.dirty = true; shades(""); };
     f.querySelector(".wbtn").onclick = () => pickColor(f, { sug: [...$("#shade").querySelectorAll("[data-c]")].map(b => b.dataset.c), sugName: "Ikut logo", look: c => { const a = { name: f.elements.name.value, color: c, icon }; return `<div class="tick" style="${vars(a)}">${IW.logo(a)}<span class="w"><b>${esc(a.name || "Nama app")}</b><span>${esc(f.reward.value || f.category.value || "Ganjaran")}</span></span><i>${ic("chev")}</i></div>`; } });
     if (icon) shades(IW.img(icon));
     $("#file").onchange = async e => {
       const file = e.target.files[0]; if (!file) return;
       try {
-        icon = await logoOf(file);
+        icon = await logoOf(file); const au = f.elements.icon_auto, ms = f.querySelector(".lmsg"); ms.className = "lmsg"; ms.textContent = au.checked ? "“Ikut logo terkini” dimatikan supaya gambar ini kekal." : ""; au.checked = false; f.querySelector(".ikl").hidden = true;
         sub.dirty = true; await shades(icon); err.textContent = "";
       } catch (x) { err.textContent = "Gambar ini tidak dapat dibaca. Cuba fail PNG atau JPG."; }
       e.target.value = "";
@@ -538,11 +539,11 @@
     katOn(f); const grab = $("#grab"), msg = f.querySelector(".lmsg"), E = f.elements; let turn = 0;
     const take = async auto => {
       const n = ++turn, was = icon; grab.disabled = true; grab.innerHTML = ic("clock") + "Mengambil…"; msg.className = "lmsg"; msg.textContent = "";
-      try { const r = await logoFrom(E.link.value, E.link_ios.value); if (n !== turn || !f.isConnected || icon !== was) return; icon = r.icon; sub.dirty = true; await shades(icon); msg.textContent = "Logo diambil dari " + r.from + "."; toast("Logo diambil dari " + r.from); }
+      try { const r = await logoFrom(E.icon_link.value, E.link.value, E.link_ios.value); if (n !== turn || !f.isConnected || icon !== was) return; icon = r.icon; E.icon_auto.checked = true; sub.dirty = true; await shades(icon); msg.textContent = "Logo diambil dari " + r.from + "."; toast("Logo diambil dari " + r.from); }
       catch (x) { if (n === turn && f.isConnected) { msg.className = "lmsg err"; msg.textContent = x.message; if (!auto) toast(x.message, true); } }
       finally { if (n === turn && f.isConnected) { grab.disabled = false; grab.innerHTML = ic("save") + "Dari link"; } }
     };
-    grab.onclick = () => take(false); for (const k of ["link", "link_ios"]) { let last = E[k].value.trim(); const go = () => { const u = E[k].value.trim(); if (u === last) return; last = u; if (!icon && IW.store(u)) take(true); }; E[k].addEventListener("change", go); E[k].addEventListener("paste", () => setTimeout(go)); }
+    grab.onclick = () => take(false); const need = () => { f.querySelector(".ikl").hidden = !E.icon_auto.checked || (!E.icon_link.value && (!E.link.value.trim() || !!IW.store(E.link.value.trim()) || !!IW.store(E.link_ios.value.trim()))); }; need(); f.addEventListener("input", need); for (const k of ["link", "link_ios", "icon_link"]) { let last = E[k].value.trim(); const go = () => { const u = E[k].value.trim(); if (u === last) return; last = u; if (!icon && IW.store(u)) take(true); }; E[k].addEventListener("change", go); E[k].addEventListener("paste", () => setTimeout(go)); }
     if ($("#cs")) $("#cs").onclick = () => copyTo(IW.short({ slug: f.elements.slug.value.trim() || app.id }));
     if ($("#okay")) $("#okay").onclick = async e => { const o = app.link_ok; app.link_ok = app.link; a.link_ok = app.link; try { await IW.saveApp(app); main.querySelector(".info:has(#okay)").remove(); toast("Amaran link dibuang"); } catch (x) { app.link_ok = o; toast(x.message, true); } };
     $("#peek").onclick = preview; $("#back").onclick = back; $("#cancel").onclick = () => { sub.dirty = false; back(); };
@@ -554,13 +555,13 @@
       const n = { ...a, id: a.id || "baru", name: f.elements.name.value.trim() || "Nama app", icon, published: true };
       for (const k of ["reward", "code", "category", "link", "link_ios", "cta", "color", "youtube", "tiktok", "playlist", "expires", "badge"]) n[k] = f.elements[k].value.trim();
       for (const k of ["terms", "steps"]) n[k] = f.elements[k].value.split("\n").map(x => x.trim()).filter(Boolean);
-      n.featured = f.featured.checked; if (IW.listId(n.playlist) !== IW.listId(a.playlist)) delete n.vids; return n;
+      n.icon_auto = f.elements.icon_auto.checked; n.icon_link = f.elements.icon_link.value.trim(); n.featured = f.featured.checked; if (IW.listId(n.playlist) !== IW.listId(a.playlist)) delete n.vids; return n;
     };
     f.onsubmit = async e => {
       e.preventDefault(); const g = k => f.elements[k].value.trim(), lines = k => g(k).split("\n").map(x => x.trim()).filter(Boolean);
       const bad = (k, m) => { err.textContent = m; const w = f.elements[k].closest("details"); if (w) w.open = true; f.elements[k].focus(); toast(m, true); };
       if (!g("name")) return bad("name", "Isi nama app.");
-      for (const [k, n] of [["link", "Link app"], ["link_ios", "Link App Store"], ["youtube", "Link YouTube"], ["tiktok", "Link TikTok"]]) {
+      for (const [k, n] of [["link", "Link app"], ["link_ios", "Link App Store"], ["icon_link", "Link kedai app"], ["youtube", "Link YouTube"], ["tiktok", "Link TikTok"]]) {
         if (g(k) && !/^[a-z][a-z0-9+.-]*:/i.test(g(k))) f.elements[k].value = "https://" + g(k);
         if (g(k) && !IW.url(g(k))) return bad(k, n + " tidak sah. Salin link penuh yang bermula dengan https://");
       }
@@ -569,7 +570,7 @@
       const sl = g("slug").toLowerCase().replace(/^.*\//, "").replace(/\s+/g, "-");
       if (sl && (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(sl) || TAKEN.includes(sl) || IW.CODE.test(sl))) return bad("slug", "Link pendek ini tidak boleh digunakan. Guna huruf kecil, nombor dan tanda - sahaja.");
       const same = sl && D.apps.find(x => x !== app && (IW.slug(x) === sl || x.id === sl)); if (same) return bad("slug", "Link pendek ini sudah digunakan oleh " + same.name + "."); if (D.collections.some(k => k.slug === (sl || (app ? app.id : slug(g("name")))))) return bad("slug", "Alamat ini sudah digunakan oleh satu koleksi.");
-      const n = { ...a, id: a.id || slug(g("name")), sort: app ? a.sort : Math.max(-1, ...D.apps.map(x => x.sort ?? 0)) + 1, icon, terms: lines("terms"), steps: lines("steps"), published: f.published.checked, featured: f.featured.checked };
+      const n = { ...a, id: a.id || slug(g("name")), sort: app ? a.sort : Math.max(-1, ...D.apps.map(x => x.sort ?? 0)) + 1, icon, terms: lines("terms"), steps: lines("steps"), published: f.published.checked, featured: f.featured.checked, icon_auto: f.elements.icon_auto.checked, icon_link: g("icon_link") };
       for (const k of ["name", "reward", "code", "category", "link", "link_ios", "cta", "color", "youtube", "tiktok", "playlist", "expires", "badge"]) n[k] = g(k);
       if (sl && sl !== n.id) n.slug = sl; else delete n.slug;
       const b = f.querySelector(".save .btn"); b.disabled = true; err.textContent = "";
@@ -638,13 +639,13 @@
     if (sbox === "balas") return balas();
     const now = Date.now(), L = D.stories.filter(x => Date.parse(x.expires_at) > now).sort((a, b) => b.id - a.id);
     const left = x => { const m = Math.max(1, Math.round((Date.parse(x.expires_at) - now) / 6e4)); return m < 60 ? `Tinggal ${m} minit` : `Tinggal ${Math.floor(m / 60)} jam`; };
-    main.innerHTML = shead(`<button class="btn" id="add"${L.length >= 10 ? " disabled" : ""}>${ic("plus")}Tambah story</button>`) + `<input type="file" id="sfile" accept="image/*" hidden>
+    main.innerHTML = shead() + `<div class="sadd"><button class="btn" id="add"${L.length >= 10 ? " disabled" : ""}>${ic("img")}Story gambar</button><button class="btn" id="addt"${L.length >= 10 ? " disabled" : ""}>${ic("type")}Story teks</button></div><input type="file" id="sfile" accept="image/*" hidden>
       <p class="soft small" style="margin-top:8px">Keluar pada gambar profil di laman, dan hilang sendiri selepas 24 jam.</p>${L.length
-        ? `<ul class="slist">${L.map(x => { const a = byId(x.app_id); return `<li><img src="${esc(IW.img(x.thumb || x.img))}" alt=""><div><b>${esc(x.caption || (a ? a.name : "Tanpa ayat"))}</b><span>${ic("clock")}${left(x)}</span><span>${ic("eye")}<i data-n="${+x.id}">0</i> orang tengok</span><span>${ic("heart")}<i data-h="${+x.id}">0</i> suka</span>${(n => (n ? `<span>${ic("chat")}${num(n)} balasan</span>` : ""))(D.replies.filter(r => r.story_id === x.id).length)}${a ? `<span>${ic("tag")}${esc(a.name)}</span>` : ""}</div><button class="ico merah" data-del="${+x.id}" aria-label="Buang story">${ic("trash")}</button></li>`; }).join("")}</ul>`
-        : `<div class="panel empty">${ic("ring")}<p>Tiada story sekarang. Muat naik gambar promosi atau video baru anda.</p></div>`}`;
+        ? `<ul class="slist">${L.map(x => { const a = byId(x.app_id); return `<li><img src="${esc(IW.img(x.thumb || x.img))}" alt=""><div><b>${esc(x.caption || x.teks || (a ? a.name : "Tanpa ayat"))}</b><span>${ic("clock")}${left(x)}</span><span>${ic("eye")}<i data-n="${+x.id}">0</i> orang tengok</span><span>${ic("heart")}<i data-h="${+x.id}">0</i> suka</span>${(n => (n ? `<span>${ic("chat")}${num(n)} balasan</span>` : ""))(D.replies.filter(r => r.story_id === x.id).length)}${a ? `<span>${ic("tag")}${esc(a.name)}</span>` : ""}</div><button class="ico merah" data-del="${+x.id}" aria-label="Buang story">${ic("trash")}</button></li>`; }).join("")}</ul>`
+        : `<div class="panel empty">${ic("ring")}<p>Tiada story sekarang. Kongsi gambar promosi, atau tulis teks atas latar yang sedia ada.</p></div>`}`;
     if (L.length) IW.storyLikes().then(c => main.querySelectorAll("[data-h]").forEach(i => (i.textContent = num(c[i.dataset.h] || 0)))).catch(() => {});
     if (L.length) IW.storyCounts().then(c => main.querySelectorAll("[data-n]").forEach(i => (i.textContent = num(c[i.dataset.n] || 0)))).catch(() => {});
-    $("#add").onclick = () => $("#sfile").click();
+    $("#add").onclick = () => $("#sfile").click(); $("#addt").onclick = textForm;
     $("#sfile").onchange = async e => {
       const file = e.target.files[0]; if (!file) return; const b = $("#add"); b.disabled = true; b.innerHTML = "Menyediakan…";
       try { storyForm(await shrink(file)); } catch (x) { toast("Gambar ini tidak dapat dibaca. Cuba JPG atau PNG.", true); story(); }
@@ -656,16 +657,74 @@
   }
   // Kecilkan gambar dalam telefon sebelum dihantar, supaya laju dan jimat data penonton
   async function shrink(file) {
-    const u = URL.createObjectURL(file), im = new Image(); im.src = u; try { await im.decode(); } catch (e) { URL.revokeObjectURL(u); throw e; }
+    const u = URL.createObjectURL(file), im = new Image(); im.src = u; try { await im.decode(); return pack(im, im.naturalWidth, im.naturalHeight, 1600); } finally { URL.revokeObjectURL(u); }
+  }
+  function pack(im, W, H, big) {
     const draw = (max, q, cap) => {
       for (let m = max; ; m *= .85) {
-        const k = Math.min(1, m / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+        const k = Math.min(1, m / Math.max(W, H)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(W * k)); c.height = Math.max(1, Math.round(H * k));
         const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, c.width, c.height);
         for (let j = q; j >= .5; j -= .08) { let d = c.toDataURL("image/webp", j); if (!d.startsWith("data:image/webp")) d = c.toDataURL("image/jpeg", j); if (d.length <= cap) return d; }
         if (m < 200) throw new Error("besar");
       }
     };
-    const out = { img: draw(1600, .82, 420000), thumb: draw(200, .7, 26000) }; URL.revokeObjectURL(u); return out;
+    return { img: draw(big, .82, 420000), thumb: draw(200, .7, 26000) };
+  }
+  /* Story teks: teks besar di atas latar. Ikut jenis app yang dipilih, atau pilih sendiri. Hasilnya satu gambar biasa, jadi paparan, balas dan kongsi tidak berubah. */
+  const LATAR = { laman: "Tiket", ewallet: "E-wallet", bank: "Bank", tabung: "Tabung", emas: "Emas", pelaburan: "Pelaburan", crypto: "Crypto", travel: "Travel", insurans: "Insurans", makan: "Makan & beli", ganjaran: "Hadiah", minyak: "Minyak" };
+  const tema = a => (/emas|gold|dinar/i.test(a.name) ? "emas" : /setel|petronas|petron|minyak/i.test(a.name) ? "minyak" : { bank: "bank", simpanan: "tabung", "e-wallet": "ewallet", pelaburan: "pelaburan", crypto: "crypto", travel: "travel", insurans: "insurans", "makan & beli": "makan", "jana duit": "ganjaran" }[low(a.category || "")] || "ganjaran");
+  const pics = new Map(), pic1 = src => { if (!pics.has(src)) pics.set(src, new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { pics.delete(src); no(new Error("Latar tidak dapat dimuatkan. Semak internet anda.")); }; i.src = src; })); return pics.get(src); };
+  async function drawText(c, { text, app, bg, gaya }) {
+    const W = 1080, H = 1920, logo = app && IW.img(app.icon) ? await pic1(IW.img(app.icon)).catch(() => null) : null, im = bg === "app" ? null : await pic1(`img/latar/${bg}.webp`);
+    try { await document.fonts.load("800 90px Gabarito"); } catch (e) {}
+    return () => {
+      const x = c.getContext("2d");
+      const box = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+      const tile = (q, cx, cy, s, rot, al) => { x.save(); x.translate(cx, cy); x.rotate(rot * Math.PI / 180); x.globalAlpha = al; if (al === 1) { x.shadowColor = "#0007"; x.shadowBlur = s * .14; x.shadowOffsetY = s * .07; } x.fillStyle = "#fff"; box(-s / 2, -s / 2, s, s, s * .24); x.fill(); x.shadowColor = "#0000"; x.clip(); x.drawImage(q, -s / 2, -s / 2, s, s); x.restore(); };
+      if (im) x.drawImage(im, 0, 0, W, H); else {
+        // Latar ikut app: warna app digelapkan secukupnya supaya teks putih sentiasa jelas
+        let [h, s, v] = hsv(IW.hex(app.color)), a = IW.hex(app.color); while (v > .12 && (IW.ink(a) !== "#FFFFFF" || v > .62)) { v -= .04; a = unhsv([h, s, v]); }
+        const g = x.createLinearGradient(0, 0, W * .6, H); g.addColorStop(0, a); g.addColorStop(1, unhsv([h, Math.min(1, s * 1.1), v * .42])); x.fillStyle = g; x.fillRect(0, 0, W, H);
+        const r = x.createRadialGradient(W / 2, 1400, 0, W / 2, 1400, 760); r.addColorStop(0, "#ffffff44"); r.addColorStop(1, "#ffffff00"); x.fillStyle = r; x.fillRect(0, 0, W, H);
+        if (logo) { for (const [cx, cy, z, t] of [[110, 1190, 150, -18], [960, 1130, 190, 14], [70, 1610, 210, 12], [1000, 1640, 170, -12]]) tile(logo, cx, cy, z, t, .32); tile(logo, W / 2, 1400, 430, -8, 1); }
+      }
+      // Logo kecil di atas teks, kecuali latar yang memang menunjukkan logo besar
+      let top = 290; if (logo && bg !== "app") { tile(logo, 165, 330, 150, 0, 1); top = 470; }
+      const words = text.trim(), kotak = gaya === "kotak", mw = W - 180 - (kotak ? 60 : 0), bot = 1040, font = z => (x.font = `800 ${z}px Gabarito, sans-serif`), lh = z => z * (kotak ? 1.34 : 1.1);
+      const wrap = z => {
+        font(z); const out = []; let cut = false;
+        for (const p of words.split("\n")) { let l = ""; for (let w of p.split(/\s+/).filter(Boolean)) { while (x.measureText(w).width > mw) { cut = true; let n = w.length; while (n > 1 && x.measureText(w.slice(0, n)).width > mw) n--; if (l) out.push(l); l = ""; out.push(w.slice(0, n)); w = w.slice(n); } const t = l ? l + " " + w : w; if (l && x.measureText(t).width > mw) { out.push(l); l = w; } else l = t; } if (l) out.push(l); }
+        return { out, cut };
+      };
+      // Saiz paling besar yang muat, tanpa memotong perkataan
+      let z = 136, r = wrap(z); while (z > 40 && (r.out.length * lh(z) > bot - top || (r.cut && z > 64))) { z -= 4; r = wrap(z); }
+      font(z); x.textAlign = "left"; x.textBaseline = "alphabetic";
+      r.out.forEach((t, i) => { const y = top + i * lh(z) + z * .86; if (kotak) { x.fillStyle = "#fff"; box(90, y - z * .95, x.measureText(t).width + 60, z * 1.3, z * .2); x.fill(); } x.save(); if (!kotak) { x.shadowColor = "#0006"; x.shadowBlur = 18; x.shadowOffsetY = 4; } x.fillStyle = kotak ? "#06234A" : gaya === "kuning" ? "#FFDD55" : "#fff"; x.fillText(t, kotak ? 120 : 90, y); x.restore(); });
+    };
+  }
+  function textForm() {
+    enter("story"); let app = null, bg = "laman", gaya = "putih", own = false, turn = 0; const live = D.apps.filter(a => a.published);
+    main.innerHTML = demo + `<form id="f" novalidate><div class="title"><button type="button" class="key biru" id="back" aria-label="Kembali ke story">${ic("back")}</button><h1>Story teks</h1></div>
+      <div class="sprev tk"><canvas width="1080" height="1920" role="img" aria-label="Contoh story"></canvas></div>
+      <section class="panel"><label>Teks<textarea name="teks" maxlength="200" rows="3" placeholder="Contohnya kod baru dah ada, rebut sekarang"></textarea></label>
+      <label>App berkaitan<small>Logo app keluar sekali. Penonton boleh terus salin kodnya.</small><span class="pick wide"><select name="app"><option value="">Tiada app</option>${live.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select>${ic("chev")}</span></label>
+      <div class="lab ltl">Latar<div class="lts" role="group" aria-label="Latar"></div></div>
+      <div class="lab ltl">Gaya teks<div class="seg three3 gy" role="group" aria-label="Gaya teks">${[["putih", "Putih"], ["kuning", "Kuning"], ["kotak", "Kotak"]].map(([k, n]) => `<button type="button" data-g="${k}">${n}</button>`).join("")}</div></div></section>
+      <p class="err" role="alert" style="margin-top:12px"></p><div class="save"><button class="btn hijau">${ic("check")}Kongsi story</button><button type="button" class="btn kelabu" id="cancel">Batal</button></div></form>`;
+    scrollTo(0, 0); const f = $("#f"), T = f.elements.teks, c = f.querySelector("canvas"), err = f.querySelector(".err"), strip = f.querySelector(".lts");
+    const paint = async () => { const n = ++turn; try { const go = await drawText(c, { text: T.value || "Teks anda di sini", app, bg, gaya }); if (n === turn) { go(); err.textContent = ""; } } catch (x) { if (n === turn) err.textContent = x.message; } };
+    const tiles = () => { const t = app ? tema(app) : "laman", ks = [t, ...(app ? ["app"] : []), ...Object.keys(LATAR).filter(k => k !== t)]; strip.innerHTML = ks.map(k => `<button type="button" data-l="${k}"${k === "app" ? ` style="${vars(app)}"` : ""}>${k === "app" ? `<span>${IW.logo(app)}</span>` : `<img src="img/latar/${k}-k.webp" alt="" loading="lazy">`}<small>${k === "app" ? "Logo " + esc(app.name) : LATAR[k]}</small></button>`).join(""); };
+    const mark = () => { strip.querySelectorAll("[data-l]").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === bg)); f.querySelectorAll("[data-g]").forEach(b => b.setAttribute("aria-pressed", b.dataset.g === gaya)); };
+    tiles(); mark(); paint();
+    T.oninput = () => { sub.dirty = !!T.value.trim(); paint(); };
+    f.elements.app.onchange = e => { app = live.find(a => a.id === e.target.value) || null; if (!own || (bg === "app" && !app)) { bg = app ? tema(app) : "laman"; own = false; } tiles(); mark(); strip.scrollLeft = 0; paint(); };
+    f.onclick = e => { const l = e.target.closest("[data-l]"), g = e.target.closest("[data-g]"); if (l) { bg = l.dataset.l; own = true; } else if (g) gaya = g.dataset.g; else return; mark(); paint(); };
+    $("#back").onclick = back; $("#cancel").onclick = () => { sub.dirty = false; back(); };
+    f.onsubmit = async e => {
+      e.preventDefault(); const text = T.value.trim(); if (!text) { err.textContent = "Tulis teks dahulu."; return T.focus(); }
+      const b = f.querySelector(".save .btn"), h = b.innerHTML; b.disabled = true; b.textContent = "Menghantar…";
+      try { const k = document.createElement("canvas"); k.width = 1080; k.height = 1920; (await drawText(k, { text, app, bg, gaya }))(); D.stories.push(await IW.addStory({ app_id: app ? app.id : null, caption: "", teks: text, ...pack(k, 1080, 1920, 1920) })); sub.dirty = false; go("story"); toast("Story dikongsi untuk 24 jam"); } catch (x) { err.textContent = x.message; b.disabled = false; b.innerHTML = h; }
+    };
   }
   function storyForm(pic) {
     enter("story"); sub.dirty = true;
