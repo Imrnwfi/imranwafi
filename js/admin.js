@@ -366,6 +366,10 @@
   const kats = () => { const m = new Map(); for (const x of [...D.apps.filter(a => a.category).map(a => [a.category.trim(), a.published ? 2 : 1]), ...KAT.map(k => [k, 0])]) { const g = m.get(low(x[0])) || new Map(); g.set(x[0], (g.get(x[0]) || 0) + x[1]); m.set(low(x[0]), g); } return [...m.values()].map(g => [...g].sort((a, b) => b[1] - a[1])[0][0]).sort((a, b) => a.localeCompare(b, "ms")); };
   const katBox = c => { const l = kats(), on = l.find(x => low(x) === low(c || "")); return `<div class="lab kat">Kategori<small>Pilih, atau tambah yang baru</small><input type="hidden" name="category" value="${esc(c || "")}"><span class="pick wide"><select id="kat" aria-label="Kategori"><option value="">Pilih kategori</option>${l.map(x => `<option${x === on ? " selected" : ""}>${esc(x)}</option>`).join("")}<option value="*">+ Kategori baru</option></select>${ic("chev")}</span><input id="katb" maxlength="24" placeholder="Nama kategori baru" aria-label="Nama kategori baru" hidden></div>`; };
   const katOn = f => { const s = f.querySelector("#kat"), n = f.querySelector("#katb"), h = f.elements.category; s.oninput = () => { const b = s.value === "*"; n.hidden = !b; h.value = b ? "" : s.value; if (b) { n.value = ""; n.focus(); } }; n.oninput = () => { h.value = kats().find(x => low(x) === low(n.value)) || n.value.trim(); }; };
+  // Medan tarikh dengan butang kosongkan, kerana pemilih tarikh sesetengah telefon tiada butang itu
+  const tarikh = (n, v) => `<span class="dx"><input name="${n}" type="date" value="${v}"><button type="button" class="btn putih"${v ? "" : " hidden"}>${ic("x")}Kosongkan</button></span>`;
+  for (const t of ["input", "change"]) document.addEventListener(t, e => { const d = e.target.closest && e.target.closest(".dx"); if (d) d.querySelector("button").hidden = !d.firstElementChild.value; });
+  document.addEventListener("click", e => { const b = e.target.closest(".dx button"); if (!b) return; e.preventDefault(); const i = b.previousElementSibling; i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus({ preventScroll: true }); });
   // Logo dikecilkan kepada 160px segi empat sama
   async function logoOf(file) {
     const u = typeof file === "string" ? file : URL.createObjectURL(file), im = new Image(); im.src = u; await im.decode();
@@ -455,7 +459,7 @@
         <label>Link app<input name="link" type="url" inputmode="url" value="${v("link")}" placeholder="https://"></label><label>Link App Store<small>Untuk pengguna iPhone</small><input name="link_ios" type="url" inputmode="url" value="${v("link_ios")}" placeholder="https://apps.apple.com/my/app/"></label></div>
       <label>Nama fungsi dalam app<small>Contohnya Savings Pot</small><input name="tag" value="${v("tag")}" maxlength="28"></label>
       <label>Angka di hujung tiket<small>Contohnya 3.00% setahun atau hingga 20 pot</small><input name="stat" value="${v("stat")}" maxlength="24"></label>
-      <label>Tarikh tamat kadar<small>Kosongkan jika tiada tarikh. Lepas tarikh ini, angka disorok dari laman.</small><input name="until" type="date" value="${v("until")}"></label>
+      <label>Tarikh tamat kadar<small>Kosongkan jika tiada tarikh. Lepas tarikh ini, angka disorok dari laman.</small>${tarikh("until", v("until"))}</label>
       <label>Penerangan<small>Satu ayat tentang fungsi itu</small><textarea name="note" maxlength="140">${v("note")}</textarea></label>
       <label class="sw" style="margin-top:8px!important">${ic("star")}<span>Label “Pilihan Imran”</span><input type="checkbox" role="switch" name="pick"${i.pick ? " checked" : ""}></label>
       <p class="err" role="alert"></p><div class="row"><button class="btn hijau">${ic("check")}${it ? "Siap" : "Tambah"}</button><button type="button" class="btn kelabu" data-close>Batal</button></div></form>`;
@@ -494,7 +498,7 @@
       <section class="panel"><h2>${ic("tag")}Maklumat app</h2>
         <label>Nama app<input name="name" value="${v("name")}" maxlength="60" required></label>
         <label>Ganjaran<small>Keluar di bawah nama app, contohnya RM10 percuma</small><input name="reward" value="${v("reward")}" maxlength="90"></label>
-        <label>Tarikh tamat promosi<small>Kosongkan jika tiada tarikh</small><input name="expires" type="date" value="${v("expires")}"></label>
+        <label>Tarikh tamat promosi<small>Kosongkan jika tiada tarikh</small>${tarikh("expires", v("expires"))}</label>
         <div class="two"><label>Kod referral<small>Kosongkan jika tiada kod</small>${pre(ic("copy"), `<input name="code" value="${v("code")}" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false">`)}</label>
         ${katBox(a.category)}</div>
         <label>Link app${pre(ic("link"), `<input name="link" type="url" inputmode="url" value="${v("link")}" placeholder="https://">`)}</label>${app && broken(app) ? `<div class="info" style="margin:12px 0 0">${ic("warn")}<span><b>${esc(broken(app).note)}.</b> Cuba buka link ini di telefon anda. Jika ia berfungsi, sahkan supaya amaran hilang.<br><span class="row" style="margin-top:10px"><a class="btn" href="${esc(IW.url(app.link))}" target="_blank" rel="noopener">${ic("open")}Buka link</a><button type="button" class="btn hijau" id="okay">${ic("check")}Link ini okay</button></span></span></div>` : ""}</section>
