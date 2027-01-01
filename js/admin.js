@@ -299,6 +299,41 @@
     ul.addEventListener("touchmove", e => { if (d) e.preventDefault(); }, { passive: false });
     ul.addEventListener("contextmenu", e => e.preventDefault()); ul.addEventListener("dragstart", e => e.preventDefault());
   }
+  /* Pemilih warna sendiri, ganti tetingkap warna telefon: palet siap, atau laras dengan jari. 10 lajur warna x 7 baris, dari cerah ke gelap. */
+  const PALET = "FED2CDFFD4BCFCF0B2D9E5B1BFEBC4A9EEE4B8E6FECEDFFDE0D8FFFDCFE3FFA098FFA571FEDC52B5CA4E73D8851ADAC960CBFF9BBEFDC3B0FDFE99CAFF645FF4750DF8C21896AB0503BE4D0CB6A806ACE7689CFDA884FEFF4FB2EE0B2AC75E08D9A00F798A00069A3E0B94880C8BBB3075FE904FFEE00794B1061C93440694690058650007712C026D6406668A024DD66C2DC9A7016D6E000C5B2700583D01353D0101451704413C003E56032E84411B7B680042FFFFFFE8EEF1CED8DEACB9C28695A06474804857632E3B4618222C000000".match(/.{6}/g).map(x => "#" + x.toLowerCase()), NAMA = ["Merah", "Oren", "Kuning", "Hijau limau", "Hijau", "Teal", "Biru langit", "Biru", "Ungu", "Merah jambu"], TONA = ["sangat cerah", "cerah", "terang", "pekat", "gelap", "sangat gelap"];
+  const hsv = x => { const [r, g, b] = [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16) / 255), hi = Math.max(r, g, b), d = hi - Math.min(r, g, b); return [!d ? 0 : 60 * (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4), hi ? d / hi : 0, hi]; };
+  const unhsv = ([h, s, v]) => "#" + [5, 3, 1].map(n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, "0"); }).join("");
+  const warna = (label, c) => `<div class="lab">${label}<input type="hidden" name="color" value="${c}"><button type="button" class="wbtn" aria-haspopup="dialog"><i style="background:${c}"></i><span>${c.toUpperCase()}</span>${ic("chev")}</button></div>`;
+  // look(c) pulangkan kad contoh, sug ialah senarai warna cadangan
+  function pickColor(f, { look, sug = [], sugName }) {
+    const inp = f.elements.color, btn = f.querySelector(".wbtn"), d = document.createElement("dialog"); d.id = "kd"; d.className = "wp"; d.setAttribute("aria-label", "Pilih warna");
+    let c = inp.value.toLowerCase(), [h, s, v] = hsv(c); sug = [...new Set(sug.map(x => x.toLowerCase()))];
+    const cell = (x, n) => `<button type="button" data-c="${x}" style="--c:${x};--ci:${IW.ink(x)}" aria-label="${n}">${ic("check")}</button>`;
+    d.innerHTML = `<form novalidate><div class="title"><h2>Pilih warna</h2><button type="button" class="ico kelabu" data-close aria-label="Tutup">${ic("x")}</button></div><div class="wlook" aria-hidden="true"></div>
+      <div class="wtab" role="group" aria-label="Cara pilih"><button type="button" data-w="0">Palet</button><button type="button" data-w="1">Laras sendiri</button></div>
+      <div class="wpane">${sug.length ? `<p>${sugName}</p><div class="wsug">${sug.map(x => cell(x, "Guna warna " + x)).join("")}</div>` : ""}<div class="wgrid">${PALET.map((x, i) => cell(x, i < 60 ? NAMA[i % 10] + " " + TONA[i / 10 | 0] : i === 60 ? "Putih" : i === 69 ? "Hitam" : "Kelabu " + (i - 60))).join("")}</div></div>
+      <div class="wpane"><div class="wsv" tabindex="0" role="slider" aria-label="Kepekatan dan kecerahan. Guna anak panah."><i></i></div><input type="range" class="whue" min="0" max="359" aria-label="Warna"></div>
+      <label class="whex">Kod warna<span><i></i><input value="" maxlength="7" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" aria-label="Kod warna, contohnya #EB0029"></span></label>
+      <div class="row"><button class="btn hijau">${ic("check")}Guna warna ini</button><button type="button" class="btn kelabu" data-close>Batal</button></div></form>`;
+    document.body.append(d); const q = x => d.querySelector(x), sv = q(".wsv"), hue = q(".whue"), hex = q(".whex input");
+    const paint = from => {
+      q(".wlook").innerHTML = look(c); q(".whex i").style.background = c; if (from !== "hex") { hex.value = c.toUpperCase(); hex.removeAttribute("aria-invalid"); }
+      sv.style.setProperty("--h", `hsl(${h} 100% 50%)`); sv.firstChild.style.cssText = `left:${s * 100}%;top:${(1 - v) * 100}%;background:${c}`; sv.setAttribute("aria-valuenow", Math.round(v * 100)); sv.setAttribute("aria-valuetext", `Pekat ${Math.round(s * 100)}, cerah ${Math.round(v * 100)}`); if (from !== "hue") hue.value = Math.round(h) % 360;
+      d.querySelectorAll("[data-c]").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === c));
+    };
+    const set = (x, from) => { c = x; const n = hsv(x); if (n[1] && n[2]) h = n[0]; [, s, v] = n; paint(from); }, mix = from => { c = unhsv([h, s, v]); paint(from); };
+    const tab = n => { d.querySelectorAll("[data-w]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.w === n)); d.querySelectorAll(".wpane").forEach((p, i) => p.classList.toggle("off", i !== n)); };
+    const drag2 = e => { const r = sv.getBoundingClientRect(), k = x => Math.max(0, Math.min(1, x)); s = k((e.clientX - r.left) / r.width); v = 1 - k((e.clientY - r.top) / r.height); mix(); };
+    sv.onpointerdown = e => { sv.setPointerCapture(e.pointerId); sv.focus({ preventScroll: true }); drag2(e); e.preventDefault(); }; sv.onpointermove = e => { if (sv.hasPointerCapture(e.pointerId)) drag2(e); };
+    sv.onkeydown = e => { const m = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, .02], ArrowDown: [0, -.02] }[e.key]; if (!m) return; e.preventDefault(); s = Math.max(0, Math.min(1, s + m[0])); v = Math.max(0, Math.min(1, v + m[1])); mix(); };
+    hue.oninput = () => { h = +hue.value; if (s < .05) s = .8; if (v < .1) v = .8; mix("hue"); };
+    hex.oninput = () => { const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(hex.value.trim()); hex.setAttribute("aria-invalid", !m); if (m) set("#" + (m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1]).toLowerCase(), "hex"); };
+    d.onclick = e => { const b = e.target.closest("button"); if (e.target === d || (b && "close" in b.dataset)) return d.close(); if (b && b.dataset.w) tab(+b.dataset.w); else if (b && b.dataset.c) set(b.dataset.c); };
+    d.onclose = () => { d.remove(); btn.focus({ preventScroll: true }); };
+    d.querySelector("form").onsubmit = e => { e.preventDefault(); e.stopPropagation(); if (hex.getAttribute("aria-invalid") === "true") return hex.focus(); inp.value = c; inp.dispatchEvent(new Event("input", { bubbles: true })); d.close(); };
+    tab(PALET.includes(c) || sug.includes(c) ? 0 : sug.length ? 0 : 1); paint(); d.showModal(); d.scrollTop = 0;
+  }
+  const swatch = f => { const c = f.elements.color.value, b = f.querySelector(".wbtn"); b.querySelector("i").style.background = c; b.querySelector("span").textContent = c.toUpperCase(); };
   /* Tiga warna paling kuat dalam logo: kumpul piksel mengikut warna, warna terang dan pekat diberi berat lebih */
   async function hues(src) {
     try {
@@ -346,7 +381,7 @@
         <label>Alamat halaman<span class="addr"><i>${esc(bare(IW.home))}/</i><input name="slug" value="${v("slug")}" maxlength="40" placeholder="tabung" autocapitalize="off" autocorrect="off" spellcheck="false">${kol ? `<button type="button" class="key biru" id="cs" aria-label="Salin alamat halaman">${ic("copy")}</button>` : ""}</span></label>
         <label>Ayat pembuka<small>Satu ayat di bawah tajuk</small><input name="intro" value="${v("intro")}" maxlength="120"></label>
         <label>Nota di bawah senarai<small>Contohnya tarikh anda semak fungsi app</small><input name="foot" value="${v("foot")}" maxlength="140"></label></section>
-      ${fold("eye", "Warna dan paparan", k.published ? "Ditunjuk di laman" : "Disembunyikan", `<label>Warna kad<input name="color" type="color" value="${IW.hex(k.color || TEMA[0])}"></label><div id="shade"><div>${TEMA.map(c => `<button type="button" data-c="${c}" style="--c:${c}" aria-label="Guna warna ${c}">${ic("check")}</button>`).join("")}</div></div>
+      ${fold("eye", "Warna dan paparan", k.published ? "Ditunjuk di laman" : "Disembunyikan", `${warna("Warna kad", IW.hex(k.color || TEMA[0]))}<div id="shade"><div>${TEMA.map(c => `<button type="button" data-c="${c}" style="--c:${c}" aria-label="Guna warna ${c}">${ic("check")}</button>`).join("")}</div></div>
         <label class="sw" style="margin-top:8px!important">${ic("eye")}<span>Tunjuk di laman</span><input type="checkbox" role="switch" name="published"${k.published ? " checked" : ""}></label>`)}
       <div class="row kh"><h2>${ic("grid")}<span></span></h2><button type="button" class="btn" id="add">${ic("plus")}Tambah app</button></div><p class="hint">${ic("hand")}<span>Tekan lama app untuk seret.</span></p><ul class="list ilist"></ul>
       <div class="row vh"><h2>${ic("play")}<span></span></h2><button type="button" class="btn" id="addv">${ic("plus")}Pilih video</button></div><ul class="list kvl"></ul>
@@ -365,8 +400,9 @@
     k.videos = k.videos || []; const vrow = () => { main.querySelector(".vh h2 span").textContent = k.videos.length ? k.videos.length + " video" : "Video berkaitan"; main.querySelector(".kvl").innerHTML = k.videos.map((x, n) => `<li><span class="t"><b>${esc(x.t)}</b><span>${esc(x.d || "")}</span></span><span class="act"><button type="button" class="ico merah" data-v="${n}" aria-label="Keluarkan ${esc(x.t)}">${ic("trash")}</button></span></li>`).join(""); };
     vrow(); main.querySelector(".kvl").onclick = e => { const b = e.target.closest("[data-v]"); if (b) { k.videos.splice(+b.dataset.v, 1); sub.dirty = true; vrow(); } };
     $("#addv").onclick = () => videoForm(k, vrow);
-    const hue = () => main.querySelectorAll("#shade [data-c]").forEach(b => b.setAttribute("aria-pressed", b.dataset.c.toLowerCase() === f.elements.color.value.toLowerCase())); hue();
+    const hue = () => { main.querySelectorAll("#shade [data-c]").forEach(b => b.setAttribute("aria-pressed", b.dataset.c.toLowerCase() === f.elements.color.value.toLowerCase())); swatch(f); }; hue();
     $("#shade").onclick = e => { const b = e.target.closest("[data-c]"); if (b) { f.elements.color.value = b.dataset.c.toLowerCase(); sub.dirty = true; hue(); } }; f.elements.color.addEventListener("input", hue);
+    f.querySelector(".wbtn").onclick = () => pickColor(f, { sug: TEMA, sugName: "Warna koleksi", look: c => `<div class="wkol" style="--c:${c};--ci:${IW.ink(c)}"><b>${esc(g("title") || "Tajuk koleksi")}</b><span>${k.items.length} app${ic("chev")}</span></div>` });
     f.oninput = e => { if (!sub) return; sub.dirty = true; if (e.target.name === "slug") own = true; if (e.target.name === "title" && !own) f.elements.slug.value = e.target.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(app|yang|ada|fungsi|untuk|dan)\b/g, " ").trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40); };
     const take = () => { for (const n of ["title", "slug", "intro", "foot", "color"]) k[n] = g(n); k.published = f.elements.published.checked; return k; };
     draft = () => ({ kol: JSON.parse(JSON.stringify({ ...take(), title: g("title") || "Tajuk koleksi" })) });
@@ -452,7 +488,7 @@
         <label>Link App Store<small>Untuk pengguna iPhone. Isi hanya jika link di atas membuka Google Play.</small>${pre(ic("phone"), `<input name="link_ios" type="url" inputmode="url" value="${v("link_ios")}" placeholder="https://apps.apple.com/my/app/">`)}</label>
         <label>Teks butang link<small>Untuk app tanpa kod. App yang ada kod guna butang “Salin & buka app”.</small><input name="cta" value="${v("cta")}" maxlength="18"></label>`)}
       ${fold("img", "Rupa tiket", "Logo, warna dan label", `<div class="lab">Logo<small>PNG atau JPG segi empat sama</small><div class="row" style="margin-top:9px"><button type="button" class="btn ungu" id="pick">${ic("img")}Pilih gambar</button><button type="button" class="ico merah" id="nopic" aria-label="Buang logo">${ic("trash")}</button><input type="file" id="file" accept="image/*" hidden></div></div>
-        <div class="two" style="margin-top:15px"><div><label>Warna tiket<input name="color" type="color" value="${IW.hex(a.color)}"></label><div id="shade" hidden><span>Cadangan ikut logo</span><div></div></div></div>
+        <div class="two" style="margin-top:15px"><div>${warna("Warna tiket", IW.hex(a.color))}<div id="shade" hidden><span>Cadangan ikut logo</span><div></div></div></div>
         <label>Label<small>Contohnya Baru atau Terhad</small><input name="badge" value="${v("badge")}" maxlength="16"></label></div>`, !app)}
       ${fold("list", "Syarat dan cara", `${(a.terms || []).length} syarat, ${(a.steps || []).length} langkah`, `<label>Syarat<small>Satu syarat setiap baris</small><textarea name="terms">${esc((a.terms || []).join("\n"))}</textarea></label>
         <label>Cara dapatkan ganjaran<small>Satu langkah setiap baris</small><textarea name="steps">${esc((a.steps || []).join("\n"))}</textarea></label>`)}
@@ -466,7 +502,7 @@
       <p class="err" role="alert" style="margin-top:12px"></p>
       <div class="save"><button class="btn hijau">${ic("check")}Simpan app</button><button type="button" class="key teal" id="peek" aria-label="Preview app ini" title="Preview">${ic("eye")}</button><button type="button" class="btn kelabu" id="cancel">Batal</button></div></form>`;
     scrollTo(0, 0);
-    const f = $("#f"), err = f.querySelector(".err"), pic = () => { const c = { color: f.color.value, name: f.elements.name.value, icon }; $("#tick").innerHTML = `<div class="tick" style="${vars(c)}">${IW.logo(c)}<span class="w"><b>${esc(c.name || "Nama app")}</b><span>${esc(f.reward.value || f.category.value || "Ganjaran")}</span></span><i>${ic("chev")}</i></div>`; $("#nopic").hidden = !icon; $("#shade").querySelectorAll("[data-c]").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === f.color.value)); };
+    const f = $("#f"), err = f.querySelector(".err"), pic = () => { const c = { color: f.color.value, name: f.elements.name.value, icon }; $("#tick").innerHTML = `<div class="tick" style="${vars(c)}">${IW.logo(c)}<span class="w"><b>${esc(c.name || "Nama app")}</b><span>${esc(f.reward.value || f.category.value || "Ganjaran")}</span></span><i>${ic("chev")}</i></div>`; $("#nopic").hidden = !icon; $("#shade").querySelectorAll("[data-c]").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === f.color.value)); swatch(f); };
     pic(); f.oninput = pic; f.addEventListener("input", e => { if (sub) sub.dirty = true; if (e.target.name === "color") picked = true; });
     // Cadangan warna tiket daripada logo. App baru terus guna cadangan pertama, kecuali warna sudah dipilih sendiri.
     let picked = !!app; const shades = async src => {
@@ -475,6 +511,7 @@
       if (list.length && !picked) f.color.value = list[0]; pic();
     };
     $("#shade").onclick = e => { const b = e.target.closest("[data-c]"); if (!b) return; f.color.value = b.dataset.c; picked = true; sub.dirty = true; pic(); }; $("#pick").onclick = () => $("#file").click(); $("#nopic").onclick = () => { icon = ""; sub.dirty = true; shades(""); };
+    f.querySelector(".wbtn").onclick = () => pickColor(f, { sug: [...$("#shade").querySelectorAll("[data-c]")].map(b => b.dataset.c), sugName: "Ikut logo", look: c => { const a = { name: f.elements.name.value, color: c, icon }; return `<div class="tick" style="${vars(a)}">${IW.logo(a)}<span class="w"><b>${esc(a.name || "Nama app")}</b><span>${esc(f.reward.value || f.category.value || "Ganjaran")}</span></span><i>${ic("chev")}</i></div>`; } });
     if (icon) shades(IW.img(icon));
     $("#file").onchange = async e => {
       const file = e.target.files[0]; if (!file) return;
