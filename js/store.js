@@ -84,6 +84,12 @@
       const r = await fetch(base + "/functions/v1/semak-link", { method: "POST", headers: { apikey: C.key, Authorization: "Bearer " + t } }); if (!r.ok) throw new Error("Semakan link gagal. Cuba lagi sebentar.");
       return Object.fromEntries((await api("link_checks?select=*", { auth: true })).map(x => [x.app_id, x]));
     },
+    // Logo app dari App Store atau Google Play, dibaca oleh pelayan kerana pelayar tidak dibenarkan
+    async appLogo(url) {
+      const t = await getToken(); if (!t) throw new Error("Sesi sudah tamat. Log masuk semula.");
+      const r = await fetch(base + "/functions/v1/logo-app", { method: "POST", headers: { apikey: C.key, Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ url }) }), j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.image) throw new Error(j.error || "Logo tidak dapat diambil. Cuba lagi sebentar."); return j;
+    },
     // Minta pelayan baca playlist sekarang, tanpa tunggu jadual
     async syncVideos() {
       const t = await getToken(); if (!t) return;
@@ -143,6 +149,11 @@
     async setRequest(id, status) { const l = ls.get("req") || []; l.find(r => r.id === id).status = status; ls.set("req", l); },
     async removeRequest(id) { ls.set("req", (ls.get("req") || []).filter(r => r.id !== id)); },
     async checkLinks() { return IW_SEED.links || {}; },
+    // Mod cubaan tiada pelayan: hanya app yang logonya sudah ada dalam data contoh
+    async appLogo(url) {
+      const d = db(), k = IW.store(url), a = k && [...d.apps, ...(d.collections || IW_SEED.collections || []).flatMap(x => x.items)].find(x => x.icon && [x.link, x.link_ios].some(l => IW.store(l) === k));
+      await new Promise(r => setTimeout(r, 700)); const img = a ? a.icon : (IW_SEED.logos || {})[k]; if (!img) throw new Error("Mod cubaan hanya ada logo beberapa app. Di laman sebenar, semua app boleh."); return { image: img, from: /^\d/.test(k) ? "App Store" : "Google Play" };
+    },
     async social() { return null; },
     async saveApp(a) { const d = db(), i = d.apps.findIndex(x => x.id === a.id); i < 0 ? d.apps.push(a) : (d.apps[i] = a); put(d); },
     async removeApp(id) { const d = db(); d.apps = d.apps.filter(a => a.id !== id); put(d); },
@@ -220,6 +231,8 @@
     // ID playlist daripada link YouTube
     listId: u => { const m = /[?&]list=([\w-]{10,64})/.exec(u || "") || /^((?:PL|UU|FL|OL)[\w-]{8,64})$/.exec((u || "").trim()); return m ? m[1] : ""; },
     img: s => (/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s || "") ? s : IW.url(s)),
+    // ID app dalam link kedai: nombor untuk App Store, nama pakej untuk Google Play. Kosong jika bukan link kedai.
+    store: u => { const m = /^https?:\/\/(?:apps|itunes)\.apple\.com\/.*\/id(\d+)/i.exec(u || "") || /^https?:\/\/play\.google\.com\/store\/apps\/details\?(?:.*&)?id=([\w.]+)/i.exec(u || ""); return m ? m[1] : ""; },
     hex: c => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : "#FFC93C"),
     // Warna app yang hampir sama dengan latar dicerahkan supaya tiket tidak hilang
     tint(c) {

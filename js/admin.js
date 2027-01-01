@@ -353,9 +353,21 @@
       return out.map(v => "#" + v.map(z => z.toString(16).padStart(2, "0")).join(""));
     } catch (e) { return []; }
   }
+  // Logo dari link app. Link kedai didahulukan; link lain diikut oleh pelayan sehingga sampai ke kedai.
+  async function logoFrom(...links) {
+    const l = links.map(x => x.trim()).filter(Boolean).map(x => (/^[a-z][a-z0-9+.-]*:/i.test(x) ? x : "https://" + x)).filter(x => IW.url(x)).sort((a, b) => !!IW.store(b) - !!IW.store(a));
+    if (!l.length) throw new Error("Isi link App Store atau Google Play dahulu.");
+    let err; for (const u of l) try { const r = await IW.appLogo(u); return { from: r.from, icon: await logoOf(r.image) }; } catch (x) { err = err || (x instanceof TypeError ? new Error("Tiada sambungan. Semak internet anda.") : x); }
+    throw err;
+  }
+  /* Kategori: pilih dari senarai, atau taip yang baru. Ejaan yang sama tetapi berlainan huruf besar dikira satu. */
+  const KAT = ["Bank", "Crypto", "E-wallet", "Insurans", "Jana duit", "Makan & beli", "Pelaburan", "Simpanan", "Travel"], low = x => x.trim().replace(/\s+/g, " ").toLowerCase();
+  const kats = () => { const m = new Map(); for (const x of [...D.apps.filter(a => a.category).map(a => [a.category.trim(), a.published ? 2 : 1]), ...KAT.map(k => [k, 0])]) { const g = m.get(low(x[0])) || new Map(); g.set(x[0], (g.get(x[0]) || 0) + x[1]); m.set(low(x[0]), g); } return [...m.values()].map(g => [...g].sort((a, b) => b[1] - a[1])[0][0]).sort((a, b) => a.localeCompare(b, "ms")); };
+  const katBox = c => { const l = kats(), on = l.find(x => low(x) === low(c || "")); return `<div class="lab kat">Kategori<small>Pilih, atau tambah yang baru</small><input type="hidden" name="category" value="${esc(c || "")}"><span class="pick wide"><select id="kat" aria-label="Kategori"><option value="">Pilih kategori</option>${l.map(x => `<option${x === on ? " selected" : ""}>${esc(x)}</option>`).join("")}<option value="*">+ Kategori baru</option></select>${ic("chev")}</span><input id="katb" maxlength="24" placeholder="Nama kategori baru" aria-label="Nama kategori baru" hidden></div>`; };
+  const katOn = f => { const s = f.querySelector("#kat"), n = f.querySelector("#katb"), h = f.elements.category; s.oninput = () => { const b = s.value === "*"; n.hidden = !b; h.value = b ? "" : s.value; if (b) { n.value = ""; n.focus(); } }; n.oninput = () => { h.value = kats().find(x => low(x) === low(n.value)) || n.value.trim(); }; };
   // Logo dikecilkan kepada 160px segi empat sama
   async function logoOf(file) {
-    const u = URL.createObjectURL(file), im = new Image(); im.src = u; await im.decode();
+    const u = typeof file === "string" ? file : URL.createObjectURL(file), im = new Image(); im.src = u; await im.decode();
     const c = document.createElement("canvas"); c.width = c.height = 160; const x = c.getContext("2d"), s = Math.min(im.naturalWidth, im.naturalHeight);
     x.imageSmoothingQuality = "high"; x.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 160, 160); URL.revokeObjectURL(u);
     const d = c.toDataURL("image/webp", .88); return d.startsWith("data:image/webp") ? d : c.toDataURL("image/png");
@@ -437,7 +449,7 @@
     const on = D.apps.filter(a => a.published && !used.has(a.id)), off = D.apps.filter(a => !a.published), d = document.createElement("dialog"); d.id = "kd";
     d.innerHTML = `<form novalidate><div class="title"><h2>${it ? esc(look(it).name) : "Tambah app"}</h2><button type="button" class="ico kelabu" data-close aria-label="Tutup">${ic("x")}</button></div>
       ${it ? "" : `<label>App<span class="pick wide"><select name="app"><option value="">App luar, isi sendiri</option><optgroup label="Dalam laman">${on.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</optgroup>${off.length ? `<optgroup label="Disembunyikan, maklumat disalin">${off.map(a => `<option value="*${esc(a.id)}">${esc(a.name)}</option>`).join("")}</optgroup>` : ""}</select>${ic("chev")}</span></label>`}
-      <div class="own"><div class="lg2"><span class="pvw"></span><button type="button" class="btn ungu" data-pic>${ic("img")}Pilih logo</button><input type="file" accept="image/*" hidden></div>
+      <div class="own"><div class="lg2"><span class="pvw"></span><button type="button" class="btn ungu" data-grab>${ic("save")}Dari link</button><button type="button" class="btn ungu" data-pic>${ic("img")}Pilih logo</button><input type="file" accept="image/*" hidden></div>
         <label>Nama app<input name="name" value="${v("name")}" maxlength="40"></label><label>Kod referral<small>Kosongkan jika tiada kod</small><input name="code" value="${v("code")}" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
         <label>Link app<input name="link" type="url" inputmode="url" value="${v("link")}" placeholder="https://"></label><label>Link App Store<small>Untuk pengguna iPhone</small><input name="link_ios" type="url" inputmode="url" value="${v("link_ios")}" placeholder="https://apps.apple.com/my/app/"></label></div>
       <label>Nama fungsi dalam app<small>Contohnya Savings Pot</small><input name="tag" value="${v("tag")}" maxlength="28"></label>
@@ -451,6 +463,7 @@
     paint(); E.name.addEventListener("input", paint);
     if (E.app) E.app.onchange = () => { const x = E.app.value; if (x[0] === "*") { const a = D.apps.find(y => y.id === x.slice(1)); icon = a.icon || ""; color = a.color; for (const n of ["name", "code", "link", "link_ios"]) E[n].value = a[n] || ""; } paint(); };
     f.querySelector("[data-pic]").onclick = () => file.click();
+    f.querySelector("[data-grab]").onclick = async e => { const b = e.currentTarget, was = icon; b.disabled = true; b.innerHTML = ic("clock") + "Mengambil…"; err.textContent = ""; try { const r = await logoFrom(E.link.value, E.link_ios.value); if (!d.isConnected || icon !== was) return; icon = r.icon; color = (await hues(icon))[0] || color; paint(); } catch (x) { err.textContent = x.message; } finally { b.disabled = false; b.innerHTML = ic("save") + "Dari link"; } };
     file.onchange = async () => { if (!file.files[0]) return; try { icon = await logoOf(file.files[0]); color = (await hues(icon))[0] || color; err.textContent = ""; paint(); } catch (x) { err.textContent = "Gambar ini tidak dapat dibaca. Cuba fail PNG atau JPG."; } file.value = ""; };
     d.onclick = e => { if (e.target.closest("[data-close]")) d.close(); }; d.onclose = () => d.remove();
     f.onsubmit = e => {
@@ -482,12 +495,12 @@
         <label>Ganjaran<small>Keluar di bawah nama app, contohnya RM10 percuma</small><input name="reward" value="${v("reward")}" maxlength="90"></label>
         <label>Tarikh tamat promosi<small>Kosongkan jika tiada tarikh</small><input name="expires" type="date" value="${v("expires")}"></label>
         <div class="two"><label>Kod referral<small>Kosongkan jika tiada kod</small>${pre(ic("copy"), `<input name="code" value="${v("code")}" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false">`)}</label>
-        <label>Kategori<small>Contohnya Bank, Crypto, Travel</small><input name="category" value="${v("category")}" maxlength="24" list="cl"></label></div><datalist id="cl">${[...new Set(D.apps.map(x => x.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+        ${katBox(a.category)}</div>
         <label>Link app${pre(ic("link"), `<input name="link" type="url" inputmode="url" value="${v("link")}" placeholder="https://">`)}</label>${app && broken(app) ? `<div class="info" style="margin:12px 0 0">${ic("warn")}<span><b>${esc(broken(app).note)}.</b> Cuba buka link ini di telefon anda. Jika ia berfungsi, sahkan supaya amaran hilang.<br><span class="row" style="margin-top:10px"><a class="btn" href="${esc(IW.url(app.link))}" target="_blank" rel="noopener">${ic("open")}Buka link</a><button type="button" class="btn hijau" id="okay">${ic("check")}Link ini okay</button></span></span></div>` : ""}</section>
       ${fold("link", "Link lain", app ? bare(IW.home) + "/" + IW.slug(app) : "Link pendek dan App Store", `<label>Link pendek<small>Untuk disebut dalam video atau diletak dalam caption</small><span class="addr"><i>${esc(bare(IW.home))}/</i><input name="slug" value="${app ? esc(IW.slug(app)) : ""}" maxlength="40" placeholder="nama-app" autocapitalize="off" autocorrect="off" spellcheck="false">${app ? `<button type="button" class="key biru" id="cs" aria-label="Salin link pendek">${ic("copy")}</button>` : ""}</span></label>
         <label>Link App Store<small>Untuk pengguna iPhone. Isi hanya jika link di atas membuka Google Play.</small>${pre(ic("phone"), `<input name="link_ios" type="url" inputmode="url" value="${v("link_ios")}" placeholder="https://apps.apple.com/my/app/">`)}</label>
         <label>Teks butang link<small>Untuk app tanpa kod. App yang ada kod guna butang “Salin & buka app”.</small><input name="cta" value="${v("cta")}" maxlength="18"></label>`)}
-      ${fold("img", "Rupa tiket", "Logo, warna dan label", `<div class="lab">Logo<small>PNG atau JPG segi empat sama</small><div class="row" style="margin-top:9px"><button type="button" class="btn ungu" id="pick">${ic("img")}Pilih gambar</button><button type="button" class="ico merah" id="nopic" aria-label="Buang logo">${ic("trash")}</button><input type="file" id="file" accept="image/*" hidden></div></div>
+      ${fold("img", "Rupa tiket", "Logo, warna dan label", `<div class="lab">Logo<small>Ambil dari link App Store atau Google Play, atau dari galeri telefon</small><div class="row logos"><button type="button" class="btn ungu" id="grab">${ic("save")}Dari link</button><button type="button" class="btn ungu" id="pick">${ic("img")}Dari galeri</button><button type="button" class="ico merah" id="nopic" aria-label="Buang logo">${ic("trash")}</button><input type="file" id="file" accept="image/*" hidden></div><p class="lmsg" role="status"></p></div>
         <div class="two" style="margin-top:15px"><div>${warna("Warna tiket", IW.hex(a.color))}<div id="shade" hidden><span>Cadangan ikut logo</span><div></div></div></div>
         <label>Label<small>Contohnya Baru atau Terhad</small><input name="badge" value="${v("badge")}" maxlength="16"></label></div>`, !app)}
       ${fold("list", "Syarat dan cara", `${(a.terms || []).length} syarat, ${(a.steps || []).length} langkah`, `<label>Syarat<small>Satu syarat setiap baris</small><textarea name="terms">${esc((a.terms || []).join("\n"))}</textarea></label>
@@ -521,6 +534,15 @@
       } catch (x) { err.textContent = "Gambar ini tidak dapat dibaca. Cuba fail PNG atau JPG."; }
       e.target.value = "";
     };
+    /* Logo dari link: tekan butang, atau terus diambil bila link kedai ditampal dan app belum ada logo */
+    katOn(f); const grab = $("#grab"), msg = f.querySelector(".lmsg"), E = f.elements; let turn = 0;
+    const take = async auto => {
+      const n = ++turn, was = icon; grab.disabled = true; grab.innerHTML = ic("clock") + "Mengambil…"; msg.className = "lmsg"; msg.textContent = "";
+      try { const r = await logoFrom(E.link.value, E.link_ios.value); if (n !== turn || !f.isConnected || icon !== was) return; icon = r.icon; sub.dirty = true; await shades(icon); msg.textContent = "Logo diambil dari " + r.from + "."; toast("Logo diambil dari " + r.from); }
+      catch (x) { if (n === turn && f.isConnected) { msg.className = "lmsg err"; msg.textContent = x.message; if (!auto) toast(x.message, true); } }
+      finally { if (n === turn && f.isConnected) { grab.disabled = false; grab.innerHTML = ic("save") + "Dari link"; } }
+    };
+    grab.onclick = () => take(false); for (const k of ["link", "link_ios"]) { let last = E[k].value.trim(); const go = () => { const u = E[k].value.trim(); if (u === last) return; last = u; if (!icon && IW.store(u)) take(true); }; E[k].addEventListener("change", go); E[k].addEventListener("paste", () => setTimeout(go)); }
     if ($("#cs")) $("#cs").onclick = () => copyTo(IW.short({ slug: f.elements.slug.value.trim() || app.id }));
     if ($("#okay")) $("#okay").onclick = async e => { const o = app.link_ok; app.link_ok = app.link; a.link_ok = app.link; try { await IW.saveApp(app); main.querySelector(".info:has(#okay)").remove(); toast("Amaran link dibuang"); } catch (x) { app.link_ok = o; toast(x.message, true); } };
     $("#peek").onclick = preview; $("#back").onclick = back; $("#cancel").onclick = () => { sub.dirty = false; back(); };
