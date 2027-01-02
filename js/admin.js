@@ -676,7 +676,7 @@
   }
   /* Story teks: teks besar di atas latar. Ikut jenis app yang dipilih, atau pilih sendiri. Hasilnya satu gambar biasa, jadi paparan, balas dan kongsi tidak berubah. */
   const LATAR = { laman: "Tiket", ewallet: "E-wallet", bank: "Bank", tabung: "Tabung", emas: "Emas", pelaburan: "Pelaburan", crypto: "Crypto", travel: "Travel", insurans: "Insurans", makan: "Makan & beli", ganjaran: "Hadiah", minyak: "Minyak" };
-  const tema = a => (/emas|gold|dinar/i.test(a.name) ? "emas" : /setel|petronas|petron|minyak/i.test(a.name) ? "minyak" : { bank: "bank", simpanan: "tabung", "e-wallet": "ewallet", pelaburan: "pelaburan", crypto: "crypto", travel: "travel", insurans: "insurans", "makan & beli": "makan", "jana duit": "ganjaran" }[low(a.category || "")] || "ganjaran");
+  const tema = a => (/emas|gold|dinar/i.test(a.name) ? "emas" : /setel|petronas|petron|caltex|minyak/i.test(a.name) ? "minyak" : { bank: "bank", simpanan: "tabung", "e-wallet": "ewallet", pelaburan: "pelaburan", crypto: "crypto", travel: "travel", insurans: "insurans", "makan & beli": "makan", "jana duit": "ganjaran" }[low(a.category || "")] || "ganjaran");
   const pics = new Map(), pic1 = src => { if (!pics.has(src)) pics.set(src, new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { pics.delete(src); no(new Error("Latar tidak dapat dimuatkan. Semak internet anda.")); }; i.src = src; })); return pics.get(src); };
   async function drawText(c, { text, app, bg, gaya }) {
     const W = 1080, H = 1920, logo = app && IW.img(app.icon) ? await pic1(IW.img(app.icon)).catch(() => null) : null, im = bg === "app" ? null : await pic1(`img/latar/${bg}.webp`);
