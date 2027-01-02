@@ -211,3 +211,6 @@ summary{display:flex;align-items:center;justify-content:space-between;gap:10px;m
 .gy{margin-top:7px;background:var(--wash)}.lauto{margin-top:8px!important}.ikl{margin-top:8px!important}
 .sprev.tk{height:min(42vh,330px)}
 .dx{display:flex;align-items:center;gap:8px;margin-top:6px}.dx input{flex:1;min-width:0;margin-top:0!important}.dx .btn{flex:none;padding:0 12px;font-size:15px}.dx .btn[hidden]{display:none}
+/* Kongsi story */
+.slist .sact{flex:none;flex-direction:column;gap:12px;margin:0}.slist .sact .ico{margin:0}.slist .sact svg{width:19px;height:19px}
+#ksd{border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:none;overflow:hidden}#ksd::backdrop{background:none}#ksd .ksb{width:min(100%,520px);margin-inline:auto}

@@ -645,7 +645,7 @@
     const left = x => { const m = Math.max(1, Math.round((Date.parse(x.expires_at) - now) / 6e4)); return m < 60 ? `Tinggal ${m} minit` : `Tinggal ${Math.floor(m / 60)} jam`; };
     main.innerHTML = shead() + `<div class="sadd"><button class="btn" id="add"${L.length >= 10 ? " disabled" : ""}>${ic("img")}Story gambar</button><button class="btn" id="addt"${L.length >= 10 ? " disabled" : ""}>${ic("type")}Story teks</button></div><input type="file" id="sfile" accept="image/*" hidden>
       <p class="soft small" style="margin-top:8px">Keluar pada gambar profil di laman, dan hilang sendiri selepas 24 jam.</p>${L.length
-        ? `<ul class="slist">${L.map(x => { const a = byId(x.app_id); return `<li><img src="${esc(IW.img(x.thumb || x.img))}" alt=""><div><b>${esc(x.caption || x.teks || (a ? a.name : "Tanpa ayat"))}</b><span>${ic("clock")}${left(x)}</span><span>${ic("eye")}<i data-n="${+x.id}">0</i> orang tengok</span><span>${ic("heart")}<i data-h="${+x.id}">0</i> suka</span>${(n => (n ? `<span>${ic("chat")}${num(n)} balasan</span>` : ""))(D.replies.filter(r => r.story_id === x.id).length)}${a ? `<span>${ic("tag")}${esc(a.name)}</span>` : ""}</div><button class="ico merah" data-del="${+x.id}" aria-label="Buang story">${ic("trash")}</button></li>`; }).join("")}</ul>`
+        ? `<ul class="slist">${L.map(x => { const a = byId(x.app_id); return `<li><img src="${esc(IW.img(x.thumb || x.img))}" alt=""><div><b>${esc(x.caption || x.teks || (a ? a.name : "Tanpa ayat"))}</b><span>${ic("clock")}${left(x)}</span><span>${ic("eye")}<i data-n="${+x.id}">0</i> orang tengok</span><span>${ic("heart")}<i data-h="${+x.id}">0</i> suka</span>${(n => (n ? `<span>${ic("chat")}${num(n)} balasan</span>` : ""))(D.replies.filter(r => r.story_id === x.id).length)}${a ? `<span>${ic("tag")}${esc(a.name)}</span>` : ""}</div><span class="sact"><button class="ico" data-share="${+x.id}" aria-label="Kongsi story">${ic("share")}</button><button class="ico merah" data-del="${+x.id}" aria-label="Buang story">${ic("trash")}</button></span></li>`; }).join("")}</ul>`
         : `<div class="panel empty">${ic("ring")}<p>Tiada story sekarang. Kongsi gambar promosi, atau tulis teks atas latar yang sedia ada.</p></div>`}`;
     if (L.length) IW.storyLikes().then(c => main.querySelectorAll("[data-h]").forEach(i => (i.textContent = num(c[i.dataset.h] || 0)))).catch(() => {});
     if (L.length) IW.storyCounts().then(c => main.querySelectorAll("[data-n]").forEach(i => (i.textContent = num(c[i.dataset.n] || 0)))).catch(() => {});
@@ -655,9 +655,15 @@
       try { storyForm(await shrink(file)); } catch (x) { toast("Gambar ini tidak dapat dibaca. Cuba JPG atau PNG.", true); story(); }
     };
     const list = main.querySelector(".slist"); if (list) list.onclick = async e => {
+      const q = e.target.closest("[data-share]"); if (q) return kongsi(D.stories.find(x => x.id === +q.dataset.share));
       const b = e.target.closest("[data-del]"); if (!b || !await ask("Buang story ini? Penonton tidak akan nampak lagi.", "Buang story")) return;
       try { await IW.removeStory(+b.dataset.del); D.stories = D.stories.filter(x => x.id !== +b.dataset.del); if (tab === "story") story(); toast("Story dibuang"); } catch (x) { toast(x.message, true); }
     };
+  }
+  // Helaian kongsi yang sama seperti di laman (js/kongsi.js)
+  function kongsi(x) {
+    const d = document.createElement("dialog"), logo = IW.img((D.social || {}).logo); d.id = "ksd"; d.setAttribute("aria-label", "Kongsi story"); document.body.append(d); d.onclose = () => d.remove(); d.showModal();
+    IW.story.sheet(x, { host: d, apps: D.apps, logo, pic: () => (x.img ? Promise.resolve(x.img) : IW.storyImg(x.id)).then(u => IW.img(u) || Promise.reject(new Error("gambar"))), closed: () => d.close() });
   }
   // Kecilkan gambar dalam telefon sebelum dihantar, supaya laju dan jimat data penonton
   async function shrink(file) {

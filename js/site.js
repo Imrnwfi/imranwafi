@@ -5,6 +5,8 @@
   // Klik dalam halaman koleksi disimpan dengan ID koleksi itu ("k:<id>"), supaya statistik boleh dipecahkan
   const track = pv ? () => {} : (a, id, p) => IW.track(a, id, kol && !/^(k:|story|collab)/.test(p || "") ? "k:" + kol.id : p);
   const way = IW.route(), page = document.body.dataset.app || ""; // halaman app sendiri, contohnya /luno/
+  // Link story (?story=12): story itu terus dibuka. want kekal terisi jika story sudah tamat
+  let want = +new URLSearchParams(location.search).get("story") || 0; const linked = want;
   const { apps, settings: s, social = {}, works = {}, hot = [], questions = [], stories = [], collections = [], failed } = await IW.loadPublic();
   const dk = draft && draft.kol; if (dk) draft = null;
   // Koleksi: senarai app mengikut fungsi, setiap satu ada halaman sendiri (/tabung/). Item merujuk app dalam laman, atau membawa maklumat sendiri.
@@ -470,40 +472,14 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
       if (!typing) { pause(); left = Math.max(left, 1800); play(); }
       if (!pv) IW.likeStory(x.id, on, IW.visitor()).catch(() => { on ? liked.delete(x.id) : liked.add(x.id); IW.ls.set("suka", [...liked]); if (b.isConnected) b.setAttribute("aria-pressed", !on); });
     }
-    /* Kongsi story: gambar 1080x1920 dengan ayat, logo dan link laman di dalamnya, kerana banyak app membuang teks yang dikongsi bersama gambar */
-    const linkS = x => { const a = apps.find(y => y.id === x.app_id); return a ? IW.short(a) : IW.home + "/"; }, cards = new Map();
-    const pict = (src, cors) => new Promise((ok, no) => { const i = new Image(); if (cors) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = src; });
-    async function draw(x) {
-      const W = 1080, H = 1920, F = 210, u = await fetchPic(x), im = await pict(u), face = async () => { try { if (logo) return await pict(logo, !logo.startsWith("data:")); } catch (e) {} return pict("img/app-192.png"); }, me = await face();
-      try { await Promise.all([document.fonts.load("700 48px Gabarito"), document.fonts.load("500 40px Gabarito")]); } catch (e) {}
-      const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), s = document.createElement("canvas"); s.width = 27; s.height = 48;
-      const fill = (ctx, i, w, h) => { const k = Math.max(w / i.width, h / i.height); ctx.drawImage(i, (w - i.width * k) / 2, (h - i.height * k) / 2, i.width * k, i.height * k); };
-      fill(s.getContext("2d"), im, 27, 48); g.imageSmoothingQuality = "high"; g.drawImage(s, 0, 0, W, H); g.fillStyle = "#0009"; g.fillRect(0, 0, W, H);
-      // Ayat story, paling banyak 3 baris
-      g.font = "600 48px Gabarito, sans-serif"; const lines = []; let l = ""; for (const w of (x.caption || "").split(/\s+/).filter(Boolean)) { const t = l ? l + " " + w : w; if (g.measureText(t).width > W - 120 && l) { lines.push(l); l = w; } else l = t; } if (l) lines.push(l);
-      const T = lines.slice(0, 3), ch = T.length ? T.length * 60 + 44 : 0, ah = H - F - ch - 60, k = Math.min((W - 80) / im.width, ah / im.height), iw = im.width * k, ih = im.height * k, ix = (W - iw) / 2, iy = 40 + (ah - ih) / 2;
-      const round = (a, b, w, h, q) => { g.beginPath(); g.moveTo(a + q, b); g.arcTo(a + w, b, a + w, b + h, q); g.arcTo(a + w, b + h, a, b + h, q); g.arcTo(a, b + h, a, b, q); g.arcTo(a, b, a + w, b, q); g.closePath(); };
-      g.save(); round(ix, iy, iw, ih, 36); g.clip(); g.drawImage(im, ix, iy, iw, ih); g.restore();
-      g.fillStyle = "#fff"; g.textAlign = "center"; T.forEach((t, i) => g.fillText(t, W / 2, H - F - ch + 58 + i * 60));
-      // Sumber
-      g.fillStyle = "#06234A"; g.fillRect(0, H - F, W, F); g.fillStyle = "#5BE4EA"; g.fillRect(0, H - F, W, 8); const m = H - F / 2 + 4;
-      g.save(); g.beginPath(); g.arc(122, m, 62, 0, 7); g.fillStyle = "#fff"; g.fill(); g.beginPath(); g.arc(122, m, 57, 0, 7); g.clip(); g.drawImage(me, 65, m - 57, 114, 114); g.restore();
-      const url = linkS(x).replace(/^https?:\/\//, "").replace(/\/$/, ""); g.textAlign = "left"; g.fillStyle = "#C9DCEB"; g.font = "500 38px Gabarito, sans-serif"; g.fillText("Kod dan link di", 214, m - 22);
-      let z = 60; do g.font = `800 ${z}px Gabarito, sans-serif`; while (g.measureText(url).width > W - 270 && (z -= 2) > 30); g.fillStyle = "#fff"; g.fillText(url, 214, m + 42);
-      const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", .9)); if (!b) throw new Error("gambar"); return new File([b], "story-imranwafi.jpg", { type: "image/jpeg" });
+    /* Kongsi story: pilih link atau gambar. Helaian itu dalam js/kongsi.js, sama seperti di Admin. */
+    let share = null; const opt = x => ({ apps, logo, pic: () => fetchPic(x) });
+    dlg.addEventListener("pointerdown", e => { if (e.target.closest("[data-kongsi]")) IW.story.card(live[at], opt(live[at])).catch(() => {}); });
+    function kongsi() {
+      const x = live[at], me = turn; pause(); typing = true; dlg.classList.add("hold");
+      share = IW.story.sheet(x, { ...opt(x), host: dlg.querySelector(".sf"), done: () => track("share", x.app_id || null, "story"), closed: () => { share = null; if (me === turn && dlg.open) { typing = false; left = Math.max(left, 1800); play(); } } });
     }
-    const card = x => { if (!cards.has(x.id)) cards.set(x.id, draw(x).catch(e => { cards.delete(x.id); throw e; })); return cards.get(x.id); };
-    dlg.addEventListener("pointerdown", e => { if (e.target.closest("[data-kongsi]")) card(live[at]).catch(() => {}); });
-    async function kongsi(b) {
-      const x = live[at], me = turn, u = linkS(x), n = dlg.querySelector(".rsay"), say = m => { if (me === turn && n) { n.textContent = m; n.classList.add("ok"); } }; pause(); typing = true; dlg.classList.add("hold"); b.disabled = true;
-      try {
-        const f = await card(x), d = { files: [f], text: (x.caption ? x.caption + "\n" : "") + "Kod dan link: " + u }; let done = false;
-        if (navigator.canShare && navigator.canShare({ files: [f] })) try { await navigator.share(d); done = true; } catch (e) { if (e.name === "AbortError") done = null; }
-        if (done === false) { const a = document.createElement("a"), o = URL.createObjectURL(f); a.href = o; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(o), 2e4); const c = await copy(u); say(c ? "Gambar disimpan dan link disalin." : "Gambar disimpan. Link: " + u.replace("https://", "")); }
-        if (done !== null) track("share", x.app_id || null, "story");
-      } catch (e) { say("Story ini tidak dapat dikongsi. Cuba lagi."); }
-      b.disabled = false; if (me === turn) { typing = false; left = Math.max(left, 2500); play(); }
-    }
+    dlg.addEventListener("cancel", e => { if (share) { e.preventDefault(); share.close(); } });
     /* Balas story: story berhenti semasa menaip, dan kotak naik di atas papan kekunci telefon */
     const lift = () => { const v = window.visualViewport, f = dlg.querySelector(".sf"); if (f) f.style.setProperty("--kb", (typing && v ? Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) : 0) + "px"); };
     if (window.visualViewport) ["resize", "scroll"].forEach(k => visualViewport.addEventListener(k, lift));
@@ -519,15 +495,15 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
       } catch (x) { say("Tidak dapat dihantar. Semak internet dan cuba lagi."); }
       b.disabled = false;
     });
-    const start = () => { const n = live.findIndex(x => !read.has(x.id)); dlg.showModal(); document.documentElement.classList.add("lock"); try { history.pushState({ story: 1 }, ""); } catch (e) {} go(n < 0 ? 0 : n); };
-    btn.onclick = start; btn.addEventListener("pointerdown", () => { fetchPic(live.find(x => !read.has(x.id)) || live[0]); });
-    dlg.addEventListener("close", () => { clearTimeout(run); run = null; turn++; typing = false; dlg.innerHTML = ""; document.documentElement.classList.remove("lock"); if (history.state && history.state.story) history.back(); btn.focus({ preventScroll: true }); });
+    const start = id => { const k = live.findIndex(x => x.id === id), n = k < 0 ? live.findIndex(x => !read.has(x.id)) : k; dlg.showModal(); document.documentElement.classList.add("lock"); try { history.pushState({ story: 1 }, ""); } catch (e) {} go(n < 0 ? 0 : n); };
+    btn.onclick = () => start(); if (live.some(x => x.id === want)) { start(want); want = 0; } btn.addEventListener("pointerdown", () => { fetchPic(live.find(x => !read.has(x.id)) || live[0]); });
+    dlg.addEventListener("close", () => { clearTimeout(run); run = null; turn++; typing = false; share = null; dlg.innerHTML = ""; document.documentElement.classList.remove("lock"); if (history.state && history.state.story) history.back(); btn.focus({ preventScroll: true }); });
     addEventListener("popstate", () => { if (dlg.open) dlg.close(); });
-    dlg.addEventListener("pointerdown", e => { if (e.target.closest(".foot,[data-close],[data-kongsi]")) return; if (typing) { e.preventDefault(); dlg.dataset.skip = 1; setTimeout(() => delete dlg.dataset.skip, 400); return document.activeElement.blur(); } down = { t: Date.now(), y: e.clientY, x: e.clientX }; pause(); });
+    dlg.addEventListener("pointerdown", e => { if (e.target.closest(".foot,.ks,[data-close],[data-kongsi]")) return; if (typing) { e.preventDefault(); dlg.dataset.skip = 1; setTimeout(() => delete dlg.dataset.skip, 400); return document.activeElement.blur(); } down = { t: Date.now(), y: e.clientY, x: e.clientX }; pause(); });
     dlg.addEventListener("pointerup", e => { if (!down) return; const d = down; down = null; if (e.clientY - d.y > 90) return dlg.close(); if (Date.now() - d.t > 300 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 24) { dlg.dataset.skip = 1; setTimeout(() => delete dlg.dataset.skip, 60); } play(); });
     dlg.addEventListener("pointercancel", () => { down = null; play(); });
     dlg.addEventListener("contextmenu", e => e.preventDefault());
-    dlg.addEventListener("click", e => { if (e.target.closest("[data-close]")) return dlg.close(); const q = e.target.closest("[data-kongsi]"); if (q) return kongsi(q); const h = e.target.closest("[data-suka]"); if (h) return suka(h); if (dlg.dataset.skip) return; if (e.target.closest("[data-prev]")) go(at - 1); else if (e.target.closest("[data-next]")) go(at + 1); });
+    dlg.addEventListener("click", e => { if (e.target.closest(".ks")) return; if (e.target.closest("[data-close]")) return dlg.close(); const q = e.target.closest("[data-kongsi]"); if (q) return kongsi(); const h = e.target.closest("[data-suka]"); if (h) return suka(h); if (dlg.dataset.skip) return; if (e.target.closest("[data-prev]")) go(at - 1); else if (e.target.closest("[data-next]")) go(at + 1); });
     dlg.addEventListener("keydown", e => { if (typing) return; if (e.key === "ArrowRight") go(at + 1); if (e.key === "ArrowLeft") go(at - 1); });
     document.addEventListener("visibilitychange", () => { if (dlg.open) document.hidden ? pause() : play(); });
   }
@@ -537,6 +513,11 @@ const kcol = k => { const c = IW.hex(k.color || "#007A86"); return `--k:${c};--k
   if (!seen || way.via || fresh) track("view", null, null);
   // Pelawat daripada enjin carian terus membaca halaman, tanpa helaian yang menutup kandungan
   if (page && /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|yandex)\./.test((() => { try { return new URL(document.referrer).hostname; } catch (e) { return ""; } })())) return;
+  if (linked) { try { const q = new URLSearchParams(location.search); q.delete("story"); history.replaceState(history.state, "", location.pathname + (q.size ? "?" + q : "") + location.hash); } catch (e) {} }
+  const over = want && !failed ? "Story itu sudah tamat kerana story hanya ada selama 24 jam." : "";
+  if (linked && !want) return;
+  if (over) { $("#lost").textContent = over; $("#lost").hidden = false; }
   if (kol) fromHash(); else if (way.app && !show(way.app) && !failed) { $("#lost").hidden = false; try { history.replaceState(null, "", location.pathname); } catch (e) {} } else fromHash();
+  if (over && sheet.open) { $("#lost").hidden = true; sheet.querySelector(".head").insertAdjacentHTML("afterend", `<p class="tamat">${over} Ini app dalam story itu.</p>`); }
   if (draft) { const t = document.querySelector(`#senarai [data-id="${CSS.escape(draft.id)}"]`); if (t) { t.querySelector("[data-t]").click(); setTimeout(() => scrollTo(0, t.getBoundingClientRect().top + scrollY - 150), 350); } }
 })();
